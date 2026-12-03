@@ -115,8 +115,8 @@ class AdminPendaftaranController extends Controller
 
         $pendaftaran->update($data);
 
-        // Kalau sudah punya akun siswa, samakan namanya
-        $pendaftaran->user?->update(['name' => $pendaftaran->nama_lengkap]);
+        // Kalau sudah punya akun siswa, samakan nama & email login-nya
+        $pendaftaran->user?->update(['name' => $pendaftaran->nama_lengkap, 'email' => $pendaftaran->email]);
 
         return redirect()
             ->route('admin.pendaftaran.show', $pendaftaran)

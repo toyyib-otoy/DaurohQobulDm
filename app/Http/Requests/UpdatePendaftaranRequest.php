@@ -22,6 +22,7 @@ class UpdatePendaftaranRequest extends FormRequest
     public function rules(): array
     {
         $hp = ['required', 'regex:/^(\+62|62)8[0-9]{7,12}$/'];
+        $p  = $this->route('pendaftaran'); // pendaftar yang sedang diedit
 
         return [
             // Data pribadi
@@ -29,6 +30,12 @@ class UpdatePendaftaranRequest extends FormRequest
             'nama_lengkap_arab' => 'required|string|max:150',
             'tempat_lahir'      => 'required|string|max:100',
             'tanggal_lahir'     => 'required|date|before:today',
+            // Email login: wajib kalau sudah punya akun; tidak boleh sama dengan pendaftar / akun lain
+            'email'             => [
+                Rule::requiredIf(fn () => (bool) $p?->user_id), 'nullable', 'email', 'max:255',
+                Rule::unique('pendaftaran_siswas', 'email')->ignore($p?->id),
+                Rule::unique('users', 'email')->ignore($p?->user_id),
+            ],
             'status_pernikahan' => ['required', Rule::in(array_keys(PendaftaranSiswa::STATUS_PERNIKAHAN))],
             'no_hp'             => $hp,
 
@@ -97,6 +104,8 @@ class UpdatePendaftaranRequest extends FormRequest
             'mimes'    => ':attribute harus berformat JPG, PNG, atau PDF.',
             'integer'  => ':attribute harus berupa bilangan bulat.',
             'numeric'  => ':attribute harus berupa angka.',
+            'email'    => 'Format :attribute tidak valid.',
+            'unique'   => ':attribute sudah dipakai pendaftar/akun lain.',
         ];
     }
 
@@ -107,6 +116,7 @@ class UpdatePendaftaranRequest extends FormRequest
             'nama_lengkap_arab' => 'Nama lengkap (Arab)',
             'tempat_lahir' => 'Tempat lahir',
             'tanggal_lahir' => 'Tanggal lahir',
+            'email' => 'Email',
             'status_pernikahan' => 'Status pernikahan',
             'no_hp' => 'No. WhatsApp',
             'provinsi' => 'Provinsi',
