@@ -14,6 +14,7 @@ $bagian = [
 ['nama_lengkap_arab', __('Nama Lengkap (Arab)'), 'text', ['dir' => 'rtl']],
 ['tempat_lahir', __('Tempat Lahir'), 'text'],
 ['tanggal_lahir', __('Tanggal Lahir'), 'date'],
+['email', __('Email'), 'text'],
 ['status_pernikahan', __('Status Pernikahan'), 'select', ['options' => $p::STATUS_PERNIKAHAN]],
 ['no_hp', __('No. WhatsApp'), 'text', ['hint' => __('Contoh: +6281234567890 · nomor ini dipakai untuk chat diterima/ditolak')]],
 ],
