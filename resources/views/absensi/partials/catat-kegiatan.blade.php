@@ -24,6 +24,7 @@
     .garis-pindai { animation: pindai 2.4s ease-in-out infinite; }
 </style>
 @endpush
+@include('partials.suara-absen') {{-- suara "Muhammad hadir", dll. --}}
 
 @php
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
@@ -55,6 +56,8 @@ $info = [
                     <span class="rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1.5">{{ __('Mulai') }} <b v-text="info.jam_mulai"></b></span>
                     <span class="rounded-full bg-amber-300/20 ring-1 ring-amber-200/30 px-3 py-1.5 text-amber-50">{{ __('Terlambat') }} <b v-text="info.batas_terlambat"></b></span>
                     <span class="rounded-full bg-rose-300/20 ring-1 ring-rose-200/30 px-3 py-1.5 text-rose-50">{{ __('Alfa') }} <b v-text="info.batas_alfa"></b></span>
+                    <button type="button" @click="gantiSuara" class="rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1.5 hover:bg-white/20"
+                        v-text="suara ? '🔊 ' + @js(__('Suara nyala')) : '🔇 ' + @js(__('Suara mati'))"></button>
                 </div>
             </div>
             <div class="shrink-0 rounded-3xl bg-white/10 ring-1 ring-white/15 backdrop-blur px-5 py-4 text-center">
@@ -246,6 +249,21 @@ document.addEventListener('DOMContentLoaded', () => {
         navigator.vibrate?.(60);
     };
 
+    // Kalimat suara tiap keterangan (:nama = nama santri, :lama = lama terlambat). Mesin suaranya: partials/suara-absen
+    const KALIMAT = {
+        hadir: @js(__(':nama hadir')),   terlambat: @js(__(':nama terlambat :lama')),
+        sakit: @js(__(':nama sakit')),   izin: @js(__(':nama izin')),   alfa: @js(__(':nama alfa')),
+        ulang: @js(__(':nama sudah tercatat sebelumnya.')),
+    };
+    // Lama terlambat = dari jam mulai sampai jam dicatat, mis. "15 menit" / "1 jam 5 menit"
+    const lamaTerlambat = (mulai, waktu) => {
+        const menit = (j) => parseInt(j.slice(0, 2), 10) * 60 + parseInt(j.slice(3, 5), 10);
+        const telat = mulai && waktu ? menit(waktu) - menit(mulai) : 0;
+        if (telat <= 0) return '';
+        const j = Math.floor(telat / 60), m = telat % 60;
+        return [j ? j + ' ' + @js(__('jam')) : '', m ? m + ' ' + @js(__('menit')) : ''].filter(Boolean).join(' ');
+    };
+
     createApp({
         data: () => ({
             kartu: @json($kartu),
@@ -265,6 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
             kameraNyala: false,
             memuatKamera: false,
             galatKamera: '',
+            suara: window.suaraAbsen.nyala(), // tombol 🔊
         }),
         computed: {
             statusSekarang() {
@@ -310,6 +329,12 @@ document.addEventListener('DOMContentLoaded', () => {
         methods: {
             gaya: (k) => STATUS.find((s) => s.kunci === k) || {},
             inisial: (n) => (n || '?').trim().charAt(0).toUpperCase(),
+            gantiSuara() { this.suara = !this.suara; window.suaraAbsen.atur(this.suara); },
+            /** Bacakan hasil catat: "Muhammad hadir" / "Muhammad terlambat 15 menit" / "... sudah tercatat sebelumnya" */
+            bacakan(json) {
+                const s = json.siswa;
+                window.suaraAbsen.ucapkan(KALIMAT[json.ulang ? 'ulang' : s.status], s, lamaTerlambat(this.info.jam_mulai, s.waktu));
+            },
 
             konfirmasiTutup(e) {
                 const tanya = this.belum
@@ -382,6 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (p) { p.status = s.status; p.waktu = s.waktu; }
                     this.terakhir = [s, ...this.terakhir.filter((x) => x.id !== s.id)].slice(0, 8);
                     this.buka = null;
+                    this.bacakan(json); // suara
                     return json;
                 } catch (e) {
                     this.galatPindai = e.message;

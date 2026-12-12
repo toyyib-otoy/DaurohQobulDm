@@ -275,6 +275,14 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Asatid → admin:** dasbor asatid › **Pesan untuk Admin** (`asatid/pesan-saya`). Disimpan di `pesan_asatid` (database utama) dengan kolom `dari` = `asatid`; balasan admin = `dari` `admin` dan muncul di "Pesan dari Admin".
 - **Pengunjung → admin:** tombol **Hubungi Admin** (hero landing) dan **Hubungi Admin langsung** (footer) membuka `partials/hubungi-admin`. Disimpan di tabel `pesan_umum` (database utama). Admin membalas lewat tautan WA/email.
 
+### Suara saat absen & kembali izin (2026-12-12)
+- Browser membacakan nama + keterangan: "Muhammad hadir", "Muhammad terlambat 15 menit", "Muhammad kembali tepat waktu", "Muhammad tidak sedang izin", dst.
+- Di halaman catat Absensi Kegiatan (admin & asatid, Pindai QR & Cari Nama) dan Perizinan (Pindai Kembali & Sudah kembali). Catatan asatid lain (tiap 10 detik) tidak dibacakan; galat hanya bip.
+- Terlambat absensi dihitung dari jam mulai sampai jam dicatat; perizinan memakai `baris.telat` dari server.
+- Tombol 🔊/🔇 (localStorage `suara_absen`, per perangkat, bawaan nyala).
+- File: `partials/suara-absen.blade.php` (`window.suaraAbsen.ucapkan(kalimat, santri, lama)`); kalimat di `KALIMAT` tiap halaman, dibungkus `__()`. Bahasa suara ikut tampilan (Arab: nama Arab).
+- Batasan: suara keluar setelah halaman disentuh sekali; HP perlu suara Bahasa Indonesia.
+
 ---
 
 ## 4. Masalah yang sudah dibereskan

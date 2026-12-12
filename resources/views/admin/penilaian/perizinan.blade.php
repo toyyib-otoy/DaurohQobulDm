@@ -15,6 +15,7 @@
 @section('title', __('Perizinan'))
 
 @section('content')
+@include('partials.suara-absen') {{-- suara "Muhammad kembali tepat waktu", dll. --}}
 @php
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
 $input = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-3 py-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none';
@@ -344,9 +345,13 @@ $saringan = [
                 <h3 class="text-base font-extrabold text-slate-800">{{ __('Pindai Kembali') }}</h3>
                 <p class="text-xs text-slate-500">{{ __('Arahkan kamera ke kartu QR santri yang baru kembali.') }}</p>
             </div>
-            <button type="button" @click="tutupPindai" class="w-8 h-8 rounded-xl text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="{{ __('Tutup') }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="gantiSuara" class="px-3 py-1.5 rounded-xl ring-1 ring-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    v-text="suara ? '🔊 ' + @js(__('Suara nyala')) : '🔇 ' + @js(__('Suara mati'))"></button>
+                <button type="button" @click="tutupPindai" class="w-8 h-8 rounded-xl text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="{{ __('Tutup') }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
         </div>
 
         <div class="p-4 sm:p-5">
@@ -503,6 +508,13 @@ $saringan = [
             navigator.vibrate?.(60);
         };
 
+        // Kalimat suara saat santri kembali (:nama = nama santri, :lama = lama terlambat). Mesin suaranya: partials/suara-absen
+        const KALIMAT = {
+            tepat:     @js(__(':nama kembali tepat waktu.')),
+            terlambat: @js(__(':nama terlambat :lama')),
+            tidak:     @js(__(':nama tidak sedang izin.')),
+        };
+
         Vue.createApp({
             data: () => ({
                 jenis: @json($jenis),
@@ -534,6 +546,7 @@ $saringan = [
                 kodeManual: '',
                 hasil: null,       // { tipe: tepat|terlambat|tidak|galat, santri, message, kunci }
                 baruKembali: [],
+                suara: window.suaraAbsen.nyala(), // tombol 🔊
             }),
             computed: {
                 // Status dihitung ulang dari jam sekarang (WIB)
@@ -595,6 +608,8 @@ $saringan = [
             },
             methods: {
                 inisial: (n) => (n || '?').trim().charAt(0).toUpperCase(),
+                gantiSuara() { this.suara = !this.suara; window.suaraAbsen.atur(this.suara); },
+                bacakan(tipe, santri, telat) { window.suaraAbsen.ucapkan(KALIMAT[tipe], santri, telat); },
                 bulan: (t) => BULAN[parseInt(t.slice(5, 7), 10) - 1],
                 tanggalPendek: (t) => parseInt(t.slice(8, 10), 10) + ' ' + BULAN[parseInt(t.slice(5, 7), 10) - 1],
                 labelStatus: (s) => STATUS[s],
@@ -704,6 +719,7 @@ $saringan = [
                     try {
                         const json = await kirim(RUTE.kembali.replace('__ID__', k.izin.id), 'PUT', batal ? {} : { tanggal: k.tanggal, jam: k.jam });
                         this.izin = this.izin.map((x) => (x.id === k.izin.id ? json.baris : x));
+                        if (!batal) this.bacakan(json.baris.status, { nama: json.baris.siswa, arab: json.baris.arab }, json.baris.telat);
                         this.kembali = null;
                         window.notifikasi?.sukses(json.message);
                     } catch (e) { gagal(e); } finally { this.menyimpan = false; }
@@ -775,6 +791,7 @@ $saringan = [
                             this.baruKembali = [{ ...json, kunci: Date.now() }, ...this.baruKembali].slice(0, 8);
                         }
                         bip(json.tipe === 'tepat' ? 880 : (json.tipe === 'terlambat' ? 330 : 520));
+                        this.bacakan(json.tipe, json.santri, json.baris?.telat);
                     } catch (e) {
                         hasil = { tipe: 'galat', santri: null, message: e.message };
                         bip(220);
