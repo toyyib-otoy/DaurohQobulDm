@@ -282,6 +282,7 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - Tombol 🔊/🔇 (localStorage `suara_absen`, per perangkat, bawaan nyala).
 - File: `partials/suara-absen.blade.php` (`window.suaraAbsen.ucapkan(kalimat, santri, lama)`); kalimat di `KALIMAT` tiap halaman, dibungkus `__()`. Bahasa suara ikut tampilan (Arab: nama Arab).
 - Batasan: suara keluar setelah halaman disentuh sekali; HP perlu suara Bahasa Indonesia.
+- Suara laki-laki diutamakan kalau ada di perangkat: Ardi (Edge, perlu internet) → Andika (Windows); Arab: Hamed → Naayf; kalau tidak ada, suara pertama bahasa itu. Chrome di laptop hanya punya "Google Bahasa Indonesia" (perempuan), jadi pakai Edge; HP Android ikut pengaturan text-to-speech HP.
 
 ---
 
