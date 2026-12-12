@@ -23,7 +23,10 @@ window.suaraAbsen = {
         const teks = kalimat.replace(':nama', nama).replace(':lama', lama || '').trim().toLowerCase();
         const u = new SpeechSynthesisUtterance(teks);
         u.lang = this.arab ? 'ar-SA' : 'id-ID';
-        u.voice = speechSynthesis.getVoices().find((v) => (this.arab ? /^ar/i : /^(id|in)([-_]|$)/i).test(v.lang)) || null;
+        // Utamakan suara laki-laki (urut dari yang paling bagus): Ardi (Edge, perlu internet), Andika (Windows); Arab: Hamed, Naayf
+        const sebahasa = speechSynthesis.getVoices().filter((v) => (this.arab ? /^ar/i : /^(id|in)([-_]|$)/i).test(v.lang));
+        const lakiLaki = ['Ardi', 'Andika', 'Hamed', 'Naayf'].map((n) => sebahasa.find((v) => v.name.includes(n))).find(Boolean);
+        u.voice = lakiLaki || sebahasa[0] || null;
         speechSynthesis.speak(u);
     },
 };
