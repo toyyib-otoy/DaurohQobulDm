@@ -27,8 +27,6 @@ window.suaraAbsen = {
         const sebahasa = speechSynthesis.getVoices().filter((v) => (this.arab ? /^ar/i : /^(id|in)([-_]|$)/i).test(v.lang));
         const lakiLaki = ['Ardi', 'Andika', 'Hamed', 'Naayf'].map((n) => sebahasa.find((v) => v.name.includes(n))).find(Boolean);
         u.voice = lakiLaki || sebahasa[0] || null;
-        // Perangkat ini tidak punya suara laki-laki (mis. HP): nada diturunkan supaya terdengar lebih berat
-        if (!lakiLaki) u.pitch = 0.7;
         speechSynthesis.speak(u);
     },
 };
