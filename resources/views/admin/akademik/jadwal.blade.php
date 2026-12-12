@@ -3,10 +3,15 @@
     Tampilan: grid (jam × hari), per kelas, per ustadz.
 
     Seluruh halaman adalah aplikasi Vue #halaman-jadwal (skrip di bawah):
-      - data jadwal dikirim dari server lewat @json, lalu grid & daftar digambar Vue (v-for)
+      - data jadwal SEMUA kelas bulan ini dikirim dari server lewat @json (JadwalMengajarController::barisJadwal),
+        lalu grid & daftar digambar Vue (v-for). Saringan kelas & pencarian dikerjakan di layar.
+      - kotak eror paling atas: ustadz bentrok, kelas dobel, melebihi frekuensi, dll. (dicek dari seluruh jadwal).
+        Tidak ada yang ditolak saat menyimpan: semua tetap bisa diletakkan, lalu muncul di kotak ini untuk diperbaiki.
       - kartu jadwal = komponen <kartu-jadwal> (templatenya di <template id="tpl-kartu-jadwal">)
-      - geser kartu (drag & drop) hanya mengubah hari/jam di data; bar "Simpan" mengirim perubahan
-      - satu <dialog> form untuk tambah & ubah jadwal (v-model)
+      - geser kartu (drag & drop) -> menu Pindah / Salin / Tukar, langsung tersimpan
+      - tombol Pengaturan: Tambah Pelajaran / Hapus Pelajaran / Ganti Ustadz
+        (jendela: _jadwal-pengaturan.blade.php, skrip: _jadwal-pengaturan-skrip.blade.php)
+      - ikon pensil: jendela Ubah Jadwal untuk satu pelajaran (v-model ke data "form")
 --}}
 @extends('layouts.admin')
 
@@ -21,32 +26,14 @@ $input = 'mt-1 w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200 border-0 px-
 $label = 'block text-xs font-semibold text-slate-600';
 $hari = JadwalMengajar::HARI;
 $tautan = fn (array $ubah) => route('admin.jadwal.index', array_filter(array_merge(['bulan' => $bulan?->id, 'kelas' => $kelasFilter, 'tampilan' => $tampilan], $ubah)));
-$inisial = fn ($nama) => collect(preg_split('/\s+/', trim(preg_replace('/^(Ustadz|Ust\.?|Syekh|KH\.?)\s+/i', '', (string) $nama))))->filter()->take(3)->map(fn ($k) => mb_strtoupper(mb_substr($k, 0, 1)))->implode('');
 
-// ----- Data untuk Vue -----
-$indeksKelas = $kelasList->pluck('id')->flip();
-$dataJadwal = $jadwal->map(fn ($j) => [
-    'id' => $j->id,
-    'hari' => (int) $j->hari,
-    'waktu' => (int) $j->waktu_pelajaran_id,
-    'kelas_id' => $j->kelas_id,
-    'kitab_id' => $j->kitab_id,
-    'user_id' => $j->user_id,
-    'catatan' => $j->catatan,
-    'kelas' => $j->kelas?->nama,
-    'kitab' => $j->kitab?->nama,
-    'frekuensi' => $j->kitab?->frekuensi, // batas jadwal kitab ini per kelas dalam seminggu
-    'ustadz' => $namaUstadz[$j->user_id] ?? null,
-    'ustadz_arab' => $arabUstadz[$j->user_id] ?? null, // nama Arab ustadz (tampil di bawah nama Indonesia)
-    'inisial' => $inisial($namaUstadz[$j->user_id] ?? ''),
-    'warna' => ($indeksKelas[$j->kelas_id] ?? 0) % 6, // indeks warna kelas
-])->values();
+// ----- Data untuk Vue ($dataJadwal dibuat di controller: semua kelas bulan ini) -----
 $dataWaktu = $waktuList->map(fn ($w) => ['id' => $w->id, 'nama' => $w->nama, 'urutan' => $w->urutan, 'jam' => $w->jam_mulai ? $w->jam_mulai . '–' . $w->jam_selesai : null])->values();
 $dataKelas = $kelasList->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values();
 // Pilihan kitab di form: kitab kurikulum bulan ini (tahun ajaran & bulan ke cocok) ditandai "cocok"
 $dataKitab = $kitabList->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama, 'frekuensi' => $k->frekuensi, 'cocok' => $kitabBulanIni->contains($k->id)])->values();
-// Daftar ustadz untuk form: dipisah "kosong" / "sudah mengajar" sesuai hari & jam yang dipilih
-$dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, 'arab' => $u->arab])->values();
+// Daftar ustadz untuk form: dipisah "kosong" / "bentrok" sesuai hari & jam yang dipilih. aktif = false bila akunnya dinonaktifkan
+$dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, 'arab' => $u->arab, 'aktif' => $u->aktif])->values();
 @endphp
 
 <div id="halaman-jadwal">
@@ -69,20 +56,57 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
                     {{ __('Export / Cetak') }}
                 </button>
-                <button type="button" @click="bukaDialog('dialog-salin')" class="inline-flex items-center gap-2 rounded-2xl bg-sky-400 px-4 py-2.5 text-sm font-bold text-[#0b332c] hover:bg-sky-300 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"/></svg>
-                    {{ __('Salin Jadwal') }}
-                </button>
-                <button type="button" @click="bukaMassal()" class="inline-flex items-center gap-2 rounded-2xl bg-amber-300 px-4 py-2.5 text-sm font-bold text-[#3b2a00] hover:bg-amber-200 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-                    {{ __('Ubah Sekaligus') }}
-                </button>
-                <button type="button" @click="bukaTambah()" class="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-[#0b332c] hover:bg-emerald-100 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-                    {{ __('Tambah Jadwal') }}
+                {{-- Pengaturan: Tambah Pelajaran / Hapus Pelajaran / Ganti Ustadz (satu atau banyak sekaligus) --}}
+                <button type="button" @click="bukaPengaturan()" class="inline-flex items-center gap-2 rounded-2xl bg-amber-300 px-4 py-2.5 text-sm font-bold text-[#3b2a00] hover:bg-amber-200 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    {{ __('Pengaturan') }}
                 </button>
         </x-slot:aksi>
     </x-header-admin>
+
+    {{-- ===== Kotak eror (paling atas): masalah jadwal bulan ini, dicek dari SEMUA kelas =====
+         Merah = eror (ustadz bentrok, kelas dobel, melebihi frekuensi). Kuning = perlu dicek.
+         Klik pelajarannya = buka jendela Ubah Jadwal. Dibungkus <template>: tidak tampil sebelum Vue siap. --}}
+    <template v-if="jadwal.length">
+    <section v-if="masalahSemua.length" class="{{ $kartu }} overflow-hidden">
+        <div class="px-5 py-4" :class="masalah.eror.length ? 'bg-rose-50' : 'bg-amber-50'">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <svg class="w-5 h-5 shrink-0" :class="masalah.eror.length ? 'text-rose-600' : 'text-amber-600'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+                <h2 class="font-bold text-slate-800">{{ __('Perlu diperbaiki') }}</h2>
+                <span v-if="masalah.eror.length" class="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white" v-text="teks(@js(__(':jumlah eror')), { jumlah: masalah.eror.length })"></span>
+                <span v-if="masalah.cek.length" class="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-bold text-[#3b2a00]" v-text="teks(@js(__(':jumlah perlu dicek')), { jumlah: masalah.cek.length })"></span>
+            </div>
+            <p class="mt-1 text-xs text-slate-600">{{ __('Dicek dari seluruh jadwal bulan ini (semua kelas). Klik pelajarannya untuk mengubah, atau pakai tombol Pengaturan.') }}</p>
+        </div>
+        <ul class="divide-y divide-slate-100">
+            <li v-for="g in masalahTampil" :key="g.kunci" class="flex gap-3 px-5 py-3">
+                <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" :class="g.merah ? 'bg-rose-500' : 'bg-amber-400'"></span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm leading-snug">
+                        <b :class="g.merah ? 'text-rose-700' : 'text-amber-800'" v-text="g.judul"></b>
+                        <span class="text-slate-600" v-text="' · ' + g.ket"></span>
+                    </p>
+                    <div class="mt-1.5 flex flex-wrap gap-1.5">
+                        <button type="button" v-for="c in g.chip.slice(0, 8)" :key="c.j.id" @click="bukaUbah(c.j)" title="{{ __('Ubah pelajaran ini') }}"
+                            class="rounded-lg px-2 py-1 text-left text-xs font-semibold ring-1 transition-colors"
+                            :class="g.merah ? 'bg-rose-50 text-rose-800 ring-rose-200 hover:bg-rose-100' : 'bg-amber-50 text-amber-900 ring-amber-200 hover:bg-amber-100'"
+                            v-text="c.label"></button>
+                        <span v-if="g.chip.length > 8" class="self-center text-xs text-slate-400" v-text="teks(@js(__('+:jumlah lagi')), { jumlah: g.chip.length - 8 })"></span>
+                        <button type="button" v-if="g.aksi" @click="bukaPengaturan(g.aksi.tab, g.aksi.isi)"
+                            class="rounded-lg bg-[#0b332c] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#135347]" v-text="g.aksi.label"></button>
+                    </div>
+                </div>
+            </li>
+        </ul>
+        <button type="button" v-if="masalahSemua.length > 5" @click="semuaMasalah = !semuaMasalah"
+            class="w-full border-t border-slate-100 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+            v-text="semuaMasalah ? @js(__('Ringkas')) : teks(@js(__('Tampilkan semua (:jumlah)')), { jumlah: masalahSemua.length })"></button>
+    </section>
+    <p v-else class="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
+        <svg class="w-5 h-5 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        {{ __('Tidak ada eror di jadwal bulan ini.') }}
+    </p>
+    </template>
 
     {{-- ===== Periode ===== --}}
     <section class="{{ $kartu }} p-5">
@@ -149,11 +173,6 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
         <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5"/></svg>
         <span>{{ __('Geser kartu ke hari/jam lain, lalu pilih') }} <b>{{ __('Pindah') }}</b> {{ __('atau') }} <b>{{ __('Salin') }}</b>. {{ __('Bila tempat itu sudah berisi pelajaran kelas yang sama, pilih') }} <b>{{ __('Tukar') }}</b>. {{ __('Langsung tersimpan.') }} {{ __('Klik ikon pensil untuk mengubah isi jadwal.') }}</span>
     </p>
-    {{-- Pita merah: ada jadwal bentrok / melebihi frekuensi (kartunya bergaris merah) --}}
-    <div v-show="jumlahBentrok" style="display: none" class="flex items-center gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
-        <svg class="w-5 h-5 shrink-0 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
-        <span><b v-text="jumlahBentrok + ' ' + @js(__('jadwal bermasalah'))"></b> · {{ __('bentrok atau melebihi frekuensi. Kartunya bergaris merah; arahkan kursor ke kartu untuk melihat sebabnya.') }}</span>
-    </div>
     {{-- ===== HP (di bawah lg): pilih hari, lalu daftar jam pelajaran hari itu ===== --}}
     <div class="lg:hidden space-y-3">
         <p class="px-1 text-xs text-slate-500">{{ __('Ketuk jadwal untuk mengubah, atau ketuk slot kosong untuk menambah.') }}</p>
@@ -173,14 +192,15 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
             <div class="min-w-0 flex-1 space-y-2">
                 {{-- Ketuk jadwal = buka form ubah (sama seperti ikon pensil di grid) --}}
                 <button type="button" v-for="j in isiSlot(hariDipilih, w.id)" :key="j.id" @click="bukaUbah(j)"
-                    class="block w-full rounded-xl px-3 py-2 text-left ring-1" :class="[warnaKartu(j)[0], { 'ring-2 ring-rose-500': pesanBentrok[j.id] }]">
+                    class="block w-full rounded-xl px-3 py-2 text-left ring-1" :class="[warnaKartu(j)[0], { 'ring-2 ring-rose-500': pesanBentrok[j.id], 'ring-2 ring-amber-400': !pesanBentrok[j.id] && pesanCek[j.id] }]">
                     <span class="block text-sm font-bold leading-tight" :class="warnaKartu(j)[1]" v-text="j.kitab || @js(__('Tanpa kitab'))"></span>
                     <span class="mt-0.5 block text-[11px] font-semibold text-slate-700" v-text="j.kelas"></span>
                     <span class="mt-0.5 block text-xs" :class="j.ustadz ? 'text-slate-600' : 'text-amber-600'" v-text="j.ustadz || @js(__('Ustadz belum ditentukan'))"></span>
                     <span v-if="j.ustadz_arab" dir="rtl" lang="ar" class="block text-right text-sm text-slate-600" v-text="j.ustadz_arab"></span>
                     <span v-if="pesanBentrok[j.id]" class="mt-0.5 block text-[10px] text-rose-600" v-text="pesanBentrok[j.id]"></span>
+                    <span v-else-if="pesanCek[j.id]" class="mt-0.5 block text-[10px] text-amber-700" v-text="pesanCek[j.id]"></span>
                 </button>
-                {{-- Ketuk slot = buka form tambah untuk hari & jam ini --}}
+                {{-- Ketuk slot = buka Pengaturan > Tambah Pelajaran untuk hari & jam ini --}}
                 <button type="button" @click="bukaTambah(hariDipilih, w.id)"
                     class="w-full rounded-xl border border-dashed border-slate-200 py-2 text-xs text-slate-400 hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-600"
                     v-text="isiSlot(hariDipilih, w.id).length ? '+' : @js(__('Kosong'))"></button>
@@ -211,7 +231,7 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                         {{-- Tinggi minimum 112px; tombol "+" mengisi sisa ruang (sel kosong = kotak penuh) --}}
                         <div class="flex min-h-28 flex-col gap-3">
                             <kartu-jadwal v-for="j in isiSlot(Number(nomor), w.id)" :key="j.id" :j="j"
-                                :bentrok="pesanBentrok[j.id]"
+                                :bentrok="pesanBentrok[j.id]" :cek="pesanCek[j.id]"
                                 @ubah="bukaUbah" @seret="seret = j" @selesai-seret="seret = null; sorot = null"></kartu-jadwal>
                             <button type="button" @click="bukaTambah(Number(nomor), w.id)"
                                 class="w-full flex-1 min-h-7 rounded-xl border border-dashed border-slate-200 text-[11px] text-slate-300 hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-600 transition-colors"
@@ -264,25 +284,27 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                 </div>
             </div>
             <div class="mt-4 space-y-1.5">
-                <kartu-jadwal v-for="j in g.daftar" :key="j.id" :j="j" lengkap @ubah="bukaUbah"></kartu-jadwal>
+                <kartu-jadwal v-for="j in g.daftar" :key="j.id" :j="j" lengkap :bentrok="pesanBentrok[j.id]" :cek="pesanCek[j.id]" @ubah="bukaUbah"></kartu-jadwal>
             </div>
         </section>
         <div v-if="!kelompok.length" class="{{ $kartu }} md:col-span-2 xl:col-span-3 py-12 text-center text-sm text-slate-500"
-            v-text="jadwal.length ? @js(__('Tidak ada jadwal yang cocok dengan pencarian.')) : @js(__('Belum ada jadwal di bulan ini.'))"></div>
+            v-text="jadwalKelas.length ? @js(__('Tidak ada jadwal yang cocok dengan pencarian.')) : (kelasFilter ? @js(__('Kelas ini belum punya jadwal di bulan ini.')) : @js(__('Belum ada jadwal di bulan ini.')))"></div>
     </div>
     @endif
     @endif
 </div>
 
 @if ($bulan)
-{{-- ===== Dialog tambah / ubah jadwal (isian memakai v-model ke data "form") ===== --}}
+{{-- ===== Dialog Ubah Jadwal (ikon pensil di kartu / klik pelajaran di kotak eror). Isian memakai v-model ke data "form".
+     Pelajaran baru ditambahkan lewat Pengaturan > Tambah Pelajaran.
+     Bentrok ustadz, kelas dobel, dan melebihi frekuensi TIDAK ditolak: diberi tanda merah di sini, lalu muncul di kotak eror. --}}
 <dialog id="dialog-jadwal" ref="dialog-jadwal" class="dialog-akademik" @click.self="tutupDialog">
-    <form method="POST" :action="form.id ? alamatUbah.replace('__ID__', form.id) : '{{ route('admin.jadwal.store') }}'" class="p-5 sm:p-6 space-y-4">
+    <form method="POST" :action="alamatUbah.replace('__ID__', form.id)" class="p-5 sm:p-6 space-y-4">
         @csrf
-        <input type="hidden" name="_method" :value="form.id ? 'PUT' : 'POST'">
+        <input type="hidden" name="_method" value="PUT">
         <input type="hidden" name="bulan_ajaran_id" value="{{ $bulan->id }}">
         <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-slate-800" v-text="form.id ? @js(__('Ubah Jadwal')) : @js(__('Tambah Jadwal'))"></h2>
+            <h2 class="text-lg font-extrabold text-slate-800">{{ __('Ubah Jadwal') }}</h2>
             <button type="button" @click="tutupDialog" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
         </div>
         <p class="text-xs text-slate-500">{{ __('Bulan ke-:urutan', ['urutan' => $bulan->urutan]) }} · {{ $bulan->nama }} · {{ __('TA') }} {{ $bulan->tahunAjaran?->nama }}</p>
@@ -293,26 +315,37 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                 <select name="waktu_pelajaran_id" v-model="form.waktu_pelajaran_id" required class="{{ $input }}">@foreach ($waktuList as $w)<option value="{{ $w->id }}">{{ $w->nama }}{{ $w->jam_mulai ? ' (' . $w->jam_mulai . ')' : '' }}</option>@endforeach</select></label>
             <label class="col-span-2"><span class="{{ $label }}">{{ __('Kelas *') }}</span>
                 <select name="kelas_id" v-model="form.kelas_id" required class="{{ $input }}"><option value="">{{ __('Pilih kelas…') }}</option>@foreach ($kelasList as $k)<option value="{{ $k->id }}">{{ $k->nama }}</option>@endforeach</select></label>
-            <label class="col-span-2"><span class="{{ $label }}">{{ __('Kitab') }} <span class="font-normal text-slate-400">{{ __('(dari Kurikulum bulan ini)') }}</span></span>
+            <label class="col-span-2"><span class="{{ $label }}">{{ __('Kitab') }}</span>
                 <select name="kitab_id" v-model="form.kitab_id" class="{{ $input }}">
                     <option value="">{{ __('— Tanpa kitab —') }}</option>
-                    {{-- Kitab yang jatahnya (frekuensi) di kelas ini sudah penuh tidak bisa dipilih --}}
-                    <option v-for="k in pilihanKitab" :key="k.id" :value="String(k.id)" :disabled="sisaKitab(k) !== null && sisaKitab(k) <= 0 && String(k.id) !== form.kitab_id" v-text="labelKitab(k)"></option>
-                </select></label>
+                    {{-- Semua kitab bisa dipilih; yang jatahnya di kelas ini sudah habis ditandai "penuh" --}}
+                    <optgroup label="{{ __('Kurikulum bulan ini') }}">
+                        <option v-for="k in kitabKurikulum" :key="k.id" :value="String(k.id)" v-text="labelKitab(k, form.kelas_id, form.id)"></option>
+                    </optgroup>
+                    <optgroup v-if="kitabLain.length" label="{{ __('Kitab lain') }}">
+                        <option v-for="k in kitabLain" :key="k.id" :value="String(k.id)" v-text="labelKitab(k, form.kelas_id, form.id)"></option>
+                    </optgroup>
+                    {{-- Kitab lama yang sudah nonaktif: tetap jadi pilihan supaya tidak terhapus diam-diam saat disimpan --}}
+                    <option v-if="form.kitabLama" :value="form.kitabLama.id" v-text="form.kitabLama.nama + ' (' + @js(__('nonaktif')) + ')'"></option>
+                </select>
+                <span v-if="pesanKitabForm" class="mt-1 block text-[11px] font-semibold text-rose-600" v-text="pesanKitabForm"></span>
+            </label>
             <label class="col-span-2"><span class="{{ $label }}">{{ __('Ustadz') }} <span class="font-normal text-slate-400">{{ __('(akun asatid yang diterima)') }}</span></span>
                 <select name="user_id" v-model="form.user_id" class="{{ $input }}">
                     <option value="">{{ __('— Belum ditentukan —') }}</option>
                     {{-- Ustadz yang kosong di hari & jam yang dipilih --}}
                     <optgroup :label="@js(__('Kosong di')) + ' ' + namaSlotForm">
-                        <option v-for="u in ustadzKosong" :key="u.id" :value="String(u.id)" v-text="u.nama + (u.arab ? ' — ' + u.arab : '')"></option>
+                        <option v-for="u in ustadzKosong" :key="u.id" :value="String(u.id)" v-text="labelUstadz(u)"></option>
                     </optgroup>
-                    {{-- Ustadz yang sudah mengajar kelas lain di jam itu (tidak bisa dipilih) --}}
-                    <optgroup v-if="ustadzTerisi.length" label="{{ __('Sudah mengajar di jam ini') }}">
-                        <option v-for="u in ustadzTerisi" :key="u.id" :value="String(u.id)" :disabled="String(u.id) !== form.user_id" v-text="u.nama + ' — ' + @js(__('mengajar')) + ' ' + ustadzSibuk[u.id]"></option>
+                    {{-- Ustadz yang sudah mengajar kelas lain di jam itu: tetap bisa dipilih (jadi bentrok, muncul di kotak eror) --}}
+                    <optgroup v-if="ustadzTerisi.length" label="{{ __('Sudah mengajar di jam ini (bentrok, tetap bisa dipilih)') }}">
+                        <option v-for="u in ustadzTerisi" :key="u.id" :value="String(u.id)" v-text="labelUstadz(u) + ' — ' + @js(__('mengajar')) + ' ' + ustadzSibuk[u.id]"></option>
                     </optgroup>
                 </select>
                 <span v-if="form.user_id && ustadzSibuk[form.user_id]" class="mt-1 block text-[11px] font-semibold text-rose-600"
-                    v-text="@js(__('Bentrok: ustadz ini sudah mengajar kelas')) + ' ' + ustadzSibuk[form.user_id] + ' ' + @js(__('di jam ini. Pilih ustadz yang kosong.'))"></span>
+                    v-text="teks(@js(__('Bentrok: ustadz ini sudah mengajar kelas :kelas di jam ini. Tetap bisa disimpan, nanti muncul di kotak eror.')), { kelas: ustadzSibuk[form.user_id] })"></span>
+                <span v-if="form.ustadzLama" class="mt-1 block text-[11px] font-semibold text-amber-700"
+                    v-text="teks(@js(__('Ustadz lama (:nama) bukan akun asatid lagi. Pilih ustadz lain.')), { nama: form.ustadzLama })"></span>
                 @if ($ustadzList->isEmpty())<span class="mt-1 block text-[11px] text-amber-700">{{ __('Belum ada asatid yang diterima di Manajemen Data › Data Asatid.') }}</span>@endif
             </label>
             {{-- Jam tujuan sudah berisi pelajaran kelas yang sama: pilih Tukar (keduanya bertukar tempat) --}}
@@ -320,13 +353,21 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                 <input type="checkbox" name="tukar" value="1" v-model="form.tukar" class="mt-0.5 h-4 w-4 accent-amber-600">
                 <span class="text-xs text-amber-900">
                     <b class="block" v-text="@js(__('Tukar dengan')) + ' ' + (pasanganForm.kitab || @js(__('Tanpa kitab'))) + (pasanganForm.ustadz ? ' · ' + pasanganForm.ustadz : '')"></b>
-                    <span v-text="form.tukar ? @js(__('Pelajaran itu pindah ke hari & jam lama jadwal ini.')) : @js(__('Jam ini sudah ada pelajaran kelas yang sama. Centang untuk menukar, atau pilih jam lain.'))"></span>
+                    <span v-text="form.tukar ? @js(__('Pelajaran itu pindah ke hari & jam lama jadwal ini.')) : @js(__('Jam ini sudah ada pelajaran kelas yang sama. Centang untuk menukar. Tanpa centang, kelas ini jadi dobel di jam itu (tetap bisa disimpan, muncul di kotak eror).'))"></span>
                 </span>
             </label>
+            {{-- Kelas sudah punya pelajaran lain di hari & jam pilihan (tidak ditukar) --}}
+            <p v-if="formDobel" class="col-span-2 rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-700 ring-1 ring-rose-200"
+                v-text="teks(@js(__('Kelas dobel: kelas ini sudah ada pelajaran :kitab di jam ini. Tetap bisa disimpan, nanti muncul di kotak eror.')), { kitab: formDobel.kitab || @js(__('Tanpa kitab')) })"></p>
             <label class="col-span-2"><span class="{{ $label }}">{{ __('Catatan') }}</span>
                 <input name="catatan" v-model="form.catatan" maxlength="255" class="{{ $input }}"></label>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+            <button type="button" @click="hapusDariUbah" :disabled="menyimpan"
+                class="mr-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                {{ __('Hapus jadwal ini') }}
+            </button>
             <button type="button" @click="tutupDialog" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{{ __('Batal') }}</button>
             <button class="rounded-xl bg-[#0b332c] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#135347]">{{ __('Simpan') }}</button>
         </div>
@@ -368,149 +409,18 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
     </div>
 </dialog>
 
-{{-- ===== Dialog salin jadwal ===== --}}
-<dialog id="dialog-salin" ref="dialog-salin" class="dialog-akademik" @click.self="tutupDialog">
-    <form method="POST" action="{{ route('admin.jadwal.salin') }}" class="p-5 sm:p-6 space-y-4">
-        @csrf
-        <input type="hidden" name="ke" value="{{ $bulan->id }}">
-        <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-slate-800">{{ __('Salin Jadwal') }}</h2>
-            <button type="button" @click="tutupDialog" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
-        </div>
-        <p class="text-sm text-slate-500">{{ __('Salin seluruh jadwal dari bulan lain ke') }} <b>{{ $bulan->nama }}</b>.</p>
-        @if ($bulanLain->isEmpty())
-            <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 ring-1 ring-amber-100">{{ __('Belum ada bulan lain yang punya jadwal.') }}</p>
-        @else
-        <label class="block"><span class="{{ $label }}">{{ __('Salin dari') }}</span>
-            <select name="dari" required class="{{ $input }}">
-                @foreach ($bulanLain as $b)<option value="{{ $b->id }}">{{ $b->nama }} · {{ __('TA') }} {{ $b->tahunAjaran?->nama }} ({{ __(':jumlah jadwal', ['jumlah' => $b->jadwal_count]) }})</option>@endforeach
-            </select></label>
-        <label class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3 ring-1 ring-rose-100 cursor-pointer">
-            <input type="checkbox" name="timpa" value="1" class="mt-0.5 h-4 w-4 accent-rose-600">
-            <span class="text-xs text-rose-900"><b>{{ __('Hapus dulu jadwal yang sudah ada') }}</b> {{ __('di :bulan.', ['bulan' => $bulan->nama]) }} {{ __('Tanpa centang, slot yang sudah terisi dilewati.') }}</span>
-        </label>
-        @endif
-        <div class="flex justify-end gap-2 pt-2">
-            <button type="button" @click="tutupDialog" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{{ __('Batal') }}</button>
-            @if ($bulanLain->isNotEmpty())<button class="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-700">{{ __('Salin') }}</button>@endif
-        </div>
-    </form>
-</dialog>
-
-{{-- ===== Dialog Ubah Sekaligus =====
-     1) saring jadwal (kelas / ustadz / kitab / hari)  2) centang jadwalnya  3) pilih ustadz baru dan/atau kitab baru.
-     Bentrok ustadz & frekuensi kitab diperiksa di layar (baris merah), lalu diperiksa lagi di server. --}}
-<dialog id="dialog-massal" ref="dialog-massal" class="dialog-akademik" style="width: min(720px, calc(100vw - 2rem))" @click.self="tutupDialog">
-    <form method="POST" action="{{ route('admin.jadwal.ubah-sekaligus') }}" class="p-5 sm:p-6 space-y-4" @submit="kirimMassal">
-        @csrf
-        <input type="hidden" name="bulan_ajaran_id" value="{{ $bulan->id }}">
-        <input v-for="id in massalTerpilih.map((j) => j.id)" :key="id" type="hidden" name="ids[]" :value="id">
-        <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-slate-800">{{ __('Ubah Jadwal Sekaligus') }}</h2>
-            <button type="button" @click="tutupDialog" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
-        </div>
-        <p class="text-sm text-slate-500">{{ __('Ganti ustadz dan/atau kitab di banyak jadwal sekaligus.') }} {{ __('Periode:') }} <b>{{ $bulan->nama }}</b></p>
-
-        {{-- Langkah 1: saring --}}
-        <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-amber-700">{{ __('1. Saring jadwal') }}</p>
-            <div class="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <label class="block"><span class="{{ $label }}">{{ __('Kelas') }}</span>
-                    <select v-model="massal.kelas" class="{{ $input }}">
-                        <option value="">{{ __('Semua kelas') }}</option>
-                        <option v-for="k in massalPilihanKelas" :key="k.id" :value="String(k.id)" v-text="k.nama"></option>
-                    </select></label>
-                <label class="block"><span class="{{ $label }}">{{ __('Ustadz') }}</span>
-                    <select v-model="massal.ustadz" class="{{ $input }}">
-                        <option value="">{{ __('Semua ustadz') }}</option>
-                        <option value="0">{{ __('Belum ada ustadz') }}</option>
-                        <option v-for="u in massalPilihanUstadzLama" :key="u.id" :value="String(u.id)" v-text="u.nama + ' (' + u.jumlah + ')'"></option>
-                    </select></label>
-                <label class="block"><span class="{{ $label }}">{{ __('Kitab') }}</span>
-                    <select v-model="massal.kitab" class="{{ $input }}">
-                        <option value="">{{ __('Semua kitab') }}</option>
-                        <option value="0">{{ __('Tanpa kitab') }}</option>
-                        <option v-for="k in massalPilihanKitabLama" :key="k.id" :value="String(k.id)" v-text="k.nama"></option>
-                    </select></label>
-                <label class="block"><span class="{{ $label }}">{{ __('Hari') }}</span>
-                    <select v-model="massal.hari" class="{{ $input }}">
-                        <option value="">{{ __('Semua hari') }}</option>
-                        <option v-for="(nama, no) in hari" :key="no" :value="String(no)" v-text="nama"></option>
-                    </select></label>
-            </div>
-        </div>
-
-        {{-- Langkah 2: centang --}}
-        <div>
-            <div class="flex items-center justify-between gap-2">
-                <p class="text-xs font-bold uppercase tracking-wider text-amber-700"
-                    v-text="@js(__('2. Centang jadwalnya')) + ' (' + massalTerpilih.length + '/' + massalCocok.length + ')'"></p>
-                <div v-if="massalCocok.length" class="flex gap-2 text-xs font-semibold">
-                    <button type="button" class="text-emerald-700 hover:underline" @click="massal.dicentang = massalCocok.map((j) => j.id)">{{ __('Centang semua') }}</button>
-                    <button type="button" class="text-slate-500 hover:underline" @click="massal.dicentang = []">{{ __('Hapus centang') }}</button>
-                </div>
-            </div>
-            <div class="mt-1 max-h-64 overflow-y-auto rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100">
-                <label v-for="j in massalCocok" :key="j.id" class="flex items-start gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50"
-                    :class="{ 'bg-rose-50': massalPesan[j.id] && massal.dicentang.includes(j.id) }">
-                    <input type="checkbox" class="mt-1 rounded text-emerald-600" :value="j.id" v-model="massal.dicentang">
-                    <span class="min-w-0">
-                        <span class="block text-slate-800">
-                            <b v-text="hari[j.hari] + ' · ' + namaWaktu(j.waktu)"></b>
-                            <span class="text-slate-500" v-text="' · ' + j.kelas"></span>
-                        </span>
-                        <span class="block text-xs text-slate-600" v-text="(j.kitab || @js(__('Tanpa kitab'))) + ' — ' + (j.ustadz || @js(__('Belum ada ustadz')))"></span>
-                        <span v-if="massalPesan[j.id] && massal.dicentang.includes(j.id)" class="block text-xs font-semibold text-rose-600" v-text="massalPesan[j.id]"></span>
-                    </span>
-                </label>
-                <p v-if="!massalCocok.length" class="px-3 py-6 text-center text-sm text-slate-400">{{ __('Tidak ada jadwal yang cocok dengan saringan.') }}</p>
-            </div>
-        </div>
-
-        {{-- Langkah 3: ubah menjadi --}}
-        <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-amber-700">{{ __('3. Ubah menjadi') }}</p>
-            <div class="mt-1 grid sm:grid-cols-2 gap-2">
-                <label class="block"><span class="{{ $label }}">{{ __('Ustadz baru') }}</span>
-                    <select name="user_id" v-model="massal.ustadzBaru" class="{{ $input }}">
-                        <option value="">{{ __('— Ustadz tidak diubah —') }}</option>
-                        <optgroup v-if="massalUstadzBaru.kosong.length" label="{{ __('Kosong di semua jam yang dicentang') }}">
-                            <option v-for="u in massalUstadzBaru.kosong" :key="u.id" :value="String(u.id)" v-text="u.label"></option>
-                        </optgroup>
-                        <optgroup v-if="massalUstadzBaru.bentrok.length" label="{{ __('Bentrok di sebagian jam') }}">
-                            <option v-for="u in massalUstadzBaru.bentrok" :key="u.id" :value="String(u.id)" v-text="u.label"></option>
-                        </optgroup>
-                    </select></label>
-                <label class="block"><span class="{{ $label }}">{{ __('Kitab baru') }}</span>
-                    <select name="kitab_id" v-model="massal.kitabBaru" class="{{ $input }}">
-                        <option value="">{{ __('— Kitab tidak diubah —') }}</option>
-                        <optgroup label="{{ __('Kurikulum bulan ini') }}">
-                            <option v-for="k in massalKitabBaru.cocok" :key="k.id" :value="String(k.id)" v-text="k.nama + (k.frekuensi ? ' (' + k.frekuensi + 'x/' + @js(__('minggu')) + ')' : '')"></option>
-                        </optgroup>
-                        <optgroup v-if="massalKitabBaru.lain.length" label="{{ __('Kitab lain') }}">
-                            <option v-for="k in massalKitabBaru.lain" :key="k.id" :value="String(k.id)" v-text="k.nama + (k.frekuensi ? ' (' + k.frekuensi + 'x/' + @js(__('minggu')) + ')' : '')"></option>
-                        </optgroup>
-                    </select></label>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-            <p v-if="massalAlasan" class="mr-auto text-xs font-semibold text-amber-700" v-text="massalAlasan"></p>
-            <button type="button" @click="tutupDialog" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{{ __('Batal') }}</button>
-            <button class="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-600"
-                :class="{ 'opacity-60': massalAlasan }" v-text="@js(__('Terapkan ke')) + ' ' + massalTerpilih.length + ' ' + @js(__('jadwal'))"></button>
-        </div>
-    </form>
-</dialog>
+{{-- ===== Dialog Pengaturan: Tambah Pelajaran / Hapus Pelajaran / Ganti Ustadz (skrip: _jadwal-pengaturan-skrip) ===== --}}
+@include('admin.akademik._jadwal-pengaturan')
 @endif
 </div>
 
 {{-- ===== Template komponen <kartu-jadwal> (dibaca Vue, tidak tampil sendiri) =====
-     props: j (data jadwal), lengkap (tampilkan hari & jam), bentrok (pesan bentrok / melebihi frekuensi) --}}
+     props: j (data jadwal), lengkap (tampilkan hari & jam), bentrok (pesan eror: bentrok / kelas dobel / melebihi frekuensi),
+            cek (pesan kuning: akun ustadz nonaktif / bukan kurikulum bulan ini) --}}
 <template id="tpl-kartu-jadwal">
     <div class="group relative rounded-xl px-2.5 py-2 ring-1 transition hover:shadow-md cursor-grab active:cursor-grabbing"
-        :class="[warna[0], { 'ring-2 ring-rose-500 animate-pulse': bentrok }]"
-        :title="bentrok || ''" :draggable="!lengkap" @dragstart="$emit('seret')" @dragend="$emit('selesai-seret')">
+        :class="[warna[0], { 'ring-2 ring-rose-500 animate-pulse': bentrok, 'ring-2 ring-amber-400': !bentrok && cek }]"
+        :title="bentrok || cek || ''" :draggable="!lengkap" @dragstart="$emit('seret')" @dragend="$emit('selesai-seret')">
         <div class="absolute right-1 top-1 flex gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
             <button type="button" title="{{ __('Ubah jadwal') }}" @click="$emit('ubah', j)"
                 class="rounded-md bg-white/90 p-1 text-slate-500 ring-1 ring-slate-200 hover:text-sky-600">
@@ -534,6 +444,7 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
         </div>
         <p v-if="j.catatan" class="mt-0.5 text-[10px] italic text-slate-500" v-text="j.catatan"></p>
         <p v-if="bentrok" class="mt-1 text-[10px] font-semibold leading-tight text-rose-600" v-text="bentrok"></p>
+        <p v-else-if="cek" class="mt-1 text-[10px] font-semibold leading-tight text-amber-700" v-text="cek"></p>
     </div>
 </template>
 @endsection
@@ -544,6 +455,7 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
 
 @push('scripts')
 @if ($bulan)
+@include('admin.akademik._jadwal-pengaturan-skrip')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const HARI = @json(array_map(fn ($h) => __($h), $hari));         // { 1: 'Senin', ... 7: 'Ahad' }
@@ -551,9 +463,8 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
         const KELAS = @json($dataKelas);
         const KITAB = @json($dataKitab);
         const USTADZ = @json($dataUstadz);
-        const SIBUK_KELAS_LAIN = @json($sibukKelasLain); // jam mengajar ustadz di kelas yang tidak tampil (filter kelas)
         const ALAMAT_HAPUS = @json(route('admin.jadwal.destroy', '__ID__'));
-        const ALAMAT_GESER = @json(route('admin.jadwal.geser', '__ID__')); // Pindah / Salin kartu (langsung tersimpan)
+        const ALAMAT_GESER = @json(route('admin.jadwal.geser', '__ID__')); // Pindah / Salin / Tukar kartu (langsung tersimpan)
         const CSRF = @json(csrf_token());
         // Warna kartu per kelas: [latar kartu, warna teks judul, warna lingkaran]
         const WARNA = [
@@ -564,17 +475,42 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
             ['bg-rose-50 ring-rose-200', 'text-rose-800', 'bg-rose-500'],
             ['bg-teal-50 ring-teal-200', 'text-teal-800', 'bg-teal-500'],
         ];
-        const kosongkanForm = () => ({ id: null, hari: '1', waktu_pelajaran_id: String(WAKTU[0]?.id ?? ''), kelas_id: '', kitab_id: '', user_id: '', catatan: '', tukar: false });
-        // Isi awal jendela Ubah Sekaligus: saringan (kelas/ustadz/kitab/hari), jadwal yang dicentang, ustadz & kitab baru
-        const kosongkanMassal = (kelas) => ({ kelas: kelas ? String(kelas) : '', ustadz: '', kitab: '', hari: '', dicentang: [], ustadzBaru: '', kitabBaru: '' });
+        // Isi jendela Ubah Jadwal. ustadzLama / kitabLama: ustadz / kitab lama yang tidak ada lagi di daftar pilihan
+        const kosongkanForm = () => ({ id: null, hari: '1', waktu_pelajaran_id: String(WAKTU[0]?.id ?? ''), kelas_id: '', kitab_id: '', user_id: '', catatan: '', tukar: false, ustadzLama: '', kitabLama: null });
         const urutWaktu = (id) => WAKTU.find((w) => w.id === id)?.urutan ?? 0;
+        // Urutan pelajaran: hari -> jam -> kelas
+        const urutJadwal = (a, b) => a.hari - b.hari || urutWaktu(a.waktu) - urutWaktu(b.waktu) || a.warna - b.warna || a.kelas_id - b.kelas_id;
+        // Kelompokkan daftar pelajaran -> [[...], [...]]. kunci(j) = null: pelajaran itu tidak ikut.
+        const kelompokkan = (daftar, kunci) => {
+            const hasil = {};
+            daftar.forEach((j) => {
+                const k = kunci(j);
+                if (k === null) return;
+                if (!hasil[k]) hasil[k] = [];
+                hasil[k].push(j);
+            });
+            return Object.values(hasil);
+        };
+        const TANPA_KITAB = @js(__('Tanpa kitab'));
+        const BELUM_USTADZ = @js(__('Belum ada ustadz'));
 
         const app = Vue.createApp({
+            // Jendela Pengaturan (Tambah Pelajaran / Hapus Pelajaran / Ganti Ustadz): _jadwal-pengaturan-skrip.blade.php
+            mixins: [JADWAL_PENGATURAN({
+                HARI, WAKTU, KELAS, KITAB, USTADZ, CSRF, urutJadwal,
+                BULAN: @json($bulan->id),
+                KELAS_FILTER: @json($kelasFilter),
+                ALAMAT: {
+                    tambah: @json(route('admin.jadwal.store')),
+                    hapus: @json(route('admin.jadwal.hapus-banyak')),
+                    ganti: @json(route('admin.jadwal.ganti-ustadz')),
+                },
+            })],
             data() {
                 return {
                     hari: HARI,
                     waktu: WAKTU,
-                    jadwal: @json($dataJadwal),
+                    jadwal: @json($dataJadwal), // SEMUA kelas bulan ini (saringan kelas dikerjakan di layar)
                     tampilan: @json($tampilan),
                     kelasFilter: @json($kelasFilter),
                     cari: '',
@@ -584,43 +520,121 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                     sorot: null,        // slot "hari-jam" yang sedang dilewati kartu
                     tawaran: null,      // menu Pindah/Salin: { j, hari, waktu, x, y }
                     menyimpan: false,   // sedang mengirim ke server
+                    semuaMasalah: false, // kotak eror: tampilkan semua (bukan 5 pertama)
                     form: kosongkanForm(),
-                    massal: kosongkanMassal(@json($kelasFilter)), // jendela Ubah Sekaligus
                     alamatUbah: @json(route('admin.jadwal.update', '__ID__')),
                     // Pilihan Export: awalnya mengikuti tampilan dan kelas yang sedang dibuka
                     ekspor: { kelompok: @json($tampilan === 'grid' ? 'semua' : $tampilan), kelas: @json((string) $kelasFilter), ustadz: '', pisah: true },
                 };
             },
             computed: {
-                // Jadwal yang cocok dengan kata pencarian
+                // Jadwal kelas yang sedang dibuka (saringan Kelas). Tanpa saringan: semua kelas.
+                jadwalKelas() {
+                    if (!this.kelasFilter) return this.jadwal;
+                    return this.jadwal.filter((j) => String(j.kelas_id) === String(this.kelasFilter));
+                },
+                // ... yang cocok dengan kata pencarian
                 jadwalTampil() {
                     const kata = this.cari.toLowerCase();
-                    if (!kata) return this.jadwal;
-                    return this.jadwal.filter((j) =>
+                    if (!kata) return this.jadwalKelas;
+                    return this.jadwalKelas.filter((j) =>
                         [j.kitab, j.ustadz, j.ustadz_arab, j.kelas, j.catatan, HARI[j.hari], WAKTU.find((w) => w.id === j.waktu)?.nama]
                             .join(' ').toLowerCase().includes(kata));
                 },
-                // { idJadwal: 'pesan' } -> kelas/ustadz yang sama di satu slot, atau kitab melebihi frekuensi di satu kelas
-                pesanBentrok() {
-                    const pesan = {};
-                    const perSlot = {};
-                    const perKitab = {};
-                    this.jadwal.forEach((j) => {
-                        (perSlot[j.hari + '-' + j.waktu] ??= []).push(j);
-                        if (j.kitab_id) (perKitab[j.kelas_id + '-' + j.kitab_id] ??= []).push(j);
+                /*
+                 * Kotak eror: masalah jadwal bulan ini, dicek dari SEMUA kelas (tidak ikut saringan & pencarian).
+                 *   eror (merah) : ustadz bentrok, kelas dobel, kitab melebihi frekuensi
+                 *   cek (kuning) : belum ada ustadz, akun ustadz nonaktif / bukan asatid lagi, kitab bukan kurikulum bulan ini
+                 * Tiap kelompok: { kunci, merah, judul, ket, chip: [{ j, label }], aksi? }
+                 * perJadwal / perJadwalCek: { idJadwal: 'pesan singkat' } untuk tanda di kartu.
+                 */
+                masalah() {
+                    const urut = [...this.jadwal].sort(urutJadwal);
+                    const bentrok = [];
+                    const dobel = [];
+                    const lebih = [];
+                    const cek = [];
+                    const perJadwal = {};
+                    const perJadwalCek = {};
+                    const tandai = (daftar, pesan, tempat) => daftar.forEach((j) => { if (!tempat[j.id]) tempat[j.id] = pesan; });
+
+                    // Satu hari & jam: satu ustadz di dua kelas, atau satu kelas dengan dua pelajaran
+                    kelompokkan(urut, (j) => j.hari + '-' + j.waktu).forEach((isi) => {
+                        const slot = this.namaSlot(isi[0]);
+                        kelompokkan(isi, (j) => j.user_id || null).forEach((daftar) => {
+                            if (daftar.length < 2) return;
+                            bentrok.push({
+                                kunci: 'u' + daftar[0].id, merah: true, judul: @js(__('Ustadz bentrok')),
+                                ket: this.teks(@js(__(':ustadz mengajar :jumlah kelas sekaligus di :slot')), { ustadz: daftar[0].ustadz || '?', jumlah: daftar.length, slot }),
+                                chip: daftar.map((j) => ({ j, label: j.kelas + ' · ' + (j.kitab || TANPA_KITAB) })),
+                            });
+                            tandai(daftar, this.teks(@js(__('Ustadz bentrok: mengajar :jumlah kelas di jam ini')), { jumlah: daftar.length }), perJadwal);
+                        });
+                        kelompokkan(isi, (j) => j.kelas_id).forEach((daftar) => {
+                            if (daftar.length < 2) return;
+                            dobel.push({
+                                kunci: 'k' + daftar[0].id, merah: true, judul: @js(__('Kelas dobel')),
+                                ket: this.teks(@js(__('Kelas :kelas punya :jumlah pelajaran di :slot')), { kelas: daftar[0].kelas, jumlah: daftar.length, slot }),
+                                chip: daftar.map((j) => ({ j, label: (j.kitab || TANPA_KITAB) + ' · ' + (j.ustadz || BELUM_USTADZ) })),
+                            });
+                            tandai(daftar, this.teks(@js(__('Kelas dobel: :jumlah pelajaran di jam ini')), { jumlah: daftar.length }), perJadwal);
+                        });
                     });
-                    Object.values(perSlot).forEach((isi) => isi.forEach((j) => {
-                        if (isi.filter((x) => x.kelas_id === j.kelas_id).length > 1) pesan[j.id] = @js(__('Bentrok: kelas ini sudah ada pelajaran di jam ini'));
-                        else if (j.user_id && isi.filter((x) => x.user_id === j.user_id).length > 1) pesan[j.id] = @js(__('Bentrok: ustadz ini mengajar dua kelas di jam ini'));
-                    }));
-                    Object.values(perKitab).forEach((isi) => {
-                        const batas = isi[0].frekuensi;
-                        if (batas && isi.length > batas) isi.forEach((j) => pesan[j.id] ??= @js(__('Melebihi frekuensi kitab')) + ' (' + isi.length + '/' + batas + ')');
+                    // Satu kitab di satu kelas lebih sering dari frekuensinya (kali seminggu)
+                    kelompokkan(urut, (j) => (j.kitab_id ? j.kelas_id + '-' + j.kitab_id : null)).forEach((daftar) => {
+                        const batas = daftar[0].frekuensi;
+                        if (!batas || daftar.length <= batas) return;
+                        lebih.push({
+                            kunci: 'f' + daftar[0].id, merah: true, judul: @js(__('Melebihi frekuensi')),
+                            ket: this.teks(@js(__('Kitab :kitab di kelas :kelas: :jumlah kali seminggu, batasnya :batas')), { kitab: daftar[0].kitab, kelas: daftar[0].kelas, jumlah: daftar.length, batas }),
+                            chip: daftar.map((j) => ({ j, label: this.namaSlot(j) })),
+                        });
+                        tandai(daftar, this.teks(@js(__('Melebihi frekuensi kitab (:jumlah/:batas)')), { jumlah: daftar.length, batas }), perJadwal);
                     });
-                    return pesan;
+
+                    // Perlu dicek (kuning)
+                    const kosong = urut.filter((j) => !j.user_id);
+                    if (kosong.length) {
+                        cek.push({
+                            kunci: 'kosong', merah: false, judul: BELUM_USTADZ,
+                            ket: this.teks(@js(__(':jumlah pelajaran belum ditentukan ustadznya')), { jumlah: kosong.length }),
+                            chip: kosong.map((j) => ({ j, label: this.namaSlot(j) + ' · ' + j.kelas })),
+                            aksi: { label: @js(__('Isi ustadznya')), tab: 'ganti', isi: { ustadz: '0' } },
+                        });
+                    }
+                    kelompokkan(urut, (j) => (j.user_id && !j.ustadz_aktif ? j.user_id : null)).forEach((daftar) => {
+                        cek.push({
+                            kunci: 'n' + daftar[0].user_id, merah: false, judul: @js(__('Akun ustadz nonaktif')),
+                            ket: this.teks(@js(__('Akun :ustadz nonaktif atau bukan asatid lagi, tapi masih punya :jumlah pelajaran')), { ustadz: daftar[0].ustadz || '?', jumlah: daftar.length }),
+                            chip: daftar.map((j) => ({ j, label: this.namaSlot(j) + ' · ' + j.kelas })),
+                            aksi: { label: @js(__('Ganti ustadznya')), tab: 'ganti', isi: { ustadz: String(daftar[0].user_id) } },
+                        });
+                        tandai(daftar, @js(__('Akun ustadz nonaktif')), perJadwalCek);
+                    });
+                    kelompokkan(urut, (j) => (j.kitab_id && !j.kurikulum ? j.kitab_id : null)).forEach((daftar) => {
+                        cek.push({
+                            kunci: 'b' + daftar[0].kitab_id, merah: false, judul: @js(__('Bukan kurikulum bulan ini')),
+                            ket: this.teks(@js(__('Kitab :kitab tidak ada di Kurikulum bulan ini (:jumlah pelajaran)')), { kitab: daftar[0].kitab, jumlah: daftar.length }),
+                            chip: daftar.map((j) => ({ j, label: this.namaSlot(j) + ' · ' + j.kelas })),
+                        });
+                        tandai(daftar, @js(__('Kitab bukan kurikulum bulan ini')), perJadwalCek);
+                    });
+
+                    return { eror: [...bentrok, ...dobel, ...lebih], cek, perJadwal, perJadwalCek };
                 },
-                jumlahBentrok() {
-                    return Object.keys(this.pesanBentrok).length;
+                masalahSemua() {
+                    return [...this.masalah.eror, ...this.masalah.cek];
+                },
+                // 5 kelompok pertama, atau semuanya bila "Tampilkan semua" ditekan
+                masalahTampil() {
+                    return this.semuaMasalah ? this.masalahSemua : this.masalahSemua.slice(0, 5);
+                },
+                // { idJadwal: 'pesan' } -> kartu bergaris merah (eror) / kuning (perlu dicek)
+                pesanBentrok() {
+                    return this.masalah.perJadwal;
+                },
+                pesanCek() {
+                    return this.masalah.perJadwalCek;
                 },
                 // Tampilan per kelas / per ustadz
                 kelompok() {
@@ -640,29 +654,58 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                         };
                     });
                 },
-                // Pilihan kitab: kitab kurikulum bulan ini + kitab yang sedang dipakai jadwal ini
-                pilihanKitab() {
-                    return KITAB.filter((k) => k.cocok || String(k.id) === String(this.form.kitab_id));
+                // Banyak pelajaran tiap kitab di tiap kelas: { "idKelas-idKitab": n } (untuk batas frekuensi)
+                hitungKitab() {
+                    const hitung = {};
+                    this.jadwal.forEach((j) => {
+                        if (!j.kitab_id) return;
+                        const k = j.kelas_id + '-' + j.kitab_id;
+                        hitung[k] = (hitung[k] || 0) + 1;
+                    });
+                    return hitung;
+                },
+                // Pilihan kitab: kurikulum bulan ini lebih dulu, lalu kitab lain (semuanya bisa dipilih)
+                kitabKurikulum() {
+                    return KITAB.filter((k) => k.cocok);
+                },
+                kitabLain() {
+                    return KITAB.filter((k) => !k.cocok);
                 },
                 // Nama hari & jam yang sedang dipilih di form, mis. "Senin, Jam ke-2"
                 namaSlotForm() {
                     return (HARI[this.form.hari] ?? '') + ', ' + this.namaWaktu(Number(this.form.waktu_pelajaran_id));
                 },
-                // Saat mengubah jadwal & hari/jam diganti: pelajaran kelas yang sama di jam tujuan (bisa ditukar)
+                // Saat hari/jam diganti: pelajaran kelas yang sama di jam tujuan (bisa ditukar)
                 pasanganForm() {
                     const f = this.form;
                     const asal = f.id && this.jadwal.find((x) => x.id === f.id);
-                    if (!asal || (String(asal.hari) === f.hari && String(asal.waktu) === f.waktu_pelajaran_id)) return null;
+                    if (!asal || String(asal.kelas_id) !== f.kelas_id || (String(asal.hari) === f.hari && String(asal.waktu) === f.waktu_pelajaran_id)) return null;
                     return this.jadwal.find((x) => x.id !== f.id && String(x.hari) === f.hari && String(x.waktu) === f.waktu_pelajaran_id && String(x.kelas_id) === f.kelas_id) || null;
+                },
+                // Kelas pilihan sudah punya pelajaran lain di hari & jam pilihan (dan tidak bisa ditukar) -> kelas dobel
+                formDobel() {
+                    const f = this.form;
+                    if (!f.id || this.pasanganForm) return null;
+                    return this.jadwal.find((x) => x.id !== f.id && String(x.hari) === f.hari && String(x.waktu) === f.waktu_pelajaran_id && String(x.kelas_id) === f.kelas_id) || null;
+                },
+                // Kitab pilihan melebihi frekuensinya di kelas ini
+                pesanKitabForm() {
+                    const f = this.form;
+                    const k = f.kitab_id && KITAB.find((x) => String(x.id) === f.kitab_id);
+                    if (!k || !k.frekuensi || !f.kelas_id) return '';
+                    const jumlah = this.sudahKitab(k.id, f.kelas_id, f.id) + 1;
+                    return jumlah > k.frekuensi
+                        ? this.teks(@js(__('Melebihi frekuensi: kitab ini di kelas ini menjadi :jumlah kali seminggu, batasnya :batas. Tetap bisa disimpan, nanti muncul di kotak eror.')), { jumlah, batas: k.frekuensi })
+                        : '';
                 },
                 // { idUstadz: 'nama kelas' } -> ustadz yang sudah mengajar di hari & jam pilihan form
                 ustadzSibuk() {
                     const f = this.form;
                     const tukarId = f.tukar && this.pasanganForm ? this.pasanganForm.id : null; // pelajaran yang ditukar akan pergi dari jam ini
                     const sibuk = {};
-                    [...SIBUK_KELAS_LAIN, ...this.jadwal].forEach((x) => {
+                    this.jadwal.forEach((x) => {
                         if (x.id === f.id || x.id === tukarId || !x.user_id) return;
-                        if (String(x.hari) === f.hari && String(x.waktu) === f.waktu_pelajaran_id) sibuk[x.user_id] = x.kelas;
+                        if (String(x.hari) === f.hari && String(x.waktu) === f.waktu_pelajaran_id) sibuk[x.user_id] = sibuk[x.user_id] ? sibuk[x.user_id] + ', ' + x.kelas : x.kelas;
                     });
                     return sibuk;
                 },
@@ -672,108 +715,13 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                 ustadzTerisi() {
                     return USTADZ.filter((u) => this.ustadzSibuk[u.id]);
                 },
-
-                /* ----- Ubah Sekaligus ----- */
-                // Pilihan saringan: hanya kelas / ustadz / kitab yang ada di jadwal bulan ini
-                massalPilihanKelas() {
-                    return KELAS.filter((k) => this.jadwal.some((j) => j.kelas_id === k.id));
-                },
-                massalPilihanUstadzLama() {
-                    return USTADZ.map((u) => ({ ...u, jumlah: this.jadwal.filter((j) => j.user_id === u.id).length })).filter((u) => u.jumlah);
-                },
-                massalPilihanKitabLama() {
-                    const ada = {};
-                    this.jadwal.forEach((j) => { if (j.kitab_id) ada[j.kitab_id] = j.kitab; });
-                    return Object.entries(ada).map(([id, nama]) => ({ id, nama })).sort((a, b) => a.nama.localeCompare(b.nama));
-                },
-                // Jadwal yang cocok dengan saringan, urut hari -> jam -> kelas
-                massalCocok() {
-                    const m = this.massal;
-                    const sama = (nilai, saring) => saring === '' || String(nilai ?? 0) === saring;
-                    return this.jadwal
-                        .filter((j) => sama(j.kelas_id, m.kelas) && sama(j.user_id, m.ustadz) && sama(j.kitab_id, m.kitab) && sama(j.hari, m.hari))
-                        .sort((a, b) => a.hari - b.hari || urutWaktu(a.waktu) - urutWaktu(b.waktu) || a.warna - b.warna);
-                },
-                massalTerpilih() {
-                    return this.massalCocok.filter((j) => this.massal.dicentang.includes(j.id));
-                },
-                // { "hari-jam": { idUstadz: 'nama kelas' } } -> ustadz yang mengajar di jam itu, di luar jadwal yang dicentang
-                massalSibuk() {
-                    const dipilih = new Set(this.massalTerpilih.map((j) => j.id));
-                    const sibuk = {};
-                    [...this.jadwal, ...SIBUK_KELAS_LAIN].forEach((x) => {
-                        if (!x.user_id || dipilih.has(x.id)) return;
-                        (sibuk[x.hari + '-' + x.waktu] ??= {})[x.user_id] = x.kelas;
-                    });
-                    return sibuk;
-                },
-                // Jam (hari-jam) yang dicentang lebih dari sekali (beda kelas): satu ustadz tidak bisa mengajar dua kelas sekaligus
-                massalJamGanda() {
-                    const hitung = {};
-                    this.massalTerpilih.forEach((j) => { hitung[j.hari + '-' + j.waktu] = (hitung[j.hari + '-' + j.waktu] ?? 0) + 1; });
-                    return hitung;
-                },
-                // Pilihan ustadz baru, dipisah "kosong di semua jam" dan "bentrok di sebagian jam"
-                massalUstadzBaru() {
-                    const jumlahJadwal = {};
-                    [...this.jadwal, ...SIBUK_KELAS_LAIN].forEach((x) => { if (x.user_id) jumlahJadwal[x.user_id] = (jumlahJadwal[x.user_id] ?? 0) + 1; });
-                    const hasil = { kosong: [], bentrok: [] };
-                    USTADZ.forEach((u) => {
-                        const bentrok = this.massalTerpilih.filter((j) => this.massalSibuk[j.hari + '-' + j.waktu]?.[u.id]).length;
-                        const jumlah = jumlahJadwal[u.id] ?? 0;
-                        let label = u.nama + ' — ' + (jumlah ? jumlah + ' ' + @js(__('jadwal')) : @js(__('belum punya jadwal')));
-                        if (bentrok) label += ' · ' + @js(__('bentrok')) + ' ' + bentrok + ' ' + @js(__('jam'));
-                        (bentrok ? hasil.bentrok : hasil.kosong).push({ ...u, label });
-                    });
-                    return hasil;
-                },
-                massalKitabBaru() {
-                    return { cocok: KITAB.filter((k) => k.cocok), lain: KITAB.filter((k) => !k.cocok) };
-                },
-                // { idJadwal: 'pesan bentrok' } untuk jadwal yang dicentang, sesuai ustadz baru & kitab baru
-                massalPesan() {
-                    const m = this.massal;
-                    const pesan = {};
-                    if (m.ustadzBaru) {
-                        this.massalTerpilih.forEach((j) => {
-                            const slot = j.hari + '-' + j.waktu;
-                            const kelasLain = this.massalSibuk[slot]?.[m.ustadzBaru];
-                            if (kelasLain) pesan[j.id] = @js(__('Bentrok: ustadz baru sudah mengajar kelas')) + ' ' + kelasLain + ' ' + @js(__('di jam ini'));
-                            else if (this.massalJamGanda[slot] > 1) pesan[j.id] = @js(__('Bentrok: ustadz baru akan mengajar dua kelas di jam ini. Hilangkan centang salah satunya.'));
-                        });
-                    }
-                    const kitab = m.kitabBaru && KITAB.find((k) => String(k.id) === m.kitabBaru);
-                    if (kitab && kitab.frekuensi) {
-                        const dipilih = new Set(this.massalTerpilih.map((j) => j.id));
-                        const perKelas = {};
-                        this.massalTerpilih.forEach((j) => (perKelas[j.kelas_id] ??= []).push(j));
-                        Object.entries(perKelas).forEach(([kelasId, isi]) => {
-                            const jumlah = isi.length + this.jadwal.filter((x) => !dipilih.has(x.id) && String(x.kelas_id) === kelasId && x.kitab_id === kitab.id).length;
-                            if (jumlah > kitab.frekuensi) {
-                                isi.forEach((j) => pesan[j.id] ??= @js(__('Kitab')) + ' ' + kitab.nama + ' ' + @js(__('di kelas ini akan menjadi')) + ' ' + jumlah + ' ' + @js(__('kali seminggu (batas frekuensi')) + ' ' + kitab.frekuensi + ')');
-                            }
-                        });
-                    }
-                    return pesan;
-                },
-                // Alasan belum bisa diterapkan (tampil di samping tombol), atau '' bila siap
-                massalAlasan() {
-                    const m = this.massal;
-                    if (!this.massalTerpilih.length) return @js(__('Centang dulu jadwal yang mau diubah.'));
-                    if (!m.ustadzBaru && !m.kitabBaru) return @js(__('Pilih ustadz baru atau kitab baru.'));
-                    const merah = this.massalTerpilih.filter((j) => this.massalPesan[j.id]).length;
-                    if (merah) return merah + ' ' + @js(__('jadwal bentrok (tanda merah). Hilangkan centangnya atau pilih yang lain.'));
-                    return '';
-                },
-            },
-            watch: {
-                // Saringan berubah -> semua jadwal yang cocok langsung dicentang
-                massalCocok(daftar) {
-                    this.massal.dicentang = daftar.map((j) => j.id);
-                },
             },
             methods: {
                 ...metodeHalaman, // bukaDialog, tutupDialog, kirimForm, pindahHalaman, konfirmasi
+                // Isi tanda :nama di kalimat terjemahan, mis. teks('Hapus :jumlah pelajaran', { jumlah: 3 })
+                teks(kalimat, isi) {
+                    return String(kalimat).replace(/:([a-z_]+)/gi, (cocok, kunci) => (isi && Object.prototype.hasOwnProperty.call(isi, kunci) ? isi[kunci] : cocok));
+                },
                 // Print dibuka di tab baru; PDF dan Word langsung terunduh
                 jalankanEkspor(format) {
                     const e = this.ekspor;
@@ -795,20 +743,27 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                 namaWaktu(id) {
                     return WAKTU.find((w) => w.id === id)?.nama ?? '';
                 },
-                // Sisa jatah kitab di kelas pilihan form (frekuensi − jadwal kitab itu di kelas ini), null bila tidak dibatasi
-                sisaKitab(k) {
-                    if (!k.frekuensi || !this.form.kelas_id) return null;
-                    const dipakai = this.jadwal.filter((x) => x.id !== this.form.id && String(x.kelas_id) === this.form.kelas_id && x.kitab_id === k.id).length;
-                    return k.frekuensi - dipakai;
+                // "Senin, Jam ke-2"
+                namaSlot(j) {
+                    return HARI[j.hari] + ', ' + this.namaWaktu(j.waktu);
                 },
-                // Tulisan pilihan kitab, mis. "Jurumiyah (sisa 1 dari 3)" atau "Safinah (penuh 2/2)"
-                labelKitab(k) {
-                    let teks = k.nama + (k.cocok ? '' : ' ' + @js(__('(bukan kurikulum bulan ini)')));
-                    const sisa = this.sisaKitab(k);
-                    if (sisa === null) return teks;
-                    return teks + (sisa > 0
-                        ? ' (' + @js(__('sisa')) + ' ' + sisa + ' ' + @js(__('dari')) + ' ' + k.frekuensi + ')'
-                        : ' (' + @js(__('penuh')) + ' ' + (k.frekuensi - sisa) + '/' + k.frekuensi + ')');
+                // Banyak pelajaran kitab ini di kelas ini (pelajaran kecualiId tidak dihitung)
+                sudahKitab(kitabId, kelasId, kecualiId) {
+                    let jumlah = this.hitungKitab[kelasId + '-' + kitabId] || 0;
+                    const lama = kecualiId && this.jadwal.find((x) => x.id === kecualiId);
+                    if (lama && String(lama.kelas_id) === String(kelasId) && String(lama.kitab_id) === String(kitabId)) jumlah--;
+                    return jumlah;
+                },
+                // Tulisan pilihan kitab untuk kelas terpilih, mis. "Jurumiyah (sudah 1/3)" atau "Safinah (penuh 2/2)"
+                labelKitab(k, kelasId, kecualiId) {
+                    if (!k.frekuensi) return k.nama;
+                    if (!kelasId) return k.nama + ' (' + k.frekuensi + 'x/' + @js(__('minggu')) + ')';
+                    const sudah = this.sudahKitab(k.id, kelasId, kecualiId);
+                    return k.nama + ' (' + (sudah >= k.frekuensi ? @js(__('penuh')) : @js(__('sudah'))) + ' ' + sudah + '/' + k.frekuensi + ')';
+                },
+                // Tulisan pilihan ustadz di jendela Ubah: nama — nama Arab (nonaktif)
+                labelUstadz(u) {
+                    return u.nama + (u.arab ? ' — ' + u.arab : '') + (u.aktif ? '' : ' (' + @js(__('nonaktif')) + ')');
                 },
                 // Kartu dijatuhkan di slot lain: tampilkan menu Pindah / Salin di dekat kursor
                 lepas(hari, waktu, e) {
@@ -824,47 +779,11 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                         y: Math.min(e.clientY + 8, window.innerHeight - 200),
                     };
                 },
-                // Periksa di layar sebelum dikirim: bentrok kelas, bentrok ustadz, frekuensi kitab. Hasil: pesan, atau null.
-                cekGeser(j, hari, waktu, mode, pasangan) {
-                    const lain = this.jadwal.filter((x) => x.hari === hari && x.waktu === waktu && x.id !== j.id);
-                    const namaSlot = HARI[hari] + ', ' + this.namaWaktu(waktu);
-                    // Tukar: cek ustadz kartu ini di slot tujuan & ustadz pasangan di slot asal (kedua kartu tidak dihitung)
-                    if (mode === 'tukar') {
-                        const bebas = (x) => x.id !== j.id && x.id !== pasangan.id;
-                        const cek = [[j, hari, waktu], [pasangan, j.hari, j.waktu]];
-                        for (const [k, h, w] of cek) {
-                            const sama = k.user_id && this.jadwal.find((x) => bebas(x) && x.hari === h && x.waktu === w && x.user_id === k.user_id);
-                            if (sama) {
-                                return @js(__('Tidak bisa ditukar:')) + ' ' + k.ustadz + ' ' + @js(__('sudah mengajar kelas')) + ' ' + sama.kelas + ' ' + @js(__('di')) + ' ' + HARI[h] + ', ' + this.namaWaktu(w) + '.';
-                            }
-                        }
-                        return null;
-                    }
-                    if (lain.some((x) => x.kelas_id === j.kelas_id)) {
-                        return @js(__('Bentrok: kelas')) + ' ' + j.kelas + ' ' + @js(__('sudah ada pelajaran di')) + ' ' + namaSlot + '.';
-                    }
-                    const sama = j.user_id && lain.find((x) => x.user_id === j.user_id);
-                    if (sama) {
-                        return @js(__('Bentrok:')) + ' ' + j.ustadz + ' ' + @js(__('sudah mengajar kelas')) + ' ' + sama.kelas + ' ' + @js(__('di')) + ' ' + namaSlot + '.';
-                    }
-                    if (mode === 'salin' && j.kitab_id && j.frekuensi) {
-                        const jumlah = this.jadwal.filter((x) => x.kelas_id === j.kelas_id && x.kitab_id === j.kitab_id).length;
-                        if (jumlah >= j.frekuensi) {
-                            return @js(__('Kitab')) + ' ' + j.kitab + ' ' + @js(__('di kelas')) + ' ' + j.kelas + ' ' + @js(__('sudah')) + ' ' + jumlah + ' ' + @js(__('kali seminggu (batas frekuensi')) + ' ' + j.frekuensi + ').';
-                        }
-                    }
-                    return null;
-                },
-                // Pilih Pindah / Salin: cek dulu, lalu langsung simpan ke server
+                // Pilih Pindah / Salin / Tukar: langsung simpan ke server.
+                // Tidak ditolak walaupun bentrok / kelas dobel / melebihi frekuensi: kartunya diberi tanda merah & muncul di kotak eror.
                 async kirimGeser(mode) {
-                    const { j, hari, waktu, pasangan } = this.tawaran;
+                    const { j, hari, waktu } = this.tawaran;
                     const judulGagal = { salin: @js(__('Tidak bisa disalin')), tukar: @js(__('Tidak bisa ditukar')), pindah: @js(__('Tidak bisa dipindah')) }[mode];
-                    const salah = this.cekGeser(j, hari, waktu, mode, pasangan);
-                    if (salah) {
-                        this.tawaran = null;
-                        notifikasi.gagal(salah, judulGagal);
-                        return;
-                    }
                     this.menyimpan = true;
                     try {
                         const res = await fetch(ALAMAT_GESER.replace('__ID__', j.id), {
@@ -878,6 +797,7 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                             notifikasi.gagal(pesan, judulGagal);
                             return;
                         }
+                        let ids = [j.id];
                         if (mode === 'tukar') {
                             const p = this.jadwal.find((x) => x.id === hasil.pasangan_id);
                             if (p) {
@@ -886,13 +806,15 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                             }
                             j.hari = hari;
                             j.waktu = waktu;
+                            ids = [j.id, hasil.pasangan_id];
                         } else if (mode === 'pindah') {
                             j.hari = hari;
                             j.waktu = waktu;
                         } else {
                             this.jadwal.push({ ...j, id: hasil.id, hari, waktu });
+                            ids = [hasil.id];
                         }
-                        notifikasi.sukses(hasil.pesan);
+                        this.beriTahu(hasil.pesan, ids);
                     } catch (err) {
                         notifikasi.gagal(@js(__('Tidak tersambung ke server. Coba lagi.')));
                     } finally {
@@ -900,29 +822,26 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                         this.tawaran = null;
                     }
                 },
+                // Tombol "+" di grid / slot kosong di HP: buka Pengaturan > Tambah Pelajaran untuk hari & jam itu
                 bukaTambah(hari, waktu) {
-                    this.form = { ...kosongkanForm(), ...(hari ? { hari: String(hari), waktu_pelajaran_id: String(waktu) } : {}), kelas_id: this.kelasFilter ? String(this.kelasFilter) : '' };
-                    this.bukaDialog('dialog-jadwal');
+                    this.bukaPengaturan('tambah', { hari: [hari], jam: [waktu] });
                 },
+                // Ikon pensil / klik pelajaran di kotak eror: buka jendela Ubah Jadwal
                 bukaUbah(j) {
+                    const ustadzAda = !j.user_id || USTADZ.some((u) => u.id === j.user_id);
+                    const kitabAda = !j.kitab_id || KITAB.some((k) => k.id === j.kitab_id);
                     this.form = {
                         id: j.id, hari: String(j.hari), waktu_pelajaran_id: String(j.waktu), kelas_id: String(j.kelas_id),
-                        kitab_id: j.kitab_id ? String(j.kitab_id) : '', user_id: j.user_id ? String(j.user_id) : '', catatan: j.catatan ?? '', tukar: false,
+                        kitab_id: j.kitab_id ? String(j.kitab_id) : '', user_id: j.user_id && ustadzAda ? String(j.user_id) : '', catatan: j.catatan ?? '', tukar: false,
+                        ustadzLama: ustadzAda ? '' : (j.ustadz || '?'), // akun ustadz lama bukan asatid lagi: harus dipilih ulang
+                        kitabLama: kitabAda ? null : { id: String(j.kitab_id), nama: j.kitab || '?' }, // kitab sudah nonaktif: tetap jadi pilihan
                     };
                     this.bukaDialog('dialog-jadwal');
                 },
-                // Buka jendela Ubah Sekaligus (saringan kelas mengikuti kelas yang sedang dibuka)
-                bukaMassal() {
-                    this.massal = kosongkanMassal(this.kelasFilter);
-                    this.massal.dicentang = this.massalCocok.map((j) => j.id);
-                    this.bukaDialog('dialog-massal');
-                },
-                // Tombol Terapkan: bila belum siap, tampilkan alasannya dan jangan kirim
-                kirimMassal(e) {
-                    if (this.massalAlasan) {
-                        e.preventDefault();
-                        notifikasi.gagal(this.massalAlasan, @js(__('Belum bisa diterapkan')));
-                    }
+                // Tombol "Hapus jadwal ini" di jendela Ubah
+                async hapusDariUbah() {
+                    if (!this.form.id || !confirm(@js(__('Hapus jadwal ini?')))) return;
+                    if (await this.hapusJadwal([this.form.id])) this.$refs['dialog-jadwal'].close();
                 },
                 // Tekan Esc = tutup menu Pindah/Salin
                 tutupTawaran(e) {
@@ -940,7 +859,7 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
         // Komponen kartu jadwal (template: <template id="tpl-kartu-jadwal"> di atas)
         app.component('kartu-jadwal', {
             template: '#tpl-kartu-jadwal',
-            props: { j: Object, lengkap: Boolean, bentrok: String },
+            props: { j: Object, lengkap: Boolean, bentrok: String, cek: String },
             emits: ['ubah', 'seret', 'selesai-seret'],
             computed: {
                 warna() { return WARNA[this.j.warna] ?? WARNA[0]; },

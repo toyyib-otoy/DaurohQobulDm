@@ -12,7 +12,9 @@ use App\Models\TahunAjaran;
 use App\Models\User;
 use App\Models\WaktuPelajaran;
 use App\Support\EksporDokumen;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +24,16 @@ use Illuminate\Validation\ValidationException;
  * Jadwal per bulan ajaran: baris = jam pelajaran (Master Data > Waktu Pelajaran), kolom = hari.
  * Tiap slot berisi kelas + kitab (Kurikulum) + ustadz (akun asatid yang sudah diterima).
  * Jadwal ini tampil juga di dasbor asatid (menu Jadwal Pelajaran).
+ *
+ * Bentrok ustadz, kelas dobel, dan kitab melebihi frekuensi TIDAK ditolak saat menyimpan:
+ * semuanya tetap bisa diletakkan, lalu halaman menampilkannya di kotak eror paling atas supaya diperbaiki.
+ * Tombol Pengaturan: Tambah Pelajaran (store), Hapus Pelajaran (hapusBanyak), Ganti Ustadz (gantiUstadz).
  */
 class JadwalMengajarController extends Controller
 {
+    /** Simpanan ustadzList() supaya tidak dibaca dua kali dari database dalam satu permintaan */
+    private ?Collection $ustadz = null;
+
     public function index(Request $request)
     {
         $tahunList = TahunAjaran::with('bulan')->orderByDesc('is_active')->orderByDesc('tanggal_mulai')->get();
@@ -36,38 +45,24 @@ class JadwalMengajarController extends Controller
         $kelasFilter = $request->query('kelas');
         $tampilan = in_array($request->query('tampilan'), ['grid', 'ustadz', 'kelas'], true) ? $request->query('tampilan') : 'grid';
 
+        // Semua jadwal bulan ini (semua kelas). Saringan kelas dikerjakan di layar, supaya
+        // pengecekan eror (mis. ustadz bentrok dengan kelas lain) selalu melihat seluruh jadwal.
         $jadwal = $bulan
-            ? JadwalMengajar::with(['kelas', 'kitab.bidangIlmu', 'waktu'])
-                ->where('bulan_ajaran_id', $bulan->id)
-                ->when($kelasFilter, fn ($q, $k) => $q->where('kelas_id', $k))
-                ->get()
+            ? JadwalMengajar::with(['kelas', 'kitab', 'ustadz:id,name'])->where('bulan_ajaran_id', $bulan->id)->get()
             : collect();
-
-        $ustadzList = $this->ustadzList();
-        $namaUstadz = $ustadzList->pluck('nama', 'id');
-        $arabUstadz = $ustadzList->pluck('arab', 'id'); // nama Arab ustadz (tampil di bawah nama Indonesia)
 
         return view('admin.akademik.jadwal', [
             'tahunList' => $tahunList,
             'bulan' => $bulan,
-            'jadwal' => $jadwal,
-            'slot' => $jadwal->groupBy(fn ($j) => $j->waktu_pelajaran_id . '-' . $j->hari),
+            'dataJadwal' => $this->barisJadwal($jadwal, $bulan),
             'waktuList' => WaktuPelajaran::ordered()->where('is_active', true)->get(),
             'kelasList' => Kelas::ordered()->get(),
             'kitabList' => Kitab::where('is_active', true)->orderBy('nama')->get(),
             // Kitab kurikulum bulan ini (tahun ajaran & bulan ke cocok) -> ditampilkan di pilihan form
             'kitabBulanIni' => $bulan ? Kitab::untukBulan($bulan)->pluck('id') : collect(),
-            'ustadzList' => $ustadzList,
-            'namaUstadz' => $namaUstadz,
-            'arabUstadz' => $arabUstadz,
+            'ustadzList' => $this->ustadzList(),
             'kelasFilter' => $kelasFilter,
-            // Saat filter kelas aktif: jam mengajar ustadz di kelas lain, supaya form tahu ustadz mana yang tidak kosong
-            'sibukKelasLain' => $bulan && $kelasFilter
-                ? JadwalMengajar::with('kelas')->where('bulan_ajaran_id', $bulan->id)->where('kelas_id', '!=', $kelasFilter)->whereNotNull('user_id')->get()
-                    ->map(fn ($j) => ['hari' => (int) $j->hari, 'waktu' => (int) $j->waktu_pelajaran_id, 'user_id' => $j->user_id, 'kelas' => $j->kelas?->nama])->values()
-                : collect(),
             'tampilan' => $tampilan,
-            'bulanLain' => $bulan ? BulanAjaran::with('tahunAjaran')->whereKeyNot($bulan->id)->withCount('jadwal')->having('jadwal_count', '>', 0)->get() : collect(),
         ]);
     }
 
@@ -133,15 +128,48 @@ class JadwalMengajarController extends Controller
         ], $v['format'], 'jadwal-pelajaran-' . $kelompok, true);
     }
 
+    /**
+     * Pengaturan > Tambah Pelajaran: satu kelas + satu kitab + satu ustadz di satu atau banyak hari & jam sekaligus.
+     * slot = [{hari: 1, waktu: 2}, {hari: 3, waktu: 2}, ...]
+     * Tidak ditolak walaupun bentrok / kelas dobel / melebihi frekuensi: erornya tampil di kotak atas halaman.
+     * Dijawab JSON: baris baru langsung ditambahkan ke layar tanpa memuat ulang halaman.
+     */
     public function store(Request $request)
     {
-        $data = $this->validasi($request);
-        $this->cekBentrok($data);
-        JadwalMengajar::create($data);
+        $data = $request->validate([
+            'bulan_ajaran_id' => ['required', 'integer', Rule::exists('bulan_ajaran', 'id')],
+            'kelas_id' => ['required', 'integer', Rule::exists('kelas', 'id')],
+            'kitab_id' => ['nullable', 'integer', Rule::exists('kitab', 'id')],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', PendaftaranAsatid::ROLE)],
+            'catatan' => ['nullable', 'string', 'max:255'],
+            'slot' => ['required', 'array', 'min:1', 'max:100'],
+            'slot.*.hari' => ['required', 'integer', Rule::in(array_keys(JadwalMengajar::HARI))],
+            'slot.*.waktu' => ['required', 'integer', Rule::in(WaktuPelajaran::pluck('id')->all())],
+        ], [
+            'kelas_id.required' => __('Pilih kelas.'),
+            'slot.required' => __('Pilih minimal satu hari dan satu jam pelajaran.'),
+            'user_id.exists' => __('Ustadz harus akun asatid yang sudah diterima.'),
+        ]);
 
-        return back()->with('success', 'Jadwal ditambahkan.');
+        $isi = [
+            'bulan_ajaran_id' => $data['bulan_ajaran_id'],
+            'kelas_id' => $data['kelas_id'],
+            'kitab_id' => $data['kitab_id'] ?? null,
+            'user_id' => $data['user_id'] ?? null,
+            'catatan' => $data['catatan'] ?? null,
+        ];
+        $baru = DB::transaction(fn () => collect($data['slot'])
+            ->unique(fn ($s) => $s['hari'] . '-' . $s['waktu']) // hari & jam yang sama terkirim dua kali = satu
+            ->map(fn ($s) => JadwalMengajar::create($isi + ['hari' => (int) $s['hari'], 'waktu_pelajaran_id' => (int) $s['waktu']]))
+            ->values());
+
+        return response()->json([
+            'pesan' => __(':jumlah pelajaran ditambahkan.', ['jumlah' => $baru->count()]),
+            'baris' => $this->barisJadwal($baru, BulanAjaran::find($data['bulan_ajaran_id'])),
+        ]);
     }
 
+    /** Jendela Ubah Jadwal (ikon pensil). Bentrok / kelas dobel / melebihi frekuensi tidak ditolak: tampil di kotak eror. */
     public function update(Request $request, JadwalMengajar $jadwal)
     {
         $data = $this->validasi($request);
@@ -151,7 +179,6 @@ class JadwalMengajarController extends Controller
 
             return back()->with('success', 'Jadwal ditukar.');
         }
-        $this->cekBentrok($data, $jadwal->id);
         $jadwal->update($data);
 
         return back()->with('success', 'Jadwal diperbarui.');
@@ -164,41 +191,53 @@ class JadwalMengajarController extends Controller
         return back()->with('success', 'Jadwal dihapus.');
     }
 
-    /** Salin semua jadwal dari bulan lain ke bulan yang sedang dibuka. Slot yang sudah terisi dilewati. */
-    public function salin(Request $request)
+    /** Pengaturan > Hapus Pelajaran: hapus satu atau banyak jadwal sekaligus (yang dicentang / tombol tong sampah). */
+    public function hapusBanyak(Request $request)
     {
         $data = $request->validate([
-            'dari' => ['required', 'integer', Rule::exists('bulan_ajaran', 'id')],
-            'ke' => ['required', 'integer', 'different:dari', Rule::exists('bulan_ajaran', 'id')],
-            'timpa' => ['nullable', 'boolean'],
-        ], ['ke.different' => 'Pilih bulan sumber yang berbeda dengan bulan tujuan.']);
+            'bulan_ajaran_id' => ['required', 'integer'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ], ['ids.required' => __('Centang dulu pelajaran yang mau dihapus.')]);
 
-        [$disalin, $dilewati] = DB::transaction(function () use ($data) {
-            if (! empty($data['timpa'])) {
-                JadwalMengajar::where('bulan_ajaran_id', $data['ke'])->delete();
-            }
-            $disalin = 0;
-            $dilewati = 0;
-            foreach (JadwalMengajar::where('bulan_ajaran_id', $data['dari'])->get() as $j) {
-                $baru = ['bulan_ajaran_id' => (int) $data['ke']] + $j->only(['hari', 'waktu_pelajaran_id', 'kelas_id', 'kitab_id', 'user_id', 'catatan']);
-                if ($this->adaBentrok($baru)) {
-                    $dilewati++;
-                    continue;
-                }
-                JadwalMengajar::create($baru);
-                $disalin++;
-            }
+        $ids = JadwalMengajar::where('bulan_ajaran_id', $data['bulan_ajaran_id'])->whereIn('id', $data['ids'])->pluck('id');
+        JadwalMengajar::whereIn('id', $ids)->delete();
 
-            return [$disalin, $dilewati];
-        });
+        return response()->json([
+            'pesan' => __(':jumlah pelajaran dihapus.', ['jumlah' => $ids->count()]),
+            'ids' => $ids,
+        ]);
+    }
 
-        return back()->with('success', "{$disalin} jadwal disalin." . ($dilewati ? " {$dilewati} dilewati karena slotnya sudah terisi." : ''));
+    /**
+     * Pengaturan > Ganti Ustadz: ganti ustadz di satu atau banyak jadwal sekaligus. user_id kosong = ustadz dikosongkan.
+     * Tetap disimpan walaupun ustadz baru sudah mengajar di jam yang sama (layar memberi tanda merah).
+     */
+    public function gantiUstadz(Request $request)
+    {
+        $data = $request->validate([
+            'bulan_ajaran_id' => ['required', 'integer', Rule::exists('bulan_ajaran', 'id')],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', PendaftaranAsatid::ROLE)],
+        ], [
+            'ids.required' => __('Centang dulu pelajaran yang mau diganti ustadznya.'),
+            'user_id.exists' => __('Ustadz harus akun asatid yang sudah diterima.'),
+        ]);
+
+        $ids = JadwalMengajar::where('bulan_ajaran_id', $data['bulan_ajaran_id'])->whereIn('id', $data['ids'])->pluck('id');
+        JadwalMengajar::whereIn('id', $ids)->update(['user_id' => $data['user_id'] ?? null]);
+
+        return response()->json([
+            'pesan' => __('Ustadz diganti di :jumlah pelajaran.', ['jumlah' => $ids->count()]),
+            'baris' => $this->barisJadwal(JadwalMengajar::whereIn('id', $ids)->get(), BulanAjaran::find($data['bulan_ajaran_id'])),
+        ]);
     }
 
     /**
      * Kartu ditarik ke slot lain di tampilan Grid: "pindah" (ganti hari/jam), "salin" (tambah jadwal sama di hari/jam baru),
      * atau "tukar" (slot tujuan sudah berisi pelajaran kelas yang sama: kedua kartu bertukar tempat, kitab & ustadz ikut kartunya).
-     * Langsung tersimpan; dijawab JSON supaya halaman tidak dimuat ulang.
+     * Tidak ditolak walaupun bentrok (tampil di kotak eror). Langsung tersimpan; dijawab JSON supaya halaman tidak dimuat ulang.
      */
     public function geser(Request $request, JadwalMengajar $jadwal)
     {
@@ -224,13 +263,11 @@ class JadwalMengajarController extends Controller
         }
 
         if ($data['mode'] === 'pindah') {
-            $this->cekBentrok($baru, $jadwal->id);
             $jadwal->update($baru);
 
             return response()->json(['pesan' => __('Jadwal dipindah.'), 'id' => $jadwal->id]);
         }
 
-        $this->cekBentrok($baru); // termasuk cek frekuensi kitab
         $salinan = JadwalMengajar::create($baru);
 
         return response()->json(['pesan' => __('Jadwal disalin.'), 'id' => $salinan->id]);
@@ -238,9 +275,9 @@ class JadwalMengajarController extends Controller
 
     /**
      * Tukar tempat dua kartu satu kelas: $jadwal ke slot tujuan, kartu di slot tujuan ke slot asal $jadwal.
-     * Kartunya yang dipindah (bukan isinya), jadi riwayat seperti tanda pelajaran tetap ikut kartunya.
+     * Kartunya yang dipindah (bukan isinya), jadwal riwayat seperti tanda pelajaran tetap ikut kartunya.
      * $isiBaru = isi form (kitab, ustadz, catatan baru). Kosong = isi kartu tidak diganti (geser kartu).
-     * Hasil: kartu pasangan (sekarang di slot asal $jadwal).
+     * Bentrok ustadz / frekuensi tidak ditolak (tampil di kotak eror). Hasil: kartu pasangan (sekarang di slot asal $jadwal).
      */
     private function tukarKartu(JadwalMengajar $jadwal, int $hari, int $waktuId, array $isiBaru = []): JadwalMengajar
     {
@@ -257,34 +294,8 @@ class JadwalMengajarController extends Controller
         $asal = ['hari' => $jadwal->hari, 'waktu_pelajaran_id' => $jadwal->waktu_pelajaran_id];
         $tujuan = ['hari' => $hari, 'waktu_pelajaran_id' => $waktuId];
 
-        // Bentrok ustadz: ustadz (baru) kartu ini di slot tujuan, dan ustadz pasangan di slot asal (kedua kartu tidak dihitung)
-        $kecuali = [$jadwal->id, $pasangan->id];
-        $ustadzBaru = array_key_exists('user_id', $isiBaru) ? $isiBaru['user_id'] : $jadwal->user_id;
-        foreach ([[$ustadzBaru, $tujuan], [$pasangan->user_id, $asal]] as [$userId, $slot]) {
-            if (! $userId) {
-                continue;
-            }
-            $lain = JadwalMengajar::with('kelas')->where('bulan_ajaran_id', $jadwal->bulan_ajaran_id)
-                ->where('hari', $slot['hari'])->where('waktu_pelajaran_id', $slot['waktu_pelajaran_id'])
-                ->where('user_id', $userId)->whereKeyNot($kecuali)->first();
-            if ($lain) {
-                throw ValidationException::withMessages(['jadwal' => __('Tidak bisa ditukar: :ustadz sudah mengajar di kelas :kelas pada jam itu.', [
-                    'ustadz' => User::find($userId)?->name ?? __('ustadz'), 'kelas' => $lain->kelas?->nama ?? '-',
-                ])]);
-            }
-        }
-
-        // Kitab baru: cek frekuensi di kelas ini (kartu ini tidak dihitung)
-        $kitabBaru = $isiBaru['kitab_id'] ?? null;
-        if ($kitabBaru && (int) $kitabBaru !== (int) $jadwal->kitab_id && ($kitab = Kitab::find($kitabBaru))) {
-            $sudah = JadwalMengajar::where('bulan_ajaran_id', $jadwal->bulan_ajaran_id)
-                ->where('kelas_id', $jadwal->kelas_id)->where('kitab_id', $kitab->id)->whereKeyNot($jadwal->id)->count();
-            if ($sudah >= $kitab->frekuensi) {
-                throw ValidationException::withMessages(['jadwal' => "Kitab {$kitab->nama} di kelas ini sudah {$sudah} kali seminggu (batas frekuensi {$kitab->frekuensi})."]);
-            }
-        }
-
-        // Satu kelas hanya boleh satu pelajaran per jam (aturan database), jadi kartu ini diparkir dulu di hari 0
+        // Kartu ini diparkir dulu di hari 0, baru kedua kartu ditaruh di tempat barunya
+        // (aman juga untuk database lama yang masih melarang satu kelas punya dua pelajaran di jam yang sama)
         DB::transaction(function () use ($jadwal, $pasangan, $asal, $tujuan, $isiBaru) {
             $jadwal->update(['hari' => 0]);
             $pasangan->update($asal);
@@ -294,78 +305,73 @@ class JadwalMengajarController extends Controller
         return $pasangan;
     }
 
-    /**
-     * Ubah Sekaligus: ganti ustadz dan/atau kitab di banyak jadwal yang dicentang (dari jendela "Ubah Sekaligus").
-     * Dipakai mis. ustadz berhalangan, atau mengganti pelajaran + ustadznya di satu kelas.
-     * Ditolak bila ustadz baru bentrok di jam yang sama, atau kitab baru melebihi frekuensinya di suatu kelas.
-     */
-    public function ubahSekaligus(Request $request)
-    {
-        $data = $request->validate([
-            'bulan_ajaran_id' => ['required', 'integer', Rule::exists('bulan_ajaran', 'id')],
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer'],
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', PendaftaranAsatid::ROLE)],
-            'kitab_id' => ['nullable', 'integer', Rule::exists('kitab', 'id')],
-        ], [
-            'ids.required' => 'Centang dulu jadwal yang mau diubah.',
-            'user_id.exists' => 'Ustadz harus akun asatid yang sudah diterima.',
-        ]);
-
-        if (empty($data['user_id']) && empty($data['kitab_id'])) {
-            throw ValidationException::withMessages(['jadwal' => 'Pilih ustadz baru atau kitab baru dulu.']);
-        }
-
-        $dipilih = JadwalMengajar::with('kelas')->where('bulan_ajaran_id', $data['bulan_ajaran_id'])->whereIn('id', $data['ids'])->get();
-        if ($dipilih->isEmpty()) {
-            throw ValidationException::withMessages(['jadwal' => 'Jadwal yang dicentang tidak ditemukan. Muat ulang halaman lalu coba lagi.']);
-        }
-        $lainnya = JadwalMengajar::with('kelas')->where('bulan_ajaran_id', $data['bulan_ajaran_id'])->whereNotIn('id', $dipilih->pluck('id'))->get();
-
-        // Ustadz baru: tidak boleh sudah mengajar di jam yang sama, dan tidak boleh dapat dua kelas di satu jam
-        if (! empty($data['user_id'])) {
-            foreach ($dipilih->groupBy(fn ($j) => $j->hari . '-' . $j->waktu_pelajaran_id) as $isi) {
-                $j = $isi->first();
-                $namaJam = (JadwalMengajar::HARI[$j->hari] ?? '') . ' ' . (WaktuPelajaran::find($j->waktu_pelajaran_id)?->nama ?? '');
-                if ($isi->count() > 1) {
-                    throw ValidationException::withMessages(['jadwal' => "Bentrok: ustadz baru akan mengajar {$isi->count()} kelas sekaligus di {$namaJam}. Hilangkan centang salah satunya."]);
-                }
-                $sama = $lainnya->first(fn ($x) => $x->hari == $j->hari && $x->waktu_pelajaran_id == $j->waktu_pelajaran_id && $x->user_id == $data['user_id']);
-                if ($sama) {
-                    throw ValidationException::withMessages(['jadwal' => "Bentrok: ustadz baru sudah mengajar kelas " . ($sama->kelas?->nama ?? '-') . " di {$namaJam}."]);
-                }
-            }
-        }
-
-        // Kitab baru: jumlahnya per kelas tidak boleh melebihi frekuensi kitab
-        if (! empty($data['kitab_id']) && ($kitab = Kitab::find($data['kitab_id'])) && $kitab->frekuensi) {
-            foreach ($dipilih->groupBy('kelas_id') as $kelasId => $isi) {
-                $jumlah = $isi->count() + $lainnya->where('kelas_id', $kelasId)->where('kitab_id', $kitab->id)->count();
-                if ($jumlah > $kitab->frekuensi) {
-                    $namaKelas = $isi->first()->kelas?->nama ?? '-';
-                    throw ValidationException::withMessages(['jadwal' => "Kitab {$kitab->nama} di kelas {$namaKelas} akan menjadi {$jumlah} kali seminggu (batas frekuensi {$kitab->frekuensi})."]);
-                }
-            }
-        }
-
-        $ubah = array_filter(['user_id' => $data['user_id'] ?? null, 'kitab_id' => $data['kitab_id'] ?? null]);
-        JadwalMengajar::whereIn('id', $dipilih->pluck('id'))->update($ubah);
-
-        return back()->with('success', "{$dipilih->count()} jadwal berhasil diubah.");
-    }
-
     /* ---------------- Bantuan ---------------- */
 
-    /** Akun asatid yang sudah diterima: [id, nama, arab] (nama Indonesia & Arab dari data pendaftaran asatid bila ada) */
-    private function ustadzList()
+    /**
+     * Data jadwal untuk layar (Vue). Dipakai saat halaman dibuka dan dikirim balik setelah
+     * Tambah Pelajaran / Ganti Ustadz, supaya bentuk datanya selalu sama.
+     */
+    private function barisJadwal(Collection $jadwal, ?BulanAjaran $bulan): array
     {
+        if ($jadwal->isEmpty()) {
+            return [];
+        }
+        // Hasil Tambah Pelajaran berupa koleksi biasa: dijadikan koleksi Eloquent supaya relasinya bisa dimuat sekaligus
+        $jadwal = (new EloquentCollection($jadwal->all()))->loadMissing(['kelas', 'kitab', 'ustadz:id,name']);
+        $ustadz = $this->ustadzList()->keyBy('id');
+        $indeksKelas = Kelas::ordered()->pluck('id')->flip();
+        $kurikulum = $bulan ? Kitab::untukBulan($bulan)->pluck('id')->flip() : collect();
+
+        return $jadwal->map(function (JadwalMengajar $j) use ($ustadz, $indeksKelas, $kurikulum) {
+            $u = $j->user_id ? ($ustadz[$j->user_id] ?? null) : null;
+            $nama = $u->nama ?? $j->ustadz?->name; // akun yang bukan asatid lagi: tetap tampil nama akunnya
+
+            return [
+                'id' => $j->id,
+                'hari' => (int) $j->hari,
+                'waktu' => (int) $j->waktu_pelajaran_id,
+                'kelas_id' => $j->kelas_id,
+                'kitab_id' => $j->kitab_id,
+                'user_id' => $j->user_id,
+                'catatan' => $j->catatan,
+                'kelas' => $j->kelas?->nama,
+                'kitab' => $j->kitab?->nama,
+                'frekuensi' => $j->kitab?->frekuensi, // batas jadwal kitab ini per kelas dalam seminggu
+                'kurikulum' => ! $j->kitab_id || isset($kurikulum[$j->kitab_id]), // false = kitab bukan kurikulum bulan ini
+                'ustadz' => $nama,
+                'ustadz_arab' => $u->arab ?? null, // nama Arab ustadz (tampil di bawah nama Indonesia)
+                'ustadz_aktif' => ! $j->user_id || ($u && $u->aktif), // false = akun nonaktif / bukan asatid lagi
+                'inisial' => self::inisial($nama),
+                'warna' => ($indeksKelas[$j->kelas_id] ?? 0) % 6, // indeks warna kelas
+            ];
+        })->values()->all();
+    }
+
+    /** Inisial nama ustadz di kartu, mis. "Ustadz Ahmad Fauzi" -> "AF" */
+    private static function inisial(?string $nama): string
+    {
+        $nama = preg_replace('/^(Ustadz|Ust\.?|Syekh|KH\.?)\s+/i', '', trim((string) $nama));
+
+        return collect(preg_split('/\s+/', $nama))->filter()->take(3)->map(fn ($k) => mb_strtoupper(mb_substr($k, 0, 1)))->implode('');
+    }
+
+    /**
+     * Akun asatid yang sudah diterima: [id, nama, arab, aktif]
+     * (nama Indonesia & Arab dari data pendaftaran asatid bila ada; aktif = false bila dinonaktifkan di Sistem > Daftar User)
+     */
+    private function ustadzList(): Collection
+    {
+        if ($this->ustadz) {
+            return $this->ustadz;
+        }
         $data = PendaftaranAsatid::whereNotNull('user_id')->get(['user_id', 'nama_lengkap', 'nama_lengkap_arab'])->keyBy('user_id');
 
-        return User::where('role', PendaftaranAsatid::ROLE)->orderBy('name')->get(['id', 'name'])
+        return $this->ustadz = User::where('role', PendaftaranAsatid::ROLE)->orderBy('name')->get(['id', 'name', 'aktif'])
             ->map(fn ($u) => (object) [
                 'id' => $u->id,
                 'nama' => $data[$u->id]->nama_lengkap ?? $u->name,
                 'arab' => $data[$u->id]->nama_lengkap_arab ?? null,
+                'aktif' => $u->aktif !== false,
             ])
             ->sortBy('nama')->values();
     }
@@ -385,39 +391,5 @@ class JadwalMengajarController extends Controller
             'waktu_pelajaran_id.required' => 'Pilih jam pelajaran.',
             'user_id.exists' => 'Ustadz harus akun asatid yang sudah diterima.',
         ]);
-    }
-
-    /** Pesan bentrok (kelas sudah ada pelajaran / ustadz mengajar di kelas lain pada jam yang sama), atau null */
-    private function adaBentrok(array $d, ?int $kecuali = null): ?string
-    {
-        $sama = fn () => JadwalMengajar::with('kelas')
-            ->where('bulan_ajaran_id', $d['bulan_ajaran_id'])->where('hari', $d['hari'])
-            ->where('waktu_pelajaran_id', $d['waktu_pelajaran_id'])
-            ->when($kecuali, fn ($q) => $q->whereKeyNot($kecuali));
-
-        if ($sama()->where('kelas_id', $d['kelas_id'])->exists()) {
-            return 'Kelas ini sudah punya pelajaran di hari dan jam tersebut.';
-        }
-        if (! empty($d['user_id']) && ($lain = $sama()->where('user_id', $d['user_id'])->first())) {
-            return 'Bentrok: ustadz ini sudah mengajar di kelas ' . ($lain->kelas?->nama ?? '-') . ' pada hari dan jam yang sama.';
-        }
-        // Frekuensi: jumlah jadwal kitab ini di kelas ini (seminggu) tidak boleh melebihi frekuensi kitab
-        if (! empty($d['kitab_id']) && ($kitab = Kitab::find($d['kitab_id']))) {
-            $sudah = JadwalMengajar::where('bulan_ajaran_id', $d['bulan_ajaran_id'])
-                ->where('kelas_id', $d['kelas_id'])->where('kitab_id', $kitab->id)
-                ->when($kecuali, fn ($q) => $q->whereKeyNot($kecuali))->count();
-            if ($sudah >= $kitab->frekuensi) {
-                return "Kitab {$kitab->nama} di kelas ini sudah {$sudah} kali seminggu (batas frekuensi {$kitab->frekuensi}).";
-            }
-        }
-
-        return null;
-    }
-
-    private function cekBentrok(array $d, ?int $kecuali = null): void
-    {
-        if ($pesan = $this->adaBentrok($d, $kecuali)) {
-            throw ValidationException::withMessages(['jadwal' => $pesan]);
-        }
     }
 }

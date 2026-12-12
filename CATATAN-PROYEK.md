@@ -98,7 +98,7 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **File penting:** `resources/views/layouts/admin.blade.php`, `resources/views/partials/menu-bawah-admin.blade.php`.
 - Dashboard tetap punya file HP sendiri (`admin/dashboard-hp.blade.php`).
 - **Tabel jadi kartu (pola):** di atas tabel ada blok `lg:hidden` berisi kartu per baris; tabelnya diberi `hidden lg:block`. Tombol di kartu memakai aksi/handler yang sama dengan tabel. Dipakai di Data Masuk, Data Santri, Buku Kas, Kelulusan, Laporan Absensi, Master Data, Daftar User.
-- **Jadwal Mengajar di HP:** pilihan hari (bisa digeser) + daftar jam pelajaran hari itu. Hapus & geser jadwal hanya di laptop atau tampilan Per Kelas/Per Ustadz.
+- **Jadwal Mengajar di HP:** pilihan hari (bisa digeser) + daftar jam pelajaran hari itu. Ketuk jam kosong = Pengaturan › Tambah Pelajaran. Hapus lewat Pengaturan › Hapus Pelajaran (bisa di HP); geser kartu hanya di laptop.
 - **Aturan grid untuk HP:** grid satu kolom tulis `grid grid-cols-1 md:grid-cols-2` (bukan `grid md:grid-cols-2`), supaya teks panjang (email) tidak mendorong kotak lebih lebar dari layar.
 - Bilah simpan & toast yang menempel di bawah dinaikkan di HP (`bottom-24 lg:bottom-…`) agar tidak tertutup menu bawah.
 
@@ -252,6 +252,24 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Tempat:** grid, per kelas, per ustadz, pilihan ustadz, dan Jadwal Hari Ini di dasbor.
 - **Asal nama Arab:** isian *Nama Lengkap (Arab)* di Data Asatid.
 
+### Jadwal Mengajar: tombol Pengaturan + kotak eror (2026-12-12)
+- **Tombol Salin Jadwal, Ubah Sekaligus, Tambah Jadwal dihapus** → satu tombol **Pengaturan** (jendela 3 tab):
+  - **Tambah Pelajaran:** satu kelas + kitab + ustadz di banyak hari × jam sekaligus. Daftar "Akan ditambahkan" bisa dihilangkan centangnya satu-satu, dan memberi tanda merah sebelum disimpan.
+  - **Hapus Pelajaran:** tong sampah per baris, atau centang banyak lalu Hapus. Menghapus semua pelajaran bulan itu = konfirmasi khusus.
+  - **Ganti Ustadz:** saring (kelas/ustadz/kitab/hari/hanya yang bermasalah) → centang → ustadz baru atau "Kosongkan".
+- **Tidak ada yang ditolak:** ustadz bentrok, kelas dobel, dan kitab melebihi frekuensi tetap tersimpan, hanya ditandai. Kelas dobel butuh migrasi `2026_12_12_100000_jadwal_boleh_kelas_dobel` (indeks unik `jadwal_kelas_unik` diganti indeks biasa `jadwal_kelas_slot`; perlu `migrate` + `sesi:migrate`).
+- **Kotak "Perlu diperbaiki"** paling atas halaman, dihitung di layar dari SELURUH jadwal bulan itu (semua kelas):
+  - Merah = ustadz bentrok, kelas dobel, melebihi frekuensi.
+  - Kuning = belum ada ustadz, akun ustadz nonaktif, kitab bukan kurikulum bulan ini.
+  - Klik nama pelajaran = jendela Ubah. Tombol "Isi ustadznya"/"Ganti ustadznya" membuka Pengaturan › Ganti Ustadz yang sudah tersaring.
+- Kartu bercincin merah (eror) atau kuning (perlu dicek) + keterangan. Saringan kelas sekarang dikerjakan di layar (semua jadwal bulan dimuat), supaya bentrok dengan kelas lain tetap terlihat.
+- **Ubah satu pelajaran (ikon pensil) tetap ada:** ganti kitab di sini (fitur ganti kitab sekaligus dihapus), plus tombol "Hapus jadwal ini". Salin jadwal dari bulan lain juga dihapus (belum ada penggantinya).
+- **File:**
+  - `JadwalMengajarController`: `store` = banyak slot, jawab JSON; `hapusBanyak`; `gantiUstadz`; `barisJadwal()` = bentuk data layar yang sama untuk halaman & jawaban simpan.
+  - View `admin/akademik/jadwal.blade.php` + `_jadwal-pengaturan.blade.php` (jendela) + `_jadwal-pengaturan-skrip.blade.php` (mixin Vue `JADWAL_PENGATURAN`) + `_jadwal-saringan.blade.php`.
+  - Rute baru `admin.jadwal.hapus-banyak` dan `admin.jadwal.ganti-ustadz`; `admin.jadwal.salin` dan `admin.jadwal.ubah-sekaligus` dihapus.
+- **Sudah diuji di server** (dibatalkan lagi/rollback): tambah banyak slot + kelas dobel, tolak tanpa hari/jam dan ustadz bukan asatid, ganti ustadz, geser salin/tukar, hapus banyak.
+
 ### Kotak Pesan admin: Siswa · Asatid · Umum
 - **Halaman admin:** menu **Kotak Pesan** (`admin/pesan-peserta?asal=siswa|asatid|umum`), lonceng admin ikut memberi tahu.
 - **Asatid → admin:** dasbor asatid › **Pesan untuk Admin** (`asatid/pesan-saya`). Disimpan di `pesan_asatid` (database utama) dengan kolom `dari` = `asatid`; balasan admin = `dari` `admin` dan muncul di "Pesan dari Admin".
@@ -287,7 +305,7 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Halaman publik dan login** belum punya tombol bahasa dan belum berbalik kanan-ke-kiri.
 - **Cache terjemahan:** kalau tab Bahasa dibuka sebelum tabel `terjemahan` dibuat di server, daftarnya bisa "tersangkut kosong". Untuk sementara jalankan `php artisan optimize:clear`. Kodenya bisa diperbaiki supaya tidak terjadi lagi.
 - **Foto 404 di server:** file fotonya tidak ada di server. Ini bukan penyebab gagal simpan.
-- **Semua halaman admin versi HP:** Tahap 1–3 selesai (2026-11-05). Sisa kecil: hapus/geser jadwal di tampilan per hari Jadwal (HP) belum ada; beberapa kata baru belum diterjemahkan Arab ("Pilih semua", "Diubah", "Nonaktif").
+- **Semua halaman admin versi HP:** Tahap 1–3 selesai (2026-11-05). Sisa kecil: geser jadwal di tampilan per hari Jadwal (HP) belum ada (hapus sudah bisa lewat Pengaturan); beberapa kata baru belum diterjemahkan Arab ("Pilih semua", "Diubah", "Nonaktif").
 - **Admin ikut mengabsen kegiatan (2026-11-14):** Penilaian > Absensi Kegiatan (menu dipindah dari AKADEMIK ke PENILAIAN; alamat tetap `admin/absensi-kegiatan`). Kartu kegiatan yang **aktif** punya tombol **Absen** → `admin.absensi-kegiatan.catat` (`AbsensiKegiatanController@catat/simpanCatatan/status`). Halaman catat (pindai QR / cari nama) dipakai bersama asatid & admin: tampilan `absensi/partials/catat-kegiatan.blade.php` (variabel `$rute` simpan/status/selesai), aturan simpan `App\Support\CatatKegiatan`. Catatan admin & asatid saling terlihat (pembaruan 10 detik); kegiatan nonaktif/ditutup ditolak.
 
 ### Alat pengembang: Alt + Klik → VS Code (2026-11-17, hanya lokal)
