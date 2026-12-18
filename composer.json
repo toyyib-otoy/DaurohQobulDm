@@ -11,6 +11,7 @@
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "mpdf/mpdf": "^8.3",
+        "phpoffice/phpspreadsheet": "^5.13",
         "zemmelmootez/phplocator": "^1.1"
     },
     "require-dev": {
@@ -83,6 +84,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.4.1"
         }
     },
     "minimum-stability": "stable",

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\TeksCari;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -426,13 +427,21 @@ class PendaftaranSiswa extends Model
         return 'https://wa.me/' . $n . ($pesan ? '?text=' . rawurlencode($pesan) : '');
     }
 
-    public function scopeCari($q, ?string $kata)
+    /**
+     * Cari santri dari nama (Latin & Arab), nomor pendaftaran, dan nama wali (atau kolom yang disebut di $kolom).
+     * Dicocokkan dengan aturan TeksCari, bukan LIKE MySQL (yang membedakan أ/ا, ة/ه, ى/ي, dan harakat),
+     * jadi hasilnya sama dengan kotak pencarian di layar.
+     */
+    public function scopeCari($q, mixed $kata, array $kolom = ['nama_lengkap', 'nama_lengkap_arab', 'nomor_pendaftaran', 'nama_wali'])
     {
-        return $kata
-            ? $q->where(fn($w) => $w->where('nama_lengkap', 'like', "%$kata%")
-                ->orWhere('nomor_pendaftaran', 'like', "%$kata%")
-                ->orWhere('nama_wali', 'like', "%$kata%"))
-            : $q;
+        if (TeksCari::rapikan($kata) === '') {
+            return $q;
+        }
+        $cocok = static::query()->get(['id', ...$kolom])
+            ->filter(fn (self $s) => TeksCari::cocok($kata, $s->only($kolom)))
+            ->modelKeys();
+
+        return $q->whereKey($cocok);
     }
 
 

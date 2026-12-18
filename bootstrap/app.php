@@ -18,8 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
-        // Cookie posisi sidebar admin ditulis oleh Vue (JavaScript), jadi tidak dienkripsi
-        $middleware->encryptCookies(except: ['sidebar_tertutup']);
+        // Cookie posisi & lebar sidebar admin ditulis oleh Vue (JavaScript), jadi tidak dienkripsi
+        $middleware->encryptCookies(except: ['sidebar_tertutup', 'sidebar_lebar']);
         // Sudah login lalu membuka /login -> diarahkan ke halaman sesuai role (admin / asatid / siswa)
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->halamanAwal() ?? '/admin/beranda');
         // Peserta dikeluarkan bila sesi aktif berganti; admin & asatid tetap login

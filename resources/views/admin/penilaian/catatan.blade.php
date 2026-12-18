@@ -380,7 +380,6 @@ $cepat = [
         const SIMPAN = @json(route('admin.penilaian.catatan.simpan'));
         const dua = (n) => String(n).padStart(2, '0');
         const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const kecil = (t) => (t || '').toString().toLowerCase();
         const PILIHAN = [
             { kunci: '', label: @js(__('Semua')), titik: 'bg-slate-400', aktif: 'bg-[#0b332c] text-white shadow-md' },
             { kunci: 'pencapaian', label: @js(__('Pencapaian')), titik: 'bg-emerald-500', aktif: 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' },
@@ -406,9 +405,8 @@ $cepat = [
             computed: {
                 siswaTersaring() {
                     if (!this.tulis) return [];
-                    const asli = this.tulis.cari.trim();
-                    const k = kecil(asli);
-                    return k ? this.siswa.filter((s) => kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || kecil(s.kelas).includes(k) || (s.arab || '').includes(asli)) : this.siswa;
+                    // cocokCari: nama Latin / nama Arab / nomor / kelas (lihat resources/js/app.js)
+                    return this.siswa.filter((s) => cocokCari(this.tulis.cari, s.siswa, s.arab, s.nomor, s.kelas));
                 },
                 siswaTampil() { return this.siswaTersaring.slice(0, 40); },
                 siswaDipilih() { return this.tulis ? this.tulis.dipilih.map((id) => this.siswa.find((s) => s.siswa_id === id)).filter(Boolean) : []; },
@@ -434,18 +432,16 @@ $cepat = [
                     return Object.values(per).sort((a, b) => nilai(b) - nilai(a) || a.siswa.localeCompare(b.siswa));
                 },
                 rekapTersaring() {
-                    const k = kecil(this.cariRekap.trim());
-                    return k ? this.rekap.filter((r) => kecil(r.siswa).includes(k) || kecil(r.nomor).includes(k)) : this.rekap;
+                    return this.rekap.filter((r) => cocokCari(this.cariRekap, r.siswa, r.arab, r.nomor));
                 },
                 daftarPelapor() { return [...new Set(this.barisJenis.map((b) => b.oleh).filter(Boolean))].sort(); },
                 daftarTersaring() {
                     const s = this.saring;
-                    const k = kecil(s.cari.trim());
                     return this.barisJenis.filter((b) =>
                         (!s.siswa || b.siswa_id === s.siswa) &&
                         (!s.sumber || b.sumber === s.sumber) &&
                         (!s.oleh || b.oleh === s.oleh) &&
-                        (!k || kecil(b.siswa).includes(k) || kecil(b.nomor).includes(k) || kecil(b.catatan).includes(k)));
+                        cocokCari(s.cari, b.siswa, b.arab, b.nomor, b.catatan));
                 },
                 daftarTampil() { return this.daftarTersaring.slice(0, this.batas); },
             },

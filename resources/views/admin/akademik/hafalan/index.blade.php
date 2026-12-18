@@ -283,18 +283,17 @@ $tutup = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2
                 totalHafal() {
                     return this.santri.reduce((n, s) => n + this.kitabList.filter((k) => this.r(s, k.id).selesai).length, 0);
                 },
+                // cocokCari: nama Latin / nama Arab / nomor (lihat resources/js/app.js)
                 rekapTampil() {
-                    const k = kecil(this.cari.trim());
                     return this.santri
                         .filter((s) => !this.kelas || s.kelas_id === this.kelas)
-                        .filter((s) => !k || kecil(s.nama).includes(k) || kecil(s.nomor).includes(k) || (s.arab || '').includes(this.cari.trim()));
+                        .filter((s) => cocokCari(this.cari, s.nama, s.arab, s.nomor));
                 },
                 setoranTampil() {
-                    const k = kecil(this.cari.trim());
                     return this.setoran
                         .filter((h) => !this.kelas || h.kelas_id === this.kelas)
                         .filter((h) => !this.kitab || h.kitab_id === this.kitab)
-                        .filter((h) => !k || kecil(h.siswa).includes(k) || kecil(h.nomor).includes(k) || (h.arab || '').includes(this.cari.trim()));
+                        .filter((h) => cocokCari(this.cari, h.siswa, h.arab, h.nomor));
                 },
                 setoranHalaman() { return this.setoranTampil.slice(0, this.batas); },
                 kitabAtur() {

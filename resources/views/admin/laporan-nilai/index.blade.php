@@ -262,7 +262,6 @@ $tutup = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const kecil = (t) => (t || '').toString().toLowerCase();
         const BAGIAN = [
             { kunci: 'harian', label: @js(__('Harian')), batang: 'bg-sky-500' },
             { kunci: 'lisan', label: @js(__('Lisan')), batang: 'bg-violet-500' },
@@ -307,8 +306,7 @@ $tutup = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2
                     });
                 },
                 tampilList() {
-                    const k = kecil(this.cari.trim());
-                    return k ? this.berperingkat.filter((s) => kecil(s.nama).includes(k) || kecil(s.nomor).includes(k) || (s.arab || '').includes(this.cari.trim())) : this.berperingkat;
+                    return this.berperingkat.filter((s) => cocokCari(this.cari, s.nama, s.arab, s.nomor)); // lihat resources/js/app.js
                 },
                 ringkas() {
                     const list = this.berperingkat;

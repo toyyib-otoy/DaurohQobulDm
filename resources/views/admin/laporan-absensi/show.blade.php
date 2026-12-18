@@ -173,7 +173,7 @@ $info = $kegiatan
                 adaCocok() { return TEKS.some((t) => this.cocok(t)); },
             },
             methods: {
-                cocok(teks) { const k = this.cari.trim().toLowerCase(); return !k || teks.includes(k); },
+                cocok(teks) { return cocokCari(this.cari, teks); }, // nama, nama Arab, nomor, kelas (lihat resources/js/app.js)
                 cocokKe(i) { return this.cocok(TEKS[i] || ''); },
                 ...metodeHalaman,
                 batalUbah() { this.status = { ...AWAL }; this.ubah = false; },

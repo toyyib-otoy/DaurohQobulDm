@@ -85,7 +85,6 @@ $bagian = [
         const UBAH_HARIAN = @json(route('admin.penilaian.nilai-harian.ubah', ['nilai' => '__ID__']));
         const CSRF = @json(csrf_token());
         const ASPEK = @json($aspek);
-        const kecil = (t) => (t || '').toString().toLowerCase();
         // Ujian Lisan
         const RUTE_LISAN = {
             ujian: @json(route('admin.penilaian.ujian-lisan.simpan')),
@@ -153,15 +152,13 @@ $bagian = [
                 totalNilaiLisan() { return this.formLisan.nilai.reduce((n, v) => n + (Number(v) || 0), 0); },
                 santriLisan() { return this.siswaList.find((s) => s.siswa_id === this.formLisan.siswa_id) || null; },
                 santriLisanCari() {
-                    const k = kecil(this.cariSantriLisan.trim());
-                    const hasil = k ? this.siswaList.filter((s) => kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || kecil(s.kelas).includes(k)) : this.siswaList;
-                    return hasil.slice(0, 50);
+                    // cocokCari: nama Latin / nama Arab / nomor / kelas (lihat resources/js/app.js)
+                    return this.siswaList.filter((s) => cocokCari(this.cariSantriLisan, s.siswa, s.arab, s.nomor, s.kelas)).slice(0, 50);
                 },
                 fanDiNilai() { return [...new Set(this.nilaiLisan.map((n) => n.fan).filter(Boolean))].sort(); },
                 nilaiLisanTersaring() {
-                    const k = kecil(this.cariLisan.trim());
                     return this.nilaiLisan.filter((n) => (!this.saringFanLisan || n.fan === this.saringFanLisan)
-                        && (!k || kecil(n.siswa).includes(k) || kecil(n.nomor).includes(k) || kecil(n.kitab).includes(k) || kecil(n.catatan).includes(k)));
+                        && cocokCari(this.cariLisan, n.siswa, n.arab, n.nomor, n.kitab, n.catatan));
                 },
                 rataLisan() {
                     const d = this.nilaiLisanTersaring;
@@ -169,8 +166,7 @@ $bagian = [
                 },
                 // ===== Nilai Harian =====
                 nilaiTersaring() {
-                    const k = kecil(this.cari.trim());
-                    return k ? this.nilai.filter((n) => kecil(n.siswa).includes(k) || kecil(n.nomor).includes(k) || kecil(n.kitab).includes(k)) : this.nilai;
+                    return this.nilai.filter((n) => cocokCari(this.cari, n.siswa, n.arab, n.nomor, n.kitab));
                 },
                 // Rekap per santri: jumlah penilaian, rata-rata total, rata-rata tiap penilaian
                 rekap() {

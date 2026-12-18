@@ -241,7 +241,6 @@ $tutup = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2
             return json;
         }
         const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const kecil = (t) => (t || '').toString().toLowerCase();
         const gagal = (pesan) => (window.notifikasi ? window.notifikasi.gagal(pesan) : alert(pesan));
         let nomor = 0;
 
@@ -332,11 +331,10 @@ $tutup = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2
                     return !!this.modal && !!this.PANEL.find((p) => p.kunci === this.modal.panel)?.isian;
                 },
                 tampilList() {
-                    const k = kecil(this.cari.trim());
                     return this.santri
                         .filter((s) => s.status === this.tab)
                         .filter((s) => this.tab !== 'lajnah' || !this.saring || (this.saring === 'menunggu' ? !s.keputusan : s.keputusan === this.saring))
-                        .filter((s) => !k || kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || (s.arab || '').includes(this.cari.trim()));
+                        .filter((s) => cocokCari(this.cari, s.siswa, s.arab, s.nomor)); // lihat resources/js/app.js
                 },
             },
             mounted() {

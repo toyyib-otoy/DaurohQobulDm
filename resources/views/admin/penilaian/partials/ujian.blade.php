@@ -364,7 +364,6 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
             ubahNilai: @json(route('admin.penilaian.nilai-ujian.ubah', ['nilai' => '__ID__'])),
             hapusNilai: @json(route('admin.penilaian.nilai-ujian.hapus', ['nilai' => '__ID__'])),
         };
-        const kecil = (t) => (t || '').toString().toLowerCase();
         async function kirim(url, method, body) {
             const res = await fetch(url, {
                 method,
@@ -445,10 +444,9 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 },
                 utNilaiTersaring() {
                     const s = this.utSaring;
-                    const k = kecil(s.cari.trim());
                     return this.utNilai.filter((n) => (s.ujian ? n.ujian_id === s.ujian : (!s.bulan || this.utIdUjianBulan.has(n.ujian_id)))
                         && (!s.kelas || n.kelas_id === Number(s.kelas))
-                        && (!k || kecil(n.siswa).includes(k) || kecil(n.nomor).includes(k) || kecil(n.kitab).includes(k)));
+                        && cocokCari(s.cari, n.siswa, n.arab, n.nomor, n.kitab)); // lihat resources/js/app.js
                 },
                 // Satu kartu per kitab di ujian terpilih
                 utRingkasan() {

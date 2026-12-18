@@ -176,7 +176,6 @@ document.addEventListener('DOMContentLoaded', () => {
           ikon: 'M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.25-8.25-3.286zm0 13.036h.008v.008H12v-.008z' },
     ];
     const dua = (n) => String(n).padStart(2, '0');
-    const kecil = (t) => (t || '').toString().toLowerCase();
     // Tanggal & jam dari HP guru (waktu setempat)
     const sekarang = () => {
         const d = new Date();
@@ -197,8 +196,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }),
         computed: {
             siswaTersaring() {
-                const k = kecil(this.cari.trim());
-                return k ? this.siswa.filter((s) => kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || kecil(s.kelas).includes(k) || (s.arab || '').includes(this.cari.trim())) : this.siswa;
+                // cocokCari: nama Latin / nama Arab / nomor / kelas (lihat resources/js/app.js)
+                return this.siswa.filter((s) => cocokCari(this.cari, s.siswa, s.arab, s.nomor, s.kelas));
             },
             siswaTampil() { return this.siswaTersaring.slice(0, 40); },
             siswaDipilih() { return this.dipilih.map((id) => this.siswa.find((s) => s.siswa_id === id)).filter(Boolean); },

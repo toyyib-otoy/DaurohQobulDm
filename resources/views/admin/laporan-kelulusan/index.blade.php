@@ -248,7 +248,6 @@ $ikonWa = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d=
             return json;
         }
         const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const kecil = (t) => (t || '').toString().toLowerCase();
         const gagal = (pesan) => (window.notifikasi ? window.notifikasi.gagal(pesan) : alert(pesan));
         const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
         const PESAN = @json($pesan);
@@ -308,10 +307,9 @@ $ikonWa = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d=
                 // Antrean kirim sekaligus: belum diberitahu & punya nomor
                 antrean() { return this.daftarTab.filter((s) => !s.sudah && s.wa); },
                 tampilList() {
-                    const k = kecil(this.cari.trim());
                     return this.daftarTab
                         .filter((s) => !this.saring || (this.saring === 'sudah' ? s.sudah : !s.sudah))
-                        .filter((s) => !k || kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || (s.arab || '').includes(this.cari.trim()));
+                        .filter((s) => cocokCari(this.cari, s.siswa, s.arab, s.nomor)); // lihat resources/js/app.js
                 },
                 santriAntrean() { return this.antreanWa ? this.antreanWa.daftar[this.antreanWa.ke] || null : null; },
             },

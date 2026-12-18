@@ -77,6 +77,8 @@
            .sb-teks  = bagian yang disembunyikan saat ditutup (tulisan, judul, submenu)
            .sb-item  = tombol menu yang ikonnya dibuat ke tengah saat ditutup */
         #sidebar[data-ready] { transition: width .2s ease, padding .2s ease; }
+        /* Saat tepi sidebar sedang ditarik (lebar digeser): kursor tetap ↔ di mana pun & tulisan tidak ikut terblok */
+        html.geser-sidebar, html.geser-sidebar * { cursor: ew-resize !important; -webkit-user-select: none !important; user-select: none !important; }
         :is(#sidebar[data-collapsed="true"], #sidebar-app[data-tertutup-awal="1"]:not([data-v-app]) #sidebar) { width: 5rem; padding-left: .75rem; padding-right: .75rem; }
         :is(#sidebar[data-collapsed="true"], #sidebar-app[data-tertutup-awal="1"]:not([data-v-app]) #sidebar) .sb-teks { display: none; }
         :is(#sidebar[data-collapsed="true"], #sidebar-app[data-tertutup-awal="1"]:not([data-v-app]) #sidebar) .sb-logo { flex-direction: column; gap: .75rem; }
@@ -100,14 +102,23 @@
         class="flex h-dvh min-h-0 overflow-hidden lg:p-3 bg-[linear-gradient(180deg,#0f4238_0%,#0b332c_55%,#0a2b25_100%)]">
 
         {{-- ============================= SIDEBAR =============================
-             Aplikasi Vue #sidebar-app (skrip di bawah halaman): buka/tutup sidebar + menu.
-             Posisi buka/tutup disimpan di cookie "sidebar_tertutup" supaya server langsung
-             menampilkan posisi yang benar (tidak berkedip saat pindah halaman). --}}
-        @php $sidebarTertutup = request()->cookie('sidebar_tertutup') === '1'; @endphp
+             Aplikasi Vue #sidebar-app (skrip di bawah halaman): buka/tutup sidebar, geser lebar, menu.
+             Posisi buka/tutup disimpan di cookie "sidebar_tertutup" dan lebarnya di cookie "sidebar_lebar",
+             supaya server langsung menampilkan posisi yang benar (tidak berkedip saat pindah halaman). --}}
+        @php
+            $sidebarTertutup = request()->cookie('sidebar_tertutup') === '1';
+            // Lebar sidebar (piksel) hasil digeser, disimpan di cookie "sidebar_lebar"; kosong / di luar batas -> lebar awal.
+            // tutup = ditarik sampai lebih kecil dari ini -> sidebar ditutup (ikon saja)
+            $batasSidebar = ['min' => 200, 'maks' => 400, 'awal' => 260, 'tutup' => 140];
+            $sidebarLebar = (int) request()->cookie('sidebar_lebar');
+            if ($sidebarLebar < $batasSidebar['min'] || $sidebarLebar > $batasSidebar['maks']) $sidebarLebar = $batasSidebar['awal'];
+        @endphp
         {{-- data-tertutup-awal: posisi dari server, dipakai CSS hanya sebelum Vue terpasang (lihat <style> di atas) --}}
         <div id="sidebar-app" class="contents" data-tertutup-awal="{{ $sidebarTertutup ? '1' : '0' }}">
-        <aside id="sidebar" :data-collapsed="tertutup ? 'true' : 'false'" :data-ready="siap ? '1' : null"
-            class="w-65 h-full min-h-0 shrink-0 text-gray-100 hidden lg:flex flex-col pl-4 pr-5 pt-5 pb-4">
+        {{-- Lebar = variabel CSS --lebar-sidebar: dari server dulu, lalu dari Vue saat digeser. Animasi dimatikan selama ditarik. --}}
+        <aside id="sidebar" :data-collapsed="tertutup ? 'true' : 'false'" :data-ready="siap && !geser ? '1' : null"
+            style="--lebar-sidebar: {{ $sidebarLebar }}px" :style="{ '--lebar-sidebar': lebar + 'px' }"
+            class="relative w-(--lebar-sidebar) h-full min-h-0 shrink-0 text-gray-100 hidden lg:flex flex-col pl-4 pr-5 pt-5 pb-4">
 
             {{-- Logo --}}
             <div class="sb-logo w-full flex items-center justify-between">
@@ -218,6 +229,17 @@
                         <p class="text-white/45 text-xs">{{ __('Super Admin') }}</p>
                     </div>
                 </div>
+            </div>
+
+            {{-- Pegangan geser lebar: arahkan mouse ke tepi sidebar (kursor ↔), lalu tarik ke kiri/kanan.
+                 Ditarik sampai sangat kecil = sidebar ditutup (ikon saja); klik dua kali = kembali ke lebar awal.
+                 end-0 = tepi kanan (bahasa Arab: tepi kiri, karena sidebar pindah ke kanan). --}}
+            <div role="separator" aria-orientation="vertical"
+                title="{{ __('Geser untuk mengubah lebar sidebar. Klik dua kali untuk kembali ke lebar awal.') }}"
+                @pointerdown="mulaiGeser" @pointermove="saatGeser" @pointerup="selesaiGeser" @pointercancel="selesaiGeser" @dblclick="lebarAwal"
+                class="group absolute inset-y-0 end-0 w-3 flex justify-center cursor-ew-resize touch-none">
+                <span class="my-6 w-0.5 rounded-full transition-colors"
+                    :class="geser ? 'bg-emerald-300/70' : 'group-hover:bg-white/25'"></span>
             </div>
         </aside>
         </div>
@@ -444,11 +466,14 @@
                 },
             }).mount('#header-akun');
 
-            // 2) Sidebar: buka/tutup + menu bertingkat
+            // 2) Sidebar: buka/tutup, geser lebar, menu bertingkat
+            const BATAS_SIDEBAR = @json($batasSidebar); // batas lebar sidebar (piksel): min, maks, awal, tutup
             createApp({
                 data() {
                     return {
                         tertutup: @json($sidebarTertutup), // true = sidebar ditutup (ikon saja)
+                        lebar: @json($sidebarLebar),        // lebar sidebar saat terbuka (piksel), bisa digeser
+                        geser: null,                        // terisi selama tepi sidebar sedang ditarik
                         siap: false,                        // animasi dinyalakan setelah tampilan pertama
                         menuItems: @json($menuItemsForVue),
                         openMenus: @json($initiallyOpenMenus),
@@ -459,6 +484,42 @@
                     aturSidebar(tutup) {
                         this.tertutup = tutup;
                         document.cookie = 'sidebar_tertutup=' + (tutup ? 1 : 0) + '; path=/; max-age=31536000; SameSite=Lax';
+                    },
+                    // ===== Geser lebar sidebar: tarik pegangan di tepi sidebar (mouse atau layar sentuh) =====
+                    mulaiGeser(e) {
+                        if (e.button !== 0) return; // hanya tombol kiri mouse (sentuhan jari juga terhitung tombol kiri)
+                        e.preventDefault();
+                        e.currentTarget.setPointerCapture(e.pointerId); // tarikan tetap terbaca walau kursor keluar dari pegangan
+                        // Catat posisi awal. balik = bahasa Arab: sidebar di kanan, jadi arah tarikan dibalik.
+                        this.geser = { x: e.clientX, lebar: e.currentTarget.parentElement.offsetWidth, lebarTerbuka: this.lebar, balik: document.dir === 'rtl' };
+                        document.documentElement.classList.add('geser-sidebar'); // kursor ↔ di seluruh layar
+                    },
+                    saatGeser(e) {
+                        if (!this.geser) return;
+                        if (e.buttons === 0) return this.selesaiGeser(); // tombol mouse sudah dilepas di luar jendela
+                        const lebar = this.geser.lebar + (e.clientX - this.geser.x) * (this.geser.balik ? -1 : 1);
+                        // Ditarik sampai lebih kecil dari batas "tutup" -> sidebar ditutup (ikon saja); selain itu lebar dijaga di antara min dan maks
+                        this.tertutup = lebar < BATAS_SIDEBAR.tutup;
+                        if (!this.tertutup) this.lebar = Math.round(Math.min(BATAS_SIDEBAR.maks, Math.max(BATAS_SIDEBAR.min, lebar)));
+                    },
+                    selesaiGeser() {
+                        if (!this.geser) return;
+                        // Berakhir tertutup: ingat lebar sebelum ditarik (dipakai lagi saat sidebar dibuka dengan tombol)
+                        if (this.tertutup) this.lebar = this.geser.lebarTerbuka;
+                        this.geser = null;
+                        document.documentElement.classList.remove('geser-sidebar');
+                        this.aturSidebar(this.tertutup);
+                        this.simpanLebar();
+                    },
+                    // Klik dua kali pada pegangan -> kembali ke lebar awal
+                    lebarAwal() {
+                        this.lebar = BATAS_SIDEBAR.awal;
+                        this.aturSidebar(false);
+                        this.simpanLebar();
+                    },
+                    // Simpan lebar di cookie agar halaman berikutnya langsung tampil dengan lebar yang sama
+                    simpanLebar() {
+                        document.cookie = 'sidebar_lebar=' + this.lebar + '; path=/; max-age=31536000; SameSite=Lax';
                     },
                     toggle(label) {
                         // Sidebar sedang ditutup: buka dulu, lalu tampilkan submenu yang diklik
@@ -482,7 +543,8 @@
                     requestAnimationFrame(() => requestAnimationFrame(() => (this.siap = true)));
                 },
                 updated() {
-                    lucide.createIcons();
+                    // Selama sidebar ditarik ikon tidak berubah, jadi dilewati supaya tarikan tetap ringan
+                    if (!this.geser) lucide.createIcons();
                 },
             }).mount('#sidebar-app');
         });

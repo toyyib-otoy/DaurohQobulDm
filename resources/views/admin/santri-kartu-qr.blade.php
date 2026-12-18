@@ -139,10 +139,9 @@
             },
             computed: {
                 tersaring() {
-                    const kata = this.cari.toLowerCase();
                     return this.santri.filter((s) =>
                         (this.kelas === '' || (this.kelas === '-' ? !s.kelas_id : String(s.kelas_id) === this.kelas)) &&
-                        (!kata || s.nama.toLowerCase().includes(kata) || String(s.nomor).toLowerCase().includes(kata)));
+                        cocokCari(this.cari, s.nama, s.arab, s.nomor)); // lihat resources/js/app.js
                 },
                 jumlahHalaman() {
                     return Math.max(1, Math.ceil(this.tersaring.length / this.UKURAN[this.ukuran].perHalaman));

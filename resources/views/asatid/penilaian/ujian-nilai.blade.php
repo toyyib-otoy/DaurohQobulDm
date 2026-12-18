@@ -138,7 +138,6 @@ document.addEventListener('DOMContentLoaded', () => {
         simpan: @json($rute['simpan'] ?? route('asatid.penilaian.ujian.nilai.simpan')),
     };
     const CSRF = @json(csrf_token());
-    const kecil = (t) => (t || '').toString().toLowerCase();
 
     Vue.createApp({
         data: () => ({
@@ -160,8 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ujianDipilih() { return this.ujian.find((u) => u.id === this.form.ujian_id) || null; },
             siap() { return !!(this.ujianDipilih && this.form.kitab_ids.length && this.form.kelas_id); },
             pesertaTampil() {
-                const k = kecil(this.cari.trim());
-                return k ? this.peserta.filter((s) => kecil(s.nama).includes(k) || kecil(s.nomor).includes(k) || kecil(s.arab).includes(k)) : this.peserta;
+                return this.peserta.filter((s) => cocokCari(this.cari, s.nama, s.arab, s.nomor)); // lihat resources/js/app.js
             },
             jumlahTerisi() { return Object.values(this.isian).filter((v) => v !== '').length; },
             // Yang baru diisi / berbeda dari nilai tersimpan

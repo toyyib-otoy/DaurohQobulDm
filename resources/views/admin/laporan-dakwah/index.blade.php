@@ -207,7 +207,6 @@ $keterangan = __("Ringkasan hasil penilaian khitoba' dan khurujud dakwah semua s
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const kecil = (t) => (t || '').toString().toLowerCase();
         const JENIS_SAJA = [
             { kunci: 'khitobah', label: @js(__("Khitoba'")), kelompok: 'nilai_khitobah', warna: 'bg-teal-500', chip: 'bg-teal-50 text-teal-700 ring-teal-200' },
             { kunci: 'khuruj', label: @js(__('Khurujud Dakwah')), kelompok: 'nilai_khuruj', warna: 'bg-violet-500', chip: 'bg-violet-50 text-violet-700 ring-violet-200' },
@@ -258,15 +257,14 @@ $keterangan = __("Ringkasan hasil penilaian khitoba' dan khurujud dakwah semua s
                     });
                     return Object.values(per).sort((a, b) => b.total - a.total || a.siswa.localeCompare(b.siswa));
                 },
+                // cocokCari: nama Latin / nama Arab / nomor / ... (lihat resources/js/app.js)
                 rekapCari() {
-                    const k = kecil(this.cari.trim());
-                    return k ? this.rekap.filter((r) => kecil(r.siswa).includes(k) || kecil(r.nomor).includes(k)) : this.rekap;
+                    return this.rekap.filter((r) => cocokCari(this.cari, r.siswa, r.arab, r.nomor));
                 },
                 daftarCari() {
-                    const k = kecil(this.cari.trim());
                     return this.nilaiJenis.filter((n) =>
                         (!this.santriDipilih || n.siswa_id === this.santriDipilih.siswa_id) &&
-                        (!k || [n.siswa, n.nomor, n.nilai, n.waktu, n.catatan].some((t) => kecil(t).includes(k))));
+                        cocokCari(this.cari, n.siswa, n.arab, n.nomor, n.nilai, n.waktu, n.catatan));
                 },
                 daftarTampil() { return this.daftarCari.slice(0, this.batas); },
             },

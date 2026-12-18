@@ -32,6 +32,10 @@ Ringkasan hal penting dari percakapan dengan Claude (sampai 4 November 2026), su
    - membersihkan cache.
 3. Pastikan di akhir muncul ✅ **"Deployment Finished"**.
 
+**Paket PHP (composer).** Laptop memakai PHP 8.5, server PHP 8.4, dan server memasang paket tanpa mengecek versi PHP (`--ignore-platform-reqs` di `Dockerfile`).
+- Karena itu `composer.json` punya `"config": { "platform": { "php": "8.4.1" } }`. **Jangan dihapus:** dengan ini `composer update` / `composer require` di laptop hanya memilih versi paket yang jalan di server. Angkanya dinaikkan hanya kalau `Dockerfile` pindah ke PHP yang lebih baru.
+- Cek celah keamanan paket: `composer audit --locked --no-dev`.
+
 **Melihat error di server.** Server memakai Docker, bukan cPanel. Jalankan dari **Git Bash** di laptop:
 ```bash
 cd /d/laragon/www/DaurohQobulDm
@@ -101,6 +105,40 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Jadwal Mengajar di HP:** pilihan hari (bisa digeser) + daftar jam pelajaran hari itu. Ketuk jam kosong = Pengaturan › Tambah Pelajaran. Hapus lewat Pengaturan › Hapus Pelajaran (bisa di HP); geser kartu hanya di laptop.
 - **Aturan grid untuk HP:** grid satu kolom tulis `grid grid-cols-1 md:grid-cols-2` (bukan `grid md:grid-cols-2`), supaya teks panjang (email) tidak mendorong kotak lebih lebar dari layar.
 - Bilah simpan & toast yang menempel di bawah dinaikkan di HP (`bottom-24 lg:bottom-…`) agar tidak tertutup menu bawah.
+
+### Sidebar admin bisa digeser lebarnya (2026-12-18)
+- **Cara pakai (laptop):** arahkan mouse ke tepi kanan sidebar (kursor ↔), tarik ke kiri/kanan. Lebar 200–400 px, awal 260 px. Ditarik sampai lebih kecil dari 140 px = sidebar ditutup (ikon saja). Klik dua kali di tepi = kembali 260 px. Mode bahasa Arab: tepi kiri, arah dibalik.
+- **Diingat** per browser lewat cookie `sidebar_lebar` (dan `sidebar_tertutup` untuk buka/tutup). Kedua cookie ditulis JavaScript, jadi didaftarkan di `encryptCookies(except: [...])` di `bootstrap/app.php`. Kalau tidak, server tidak bisa membacanya dan lebar kembali ke awal setiap pindah halaman.
+- **File:** `resources/views/layouts/admin.blade.php`.
+  - Batas lebar ada di `$batasSidebar` (bagian `@php` sidebar).
+  - Lebar dipasang lewat variabel CSS `--lebar-sidebar` (kelas `w-(--lebar-sidebar)`).
+  - Pegangan geser = `<div role="separator">` di akhir `<aside>`.
+  - Logika ada di metode Vue `mulaiGeser` / `saatGeser` / `selesaiGeser` / `lebarAwal`.
+- Lebar 5rem saat sidebar tertutup ada di `<style>` layout. Aturan itu mengalahkan lebar hasil geser karena berada di luar lapisan Tailwind. Jangan dipindah ke kelas Tailwind.
+
+### Pencarian nama santri: Latin + tulisan Arab (2026-12-18)
+- **Semua kotak cari santri** (admin & ustadz) mencari di nama Latin, **nama Arab**, dan nomor pendaftaran. Beberapa halaman juga mencari kelas, kitab, atau catatan.
+- **Tulisan Arab boleh diketik beda:**
+  - harakat, tatwil, spasi, dan tanda tak terlihat (mis. ikut tersalin dari WhatsApp) diabaikan;
+  - أ إ آ ٱ = ا, ة = ه, ى ی ئ = ي, ؤ = و, ک = ك;
+  - angka Arab/Persia = angka biasa;
+  - huruf besar/kecil Latin tidak berpengaruh.
+- **Aturannya ada di 2 tempat dan harus sama.** Kalau diubah, ubah keduanya:
+  - di layar (Vue): `window.cocokCari(kata, nama, arab, nomor, ...)` dan `window.rapikanCari(teks)` di `resources/js/app.js`;
+  - di server: `App\Support\TeksCari` (`TeksCari::cocok($kata, [$nama, $arab, ...])`, `TeksCari::rapikan($teks)`).
+- **Kotak cari santri yang baru wajib memakai aturan ini**, jangan `toLowerCase().includes()` atau `LIKE` biasa.
+  - MySQL `LIKE` (collation `utf8mb4_unicode_ci`) TIDAK menyamakan harakat, hamzah, ة/ه, ى/ي, atau spasi.
+  - Karena itu pencarian lewat server memakai scope `PendaftaranSiswa::cari($kata, $kolom)`: id + kolom yang dicari diambil dulu, disaring dengan TeksCari, lalu `whereKey`.
+  - Kolom bawaannya: nama, nama Arab, nomor, nama wali (dipakai Data Masuk admin).
+  - Daftar Peserta ustadz & Kotak Pesan memakai `['nama_lengkap', 'nama_lengkap_arab', 'nomor_pendaftaran']`, tanpa nama wali.
+- **Halaman yang memakai aturan ini:**
+  - Lewat server: Data Masuk, Daftar Peserta ustadz, Kotak Pesan (tab Siswa), tabel peserta Laporan Absensi, Ekspor Data Santri.
+  - Di layar, admin: Data Santri, Kartu QR, Daftar User, Kelulusan, Hafalan, Munaqosah, Laporan (Absensi detail, Dakwah, Kelulusan, Nilai), Penilaian (Catatan, Dakwah, Kelas & Pelajaran: Harian/Lisan/Ujian, Perizinan), catat Absensi Kegiatan.
+  - Di layar, ustadz: catat Absensi Kegiatan, Hafalan, Catatan, Ujian Lisan, Nilai Ujian.
+- **Batasan:**
+  - Tidak ada alih huruf: ketik "Ahmad" tidak menemukan أحمد, dan sebaliknya.
+  - Santri tanpa nama Arab hanya ketemu lewat nama Latin atau nomor.
+  - Pencarian nama **ustadz/admin** (Data Asatid, Data Admin, tab Asatid di Kotak Pesan) belum memakai aturan ini.
 
 ### Absensi kegiatan bersama (dibuat admin)
 - **Admin > Akademik > Absensi Kegiatan** (`Admin/AbsensiKegiatanController`, view `admin/akademik/absensi-kegiatan`): buat (nama dari Master Data > Jenis Kegiatan + tanggal + jam mulai/terlambat/alfa + cara absen), Aktifkan/Nonaktifkan, Tutup (yang belum tercatat = Alfa), Ubah, Hapus. Terlihat siapa saja asatid yang mencatat.
@@ -239,6 +277,13 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - Alamat `admin/santri?syarat=kurang` langsung tersaring; notifikasi lonceng "Persyaratan belum lengkap" memakai alamat ini.
 - Data dari `AdminSantriController::baris()` → `syarat_kurang`. Syarat baru cukup ditambah di `PendaftaranSiswa::SYARAT`.
 
+### Data Santri: Excel, pilih kolom cetak, No. Paspor (2026-12-18)
+- Halaman tidak berkedip lagi saat dibuka: `#data-santri-app` diberi `v-cloak` (aturan CSS-nya di `resources/css/app.css`).
+- Kolom **No. Paspor** di sebelah No. Kasur (tabel & kartu HP). Isinya `syarat_no_paspor` (isian "No Paspor" di Persyaratan & Ketentuan); nilai "0" = belum diisi (nilai bawaan kolom), tampil kosong.
+- Jendela Export: tombol **Excel** (.xlsx) + kotak centang **Kolom yang dicetak** (nama daerah, alamat lengkap, No. WA, TTL, pondok asal, persyaratan, catatan admin, kolom Keterangan kosong untuk ditulis, dll.). No & Nama selalu ikut. Pilihan terakhir diingat per perangkat (localStorage `kolom_ekspor_santri`); "Kembalikan bawaan" = kolom cetakan lama.
+- Daftar kolom satu tempat: `AdminSantriController::daftarKolom()` (judul, lebar, isi). Kolom baru cukup satu baris di situ, otomatis ikut Print/PDF/Word/Excel. Kolom banyak (lebar > 115) -> kertas otomatis mendatar.
+- Excel dibuat `App\Support\EksporExcel` (paket `phpoffice/phpspreadsheet`, terpasang otomatis di server lewat `composer install` saat deploy). Per kelas/kamar + "Setiap kelompok mulai di halaman baru" = satu lembar (sheet) per kelompok. Nomor HP disimpan sebagai teks (angka 0 di depan tidak hilang).
+
 ### Tombol koneksi & muat ulang bisa ditarik
 - Satu file untuk semua halaman: `resources/views/partials/status-koneksi.blade.php`.
 - Bisa ditarik (jari/mouse); saat dilepas menempel ke sisi kiri/kanan terdekat. Posisi diingat per perangkat (localStorage `posisi_status_koneksi`).
@@ -294,6 +339,10 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Pesan error nomor WhatsApp keliru ("harus huruf Arab").**
   - Perbaikan: pesan dibetulkan di formulir pendaftaran santri dan di halaman edit asatid/admin.
   - Contoh nomor di formulir sekarang `+6281234567890`.
+- **Paket composer punya 100 catatan keamanan (2026-12-18).**
+  - Perbaikan: `composer update` (65 paket produksi + 16 paket alat pengembang). Laravel 13.24 → 13.48, Symfony 8.1 → 8.2, Guzzle 7 → 8 (dipakai `Http::` di `WhatsAppService`), dll. Audit sekarang bersih.
+  - Diuji: 117 halaman GET admin/asatid/siswa/publik tanpa error 500, Export Data Santri semua format, WhatsAppService dengan kiriman palsu, semua tampilan Blade terkompilasi.
+  - Tes contoh bawaan `tests/Feature/ExampleTest.php` memang gagal (database tes kosong tanpa tabel), bukan karena update.
 
 ---
 
@@ -314,6 +363,14 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Halaman publik dan login** belum punya tombol bahasa dan belum berbalik kanan-ke-kiri.
 - **Cache terjemahan:** kalau tab Bahasa dibuka sebelum tabel `terjemahan` dibuat di server, daftarnya bisa "tersangkut kosong". Untuk sementara jalankan `php artisan optimize:clear`. Kodenya bisa diperbaiki supaya tidak terjadi lagi.
 - **Foto 404 di server:** file fotonya tidak ada di server. Ini bukan penyebab gagal simpan.
+- **Pencarian (2026-12-18):**
+  - Kotak "Cari Santri, Ustadz..." di bar atas admin (`layouts/admin.blade.php`) hanya hiasan, belum mencari apa pun.
+  - Pencarian nama ustadz/admin belum memakai aturan Arab `cocokCari` / `TeksCari`.
+- **Peringatan PHP 8.5 di laptop (2026-12-18):** "null sebagai kunci array" masih muncul di:
+  - `AdminSantriController::teksCari` (baris ±417–419, kode lama);
+  - `PesanPesertaController` baris 42, `PengaturanController` baris 47, `BukuKasController` baris 29;
+  - tampilan `partials/detail-santri.blade.php`.
+  - Di server (PHP 8.4) tidak muncul. Cara memperbaiki: lihat catatan "null kunci" (cek kunci dulu sebelum dipakai).
 - **Semua halaman admin versi HP:** Tahap 1–3 selesai (2026-11-05). Sisa kecil: geser jadwal di tampilan per hari Jadwal (HP) belum ada (hapus sudah bisa lewat Pengaturan); beberapa kata baru belum diterjemahkan Arab ("Pilih semua", "Diubah", "Nonaktif").
 - **Admin ikut mengabsen kegiatan (2026-11-14):** Penilaian > Absensi Kegiatan (menu dipindah dari AKADEMIK ke PENILAIAN; alamat tetap `admin/absensi-kegiatan`). Kartu kegiatan yang **aktif** punya tombol **Absen** → `admin.absensi-kegiatan.catat` (`AbsensiKegiatanController@catat/simpanCatatan/status`). Halaman catat (pindai QR / cari nama) dipakai bersama asatid & admin: tampilan `absensi/partials/catat-kegiatan.blade.php` (variabel `$rute` simpan/status/selesai), aturan simpan `App\Support\CatatKegiatan`. Catatan admin & asatid saling terlihat (pembaruan 10 detik); kegiatan nonaktif/ditutup ditolak.
 

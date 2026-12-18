@@ -11,7 +11,9 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
 @section('title', __('Data Santri'))
 
 @section('content')
-<div id="data-santri-app">
+{{-- v-cloak: halaman disembunyikan sampai Vue siap, supaya jendela Export / Tambah Cepat
+     dan tulisan {{ }} tidak sempat muncul sekejap (aturan CSS-nya di resources/css/app.css) --}}
+<div id="data-santri-app" v-cloak>
 
 
     {{-- ================= HEADER: DATA SANTRI =================
@@ -475,6 +477,10 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 18V7m0 7h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/></svg>
                     {{ __('No. Kasur') }} @{{ santri.nomor_kasur }}
                 </span>
+                <span v-if="santri.no_paspor" class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path stroke-linecap="round" d="M9 17h6"/></svg>
+                    {{ __('No. Paspor') }} @{{ santri.no_paspor }}
+                </span>
                 <span v-if="santri.tanggal_masuk" class="inline-flex items-center gap-1">
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
                     @{{ santri.tanggal_masuk }}
@@ -547,6 +553,7 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                         <th class="px-4 py-5 font-medium text-base">{{ __('Kelas') }}</th>
                         <th class="px-4 py-5 font-medium text-base">{{ __('Kamar') }}</th>
                         <th class="px-4 py-5 font-medium text-base whitespace-nowrap">{{ __('No. Kasur') }}</th>
+                        <th class="px-4 py-5 font-medium text-base whitespace-nowrap">{{ __('No. Paspor') }}</th>
                         <th class="px-4 py-5 font-medium text-base">{{ __('Tanggal Masuk') }}</th>
 
                         <th class="px-4 py-5 font-medium text-base">{{ __('Asal') }}</th>
@@ -615,6 +622,11 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                             <span v-else-if="santri.kamar" class="text-xs text-amber-600">{{ __('Belum dipilih') }}</span>
                             <span v-else class="text-xs text-gray-300">-</span>
                         </td>
+                        {{-- No. Paspor (isian "No Paspor" di detail santri > Persyaratan & Ketentuan) --}}
+                        <td class="px-4 py-3">
+                            <span v-if="santri.no_paspor" class="inline-flex items-center justify-center min-w-8 h-7 px-2 rounded-lg bg-sky-50 text-sky-700 ring-1 ring-sky-200 text-xs font-bold">@{{ santri.no_paspor }}</span>
+                            <span v-else class="text-xs text-gray-300">-</span>
+                        </td>
                         <td class="px-4 py-3 text-gray-600">@{{ santri.tanggal_masuk }}</td>
                         <td class="px-4 py-3 text-gray-600">
                                                     <button v-if="santri.asal" type="button" @click="pencarian = santri.asal"
@@ -672,7 +684,7 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                     </tr>
 
                     <tr v-if="santriTersaring.length === 0">
-                        <td :colspan="kelolaMassal ? 11 : 10" class="px-4 py-10 text-center text-gray-400 text-sm">
+                        <td :colspan="kelolaMassal ? 12 : 11" class="px-4 py-10 text-center text-gray-400 text-sm">
                             <span v-text="santriList.length === 0 ? @js(__('Belum ada santri. Santri muncul di sini setelah pendaftarannya diterima.')) : @js(__('Tidak ada santri yang cocok dengan pencarian.'))"></span>
                         </td>
                     </tr>
@@ -684,7 +696,7 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
 
     {{-- ================= MODAL: EXPORT / CETAK ================= --}}
     <div v-if="ekspor.buka" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4" @click.self="ekspor.buka = false">
-        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+        <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
                 <h2 class="text-lg font-bold text-gray-800">{{ __('Export / Cetak Data Santri') }}</h2>
                 <button type="button" @click="ekspor.buka = false" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100">✕</button>
@@ -713,11 +725,29 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
             <label v-if="ekspor.kelompok !== 'semua'" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <input type="checkbox" v-model="ekspor.pisah" class="accent-emerald-600"> {{ __('Setiap kelompok mulai di halaman baru') }}
             </label>
+
+            {{-- Kolom yang dicetak: No & Nama selalu ikut. Daftarnya dari AdminSantriController::daftarKolom();
+                 centang terakhir diingat di perangkat ini (localStorage "kolom_ekspor_santri"). --}}
+            <div>
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-sm font-medium text-gray-700">{{ __('Kolom yang dicetak') }}</p>
+                    <button type="button" @click="ekspor.kolom = kolomBawaan()" class="text-xs font-medium text-emerald-700 hover:underline">{{ __('Kembalikan bawaan') }}</button>
+                </div>
+                <p class="text-xs text-gray-400">{{ __('No dan Nama selalu ikut.') }}</p>
+                <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl bg-gray-50 p-3">
+                    <label v-for="(k, kunci) in kolomEkspor" :key="kunci" class="flex min-w-0 items-start gap-2 text-sm leading-snug text-gray-700 cursor-pointer">
+                        <input type="checkbox" :value="kunci" v-model="ekspor.kolom" class="mt-0.5 shrink-0 accent-emerald-600">
+                        <span v-text="k.judul"></span>
+                    </label>
+                </div>
+            </div>
+
             <p v-if="jumlahFilterAktif || pencarian" class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{{ __('Filter dan pencarian yang sedang aktif ikut terpakai.') }}</p>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" @click="jalankanEkspor('cetak')" class="rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">{{ __('Print') }}</button>
                 <button type="button" @click="jalankanEkspor('pdf')" class="rounded-xl bg-rose-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-rose-700">PDF</button>
                 <button type="button" @click="jalankanEkspor('word')" class="rounded-xl bg-sky-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Word</button>
+                <button type="button" @click="jalankanEkspor('excel')" class="rounded-xl bg-green-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-green-800">Excel</button>
             </div>
         </div>
     </div>
@@ -788,16 +818,9 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
     // Warna kotak & badge kelas, dipakai bergiliran sesuai urutan kelas di Master Data
     // Warna aksen kartu kelas: terang, supaya kontras dengan latar hijau gelap sidebar
     const WARNA_AKSEN = ['#60a5fa', '#4ade80', '#facc15', '#c084fc', '#f87171', '#2dd4bf', '#fb923c', '#38bdf8', '#f472b6', '#a3e635'];
-    function rapikan(teks) {
-    return (teks || '')
-    .toString()
-    .toLowerCase()
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, '') // harakat & tatwil
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .trim();
-    }
+    // Teks untuk kotak pencarian: huruf kecil, harakat & spasi diabaikan, huruf Arab yang mirip disamakan
+    // (aturan bersama semua halaman, lihat rapikanCari di resources/js/app.js)
+    const rapikan = (teks) => window.rapikanCari(teks);
     const WARNA_BADGE = ['bg-blue-50 text-blue-600', 'bg-green-50 text-green-600', 'bg-amber-50 text-amber-600', 'bg-purple-50 text-purple-600', 'bg-red-50 text-red-600', 'bg-emerald-50 text-emerald-700', 'bg-orange-50 text-orange-600', 'bg-sky-50 text-sky-600', 'bg-pink-50 text-pink-600', 'bg-teal-50 text-teal-700'];
 
     // Kirim data ke server (JSON). Melempar error berisi status & pesan bila gagal.
@@ -826,6 +849,8 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
         wakil: { label: @js(__('Wakil')), lencana: 'bg-sky-100 text-sky-800 ring-sky-300', titik: 'bg-sky-500', baris: 'ring-sky-200 bg-sky-50/70', pilih: 'bg-sky-500 text-white ring-sky-500' },
     };
     const URUT_JABATAN = { ketua: 0, wakil: 1 };
+    // Centang "Kolom yang dicetak" di jendela Export diingat per perangkat
+    const KUNCI_KOLOM_EKSPOR = 'kolom_ekspor_santri';
     // ?kelas=3 / ?kamar=5 dari halaman detail santri -> angka id (kosong bila tidak ada)
     const angkaDariAlamat = (nama) => { const v = parseInt(new URLSearchParams(location.search).get(nama), 10); return Number.isNaN(v) ? '' : v; };
     const formKosong = () => ({ nama_lengkap: '', nama_wali: '', no_hp_wali: '', kota: '', kelas_id: null, kamar_id: null });
@@ -836,8 +861,9 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                 // Data asli dari controller
                 santriList: @json($santri),
                 urlKartuQr: @json(route('admin.santri.kartu-qr')), // halaman cetak kartu QR
-                urlEkspor: @json(route('admin.santri.export')),    // Print / PDF / Word
-                ekspor: { buka: false, kelompok: 'semua', kelas: '', kamar: '', pisah: true },
+                urlEkspor: @json(route('admin.santri.export')),    // Print / PDF / Word / Excel
+                ekspor: { buka: false, kelompok: 'semua', kelas: '', kamar: '', pisah: true, kolom: [] },
+                kolomEkspor: @json($kolomEkspor), // pilihan kolom di jendela Export: { kunci: { judul, bawaan } }
                 kelasOptions: @json($kelasOptions),
                 kamarOptions: @json($kamarOptions),
                 // Bisa dari alamat: ?q=Lirboyo (dipakai tautan di halaman detail santri)
@@ -980,12 +1006,20 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                         },
         },
         methods: {
-            // Buka pilihan Export; kelas/kamar mengikuti filter yang sedang dipakai
+            // Kolom yang tercentang dari awal (= kolom cetakan lama)
+            kolomBawaan() {
+                return Object.keys(this.kolomEkspor).filter(kunci => this.kolomEkspor[kunci].bawaan);
+            },
+            // Buka pilihan Export; kelas/kamar mengikuti filter yang sedang dipakai.
+            // Centang kolom = pilihan terakhir di perangkat ini; belum pernah memilih = kolom bawaan.
             bukaEkspor() {
                 const f = this.filter;
-                this.ekspor = { buka: true, kelompok: f.kamar ? 'kamar' : (f.kelas ? 'kelas' : 'semua'), kelas: f.kelas, kamar: f.kamar, pisah: true };
+                let kolom = null;
+                try { kolom = JSON.parse(localStorage.getItem(KUNCI_KOLOM_EKSPOR)); } catch (e) { kolom = null; }
+                kolom = Array.isArray(kolom) ? kolom.filter(kunci => kunci in this.kolomEkspor) : this.kolomBawaan();
+                this.ekspor = { buka: true, kelompok: f.kamar ? 'kamar' : (f.kelas ? 'kelas' : 'semua'), kelas: f.kelas, kamar: f.kamar, pisah: true, kolom };
             },
-            // Print dibuka di tab baru; PDF dan Word langsung terunduh
+            // Print dibuka di tab baru; PDF, Word, dan Excel langsung terunduh
             jalankanEkspor(format) {
                 const e = this.ekspor;
                 const f = this.filter;
@@ -995,7 +1029,11 @@ Vue 3 (window.Vue dari resources/js/app.js) hanya mengatur pencarian & centang.
                     kamar: e.kelompok === 'kamar' ? e.kamar : f.kamar,
                     status: f.status, syarat: f.syarat, q: this.pencarian,
                 };
-                const alamat = this.urlEkspor + '?' + new URLSearchParams(Object.entries(isi).filter(([, nilai]) => nilai !== '' && nilai !== null));
+                const param = new URLSearchParams(Object.entries(isi).filter(([, nilai]) => nilai !== '' && nilai !== null));
+                // "kolom" selalu dikirim; kosong = hanya No & Nama
+                param.set('kolom', e.kolom.join(','));
+                try { localStorage.setItem(KUNCI_KOLOM_EKSPOR, JSON.stringify(e.kolom)); } catch (err) { /* penyimpanan browser tidak bisa dipakai: abaikan */ }
+                const alamat = this.urlEkspor + '?' + param;
                 if (format === 'cetak') window.open(alamat, '_blank');
                 else window.location.href = alamat;
                 this.ekspor.buka = false;

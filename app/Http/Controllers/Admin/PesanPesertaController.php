@@ -67,7 +67,8 @@ class PesanPesertaController extends Controller
             ->selectRaw('pendaftaran_siswa_id, MAX(id) AS terakhir_id, SUM(CASE WHEN dari = ? AND dibaca_at IS NULL THEN 1 ELSE 0 END) AS belum, SUM(CASE WHEN dari = ? THEN 1 ELSE 0 END) AS dari_peserta', [PesanPeserta::DARI_PESERTA, PesanPeserta::DARI_PESERTA])
             ->groupBy('pendaftaran_siswa_id')
             ->when($saring === 'belum', fn ($q) => $q->havingRaw('belum > 0'))
-            ->when($request->q, fn ($q, $kata) => $q->whereIn('pendaftaran_siswa_id', PendaftaranSiswa::where('nama_lengkap', 'like', "%{$kata}%")->orWhere('nomor_pendaftaran', 'like', "%{$kata}%")->select('id')))
+            // Cari nama Latin / nama Arab / nomor peserta (tulisan Arab boleh beda harakat & bentuk huruf, lihat TeksCari)
+            ->when($request->q, fn ($q, $kata) => $q->whereIn('pendaftaran_siswa_id', PendaftaranSiswa::cari($kata, ['nama_lengkap', 'nama_lengkap_arab', 'nomor_pendaftaran'])->select('id')))
             ->orderByRaw('belum > 0 DESC')->orderByDesc('terakhir_id')
             ->paginate(20)->withQueryString();
 

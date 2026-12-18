@@ -315,7 +315,6 @@ $panel = [
         };
         const CSRF = @json(csrf_token());
         const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const kecil = (t) => (t || '').toString().toLowerCase();
         // Isi modal pengaturan per panel
         const KELOMPOK = {
             khitobah: [
@@ -367,15 +366,13 @@ $panel = [
                 nilaiTab() { return this.nilai.filter((n) => n.jenis === this.tab); },
                 jumlahSantriTab() { return new Set(this.nilaiTab.map((n) => n.siswa_id)).size; },
                 nilaiCari() {
-                    const k = kecil(this.cari.trim());
-                    return k ? this.nilaiTab.filter((n) => [n.siswa, n.nomor, n.nilai, n.waktu, n.catatan, n.kelas].some((t) => kecil(t).includes(k))) : this.nilaiTab;
+                    // cocokCari: nama Latin / nama Arab / nomor / ... (lihat resources/js/app.js)
+                    return this.nilaiTab.filter((n) => cocokCari(this.cari, n.siswa, n.arab, n.nomor, n.nilai, n.waktu, n.catatan, n.kelas));
                 },
                 nilaiTampil() { return this.nilaiCari.slice(0, this.batas); },
                 santriTerpilih() { return this.santri.find((s) => s.siswa_id === this.form.siswa_id) || null; },
                 santriCari() {
-                    const k = kecil(this.cariSantri.trim());
-                    const hasil = k ? this.santri.filter((s) => kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || kecil(s.arab).includes(k)) : this.santri;
-                    return hasil.slice(0, 100);
+                    return this.santri.filter((s) => cocokCari(this.cariSantri, s.siswa, s.arab, s.nomor)).slice(0, 100);
                 },
             },
             methods: {

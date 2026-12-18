@@ -464,7 +464,6 @@ $saringan = [
             tepat: @js(__('Kembali tepat waktu')),
         };
         const T = { hari: @js(__('hari')), jam: @js(__('jam')), menit: @js(__('menit')), lama: @js(__('Lama izin')) };
-        const kecil = (t) => (t || '').toString().toLowerCase();
 
         // Jam WIB dari server, berjalan sendiri di layar (tidak bergantung jam HP)
         const SERVER = new Date(@json($hariIni) + 'T' + @json($jamIni) + ':00Z').getTime();
@@ -570,22 +569,20 @@ $saringan = [
                     };
                 },
                 izinCari() {
-                    const k = kecil(this.cari.trim());
                     const t = this.tanggal;
                     return this.izinStatus.filter((i) => (!this.status
                             // "Belum kembali" = sudah mulai tapi belum ditandai kembali (sedang izin / lewat batas)
                             || (this.status === 'belum_kembali' ? (!i.kembali_jam && i.status !== 'belum') : i.status === this.status))
                         && (!t || (i.mulai_tanggal <= t && i.selesai_tanggal >= t))
-                        && (!k || [i.siswa, i.nomor, i.jenis, i.catatan, i.kelas].some((t) => kecil(t).includes(k))));
+                        && cocokCari(this.cari, i.siswa, i.arab, i.nomor, i.jenis, i.catatan, i.kelas)); // lihat resources/js/app.js
                 },
                 izinTampil() { return this.izinCari.slice(0, this.batas); },
                 santriTerpilih() { return this.santri.find((s) => s.siswa_id === this.form.siswa_id) || null; },
                 // Semua santri yang cocok dengan saringan kelas + pencarian (dipakai "Pilih semua")
                 santriCocok() {
-                    const k = kecil(this.cariSantri.trim());
                     return this.santri
                         .filter((s) => this.ubahId || !this.saringKelas || s.kelas === this.saringKelas)
-                        .filter((s) => !k || kecil(s.siswa).includes(k) || kecil(s.nomor).includes(k) || kecil(s.arab).includes(k));
+                        .filter((s) => cocokCari(this.cariSantri, s.siswa, s.arab, s.nomor));
                 },
                 santriCari() { return this.santriCocok.slice(0, 100); },
                 kelasPilihan() { return [...new Set(this.santri.map((s) => s.kelas).filter(Boolean))].sort(); },

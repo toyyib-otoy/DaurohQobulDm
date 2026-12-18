@@ -237,9 +237,9 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
             },
             computed: {
                 tampil() {
-                    const kata = this.cari.toLowerCase();
+                    // cocokCari: nama Latin / nama Arab / nomor (lihat resources/js/app.js)
                     return this.santri.filter((s) =>
-                        (!kata || s.nama.toLowerCase().includes(kata) || String(s.nomor).toLowerCase().includes(kata)) &&
+                        cocokCari(this.cari, s.nama, s.arab, s.nomor) &&
                         (this.saringKelas === '' || (this.saringKelas === '-' ? !s.kelas_id : String(s.kelas_id) === this.saringKelas)) &&
                         (this.saringStatus === '' || (this.saringStatus === '-' ? s.status === '' : s.status === this.saringStatus)));
                 },

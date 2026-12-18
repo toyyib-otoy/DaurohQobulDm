@@ -254,8 +254,7 @@ $ikonBuku = 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.9
             }),
             computed: {
                 pesertaTampil() {
-                    const k = this.cari.trim().toLowerCase();
-                    return this.peserta.filter((s) => !k || (s.nama || '').toLowerCase().includes(k) || (s.nomor || '').toLowerCase().includes(k));
+                    return this.peserta.filter((s) => cocokCari(this.cari, s.nama, s.arab, s.nomor)); // lihat resources/js/app.js
                 },
                 namaKitab() { return (this.kitabList.find((k) => k.id === this.kitabId) || {}).nama || ''; },
                 // Pilihan nilai + nilai lama baris yang sedang diubah (bila pilihannya sudah dihapus admin)

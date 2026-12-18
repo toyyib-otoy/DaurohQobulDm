@@ -64,10 +64,8 @@ class AsatidDashboardController extends Controller
         $peserta = PendaftaranSiswa::query()
             ->with(['kelasMaster', 'kamarMaster'])
             ->where('status', PendaftaranSiswa::DITERIMA)
-            ->when($request->q, fn ($q, $kata) => $q->where(fn ($w) => $w
-                ->where('nama_lengkap', 'like', "%{$kata}%")
-                ->orWhere('nama_lengkap_arab', 'like', "%{$kata}%")
-                ->orWhere('nomor_pendaftaran', 'like', "%{$kata}%")))
+            // Cari nama Latin / nama Arab / nomor (tulisan Arab boleh beda harakat & bentuk huruf, lihat TeksCari)
+            ->cari($request->q, ['nama_lengkap', 'nama_lengkap_arab', 'nomor_pendaftaran'])
             ->when($request->kelas, fn ($q, $k) => $q->where('kelas_id', $k))
             ->orderBy('nama_lengkap')
             ->paginate(12)

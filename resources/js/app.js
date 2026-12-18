@@ -14,6 +14,29 @@ window.Vue = {
 // Pemindai QR (absensi kegiatan). Dimuat hanya saat dibutuhkan supaya halaman lain tetap ringan.
 window.muatPemindaiQr = () => import("html5-qrcode");
 
+/**
+ * Pencarian nama santri di kotak pencarian halaman Blade:
+ *   cocokCari(kataDiketik, nama, namaArab, nomor, ...)  -> true kalau kata ada di salah satunya (kata kosong = semua cocok)
+ * Kata yang diketik dan teks yang dicari dirapikan dulu dengan cara yang sama, supaya nama Arab tetap ketemu
+ * walau cara mengetiknya beda: huruf kecil, harakat & tatwil & spasi diabaikan,
+ * tanda tak terlihat (mis. tanda arah teks yang ikut tersalin dari WhatsApp/Word) juga diabaikan,
+ * أ إ آ ٱ = ا, ة = ه, ى ی ئ = ي, ؤ = و, ک = ك, angka ٠-٩ / ۰-۹ = 0-9.
+ * Aturan yang sama ada di app/Support/TeksCari.php (pencarian lewat server): kalau diubah, ubah keduanya.
+ */
+const HURUF_SAMA = { "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي", "ی": "ي", "ئ": "ي", "ؤ": "و", "ک": "ك" };
+window.rapikanCari = (teks) =>
+    String(teks ?? "")
+        .toLowerCase()
+        // harakat, tanda Al-Qur'an, tatwil, tanda tak terlihat, spasi
+        .replace(/[\u0610-\u061A\u061C\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\s]/g, "")
+        .replace(/[أإآٱةىیئؤک]/g, (huruf) => HURUF_SAMA[huruf])
+        .replace(/[\u0660-\u0669]/g, (angka) => angka.charCodeAt(0) - 0x0660) // angka Arab ٠-٩
+        .replace(/[\u06F0-\u06F9]/g, (angka) => angka.charCodeAt(0) - 0x06f0); // angka Persia ۰-۹
+window.cocokCari = (kata, ...isi) => {
+    const k = window.rapikanCari(kata);
+    return !k || isi.some((teks) => window.rapikanCari(teks).includes(k));
+};
+
 // Navbar dan animasi statistik tetap di bawah sini.
 
 /**

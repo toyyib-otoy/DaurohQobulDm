@@ -300,10 +300,9 @@ document.addEventListener('DOMContentLoaded', () => {
             tercatat() { return this.peserta.filter((p) => p.status).length; },
             belum() { return this.peserta.length - this.tercatat; },
             tersaring() {
-                const kata = this.cari.trim().toLowerCase();
                 return this.peserta.filter((p) =>
                     (this.saring === 'semua' || (this.saring === 'belum' ? !p.status : !!p.status)) &&
-                    (!kata || p.nama.toLowerCase().includes(kata) || (p.nomor || '').toLowerCase().includes(kata) || (p.arab || '').includes(kata)));
+                    cocokCari(this.cari, p.nama, p.arab, p.nomor)); // lihat resources/js/app.js
             },
             jumlahSaring() { return this.tersaring.length; },
             daftar() { return this.tersaring.slice(0, 60); },

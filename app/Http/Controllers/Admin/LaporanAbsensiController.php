@@ -8,6 +8,7 @@ use App\Models\JenisKegiatan;
 use App\Models\Kelas;
 use App\Models\PendaftaranSiswa;
 use App\Support\NamaArab;
+use App\Support\TeksCari;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -49,10 +50,9 @@ class LaporanAbsensiController extends Controller
 
         $perhatian = $perPeserta->filter(fn($p) => $p['persen'] < 75 || $p['alfa'] >= 3)->take(8);
 
-        // Tabel peserta: cari + halaman
-        $kata = mb_strtolower(trim((string) $request->q));
-        $tabelPeserta = $kata === '' ? $perPeserta
-            : $perPeserta->filter(fn($p) => str_contains(mb_strtolower($p['nama']), $kata) || str_contains(mb_strtolower((string) $p['nomor']), $kata))->values();
+        // Tabel peserta: cari (nama Latin / nama Arab / nomor, lihat TeksCari) + halaman
+        $tabelPeserta = TeksCari::rapikan($request->q) === '' ? $perPeserta
+            : $perPeserta->filter(fn($p) => TeksCari::cocok($request->q, [$p['nama'], $p['arab'], $p['nomor']]))->values();
 
         $daftarSesi = (clone $sesi)->with(['kelas', 'pelajaran', 'kitab', 'waktuPelajaran', 'kegiatan', 'pengabsen'])
             ->withCount('detail')

@@ -7,6 +7,8 @@ use App\Models\Kamar;
 use App\Models\Kelas;
 use App\Models\PendaftaranSiswa;
 use App\Support\EksporDokumen;
+use App\Support\EksporExcel;
+use App\Support\TeksCari;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,10 @@ class AdminSantriController extends Controller
             'kamarOptions' => $this->kamarOptions(),
             // Daftar persyaratan (kolom => nama) untuk kotak "Persyaratan belum lengkap" & saringan
             'syaratList'   => collect(PendaftaranSiswa::SYARAT)->map(fn ($nama) => __($nama)),
+            // Kotak centang "Kolom yang dicetak" di jendela Export: { kunci: { judul, bawaan } }.
+            // Kolom Nama selalu ikut, jadi tidak ditampilkan sebagai pilihan.
+            'kolomEkspor'  => collect($this->daftarKolom())->reject(fn ($k) => $k['wajib'] ?? false)
+                ->map(fn ($k) => ['judul' => $k['label'] ?? $k['judul'], 'bawaan' => $k['bawaan'] ?? false]),
         ]);
     }
 
@@ -81,13 +87,14 @@ class AdminSantriController extends Controller
     }
 
     /**
-     * GET /admin/santri/export — Print, PDF, atau Word.
+     * GET /admin/santri/export — Print, PDF, Word, atau Excel.
      * kelompok: semua | kelas | kamar. Saringan kelas, kamar, status, syarat, dan pencarian ikut terpakai.
+     * kolom: kolom yang dicentang di jendela Export, mis. "nomor,kelas,alamat". Tanpa ?kolom = kolom bawaan.
      */
     public function export(Request $request)
     {
         $v = $request->validate([
-            'format'   => ['required', Rule::in(EksporDokumen::FORMAT)],
+            'format'   => ['required', Rule::in([...EksporDokumen::FORMAT, 'excel'])],
             'kelompok' => ['nullable', Rule::in(['semua', 'kelas', 'kamar'])],
             'kelas'    => ['nullable', 'string', 'max:20'],
             'kamar'    => ['nullable', 'string', 'max:20'],
@@ -95,6 +102,7 @@ class AdminSantriController extends Controller
             'syarat'   => ['nullable', 'string', 'max:50'],
             'q'        => ['nullable', 'string', 'max:100'],
             'pisah'    => ['nullable', 'boolean'],
+            'kolom'    => ['nullable', 'string', 'max:300'],
         ]);
         $kelompok = $v['kelompok'] ?? 'semua';
 
@@ -124,9 +132,10 @@ class AdminSantriController extends Controller
             default => true,
         });
 
-        if ($kata = mb_strtolower(trim($v['q'] ?? ''))) {
-            // Sama seperti kotak pencarian di layar: semua data detail santri ikut dicari
-            $santri = $santri->filter(fn ($s) => str_contains(mb_strtolower($this->teksCari($s)), $kata));
+        if (TeksCari::rapikan($v['q'] ?? '') !== '') {
+            // Sama seperti kotak pencarian di layar (cocokCari): semua data detail santri ikut dicari,
+            // tulisan Arab boleh beda harakat & bentuk huruf (lihat TeksCari)
+            $santri = $santri->filter(fn ($s) => TeksCari::cocok($v['q'], [$this->teksCari($s)]));
         }
         $santri = $santri->values();
 
@@ -137,13 +146,92 @@ class AdminSantriController extends Controller
         };
 
         $namaKelompok = ['semua' => __('Semua Santri'), 'kelas' => __('Per Kelas'), 'kamar' => __('Per Kamar')][$kelompok];
+        $judul = __('Data Santri') . ' · ' . $namaKelompok;
+        $keterangan = __(':jumlah santri', ['jumlah' => $santri->count()]);
+
+        // Kolom yang dicentang (?kolom= kosong = hanya No & Nama). Kolom banyak -> kertas mendatar (lebar No = 5).
+        $kolom = $this->kolomEkspor($request->has('kolom') ? explode(',', (string) $request->input('kolom')) : null);
+        $mendatar = 5 + array_sum(array_column($kolom, 'lebar')) > 115;
+
+        if ($v['format'] === 'excel') {
+            return EksporExcel::kirim(
+                'data-santri-' . $kelompok,
+                $judul,
+                $keterangan,
+                [['judul' => __('No'), 'lebar' => 5, 'tengah' => true], ...array_values($kolom)],
+                $grup->map(fn ($g) => [
+                    'judul'      => $g['judul'],
+                    'keterangan' => __(':jumlah santri', ['jumlah' => $g['santri']->count()]),
+                    // Satu baris per santri: nomor urut, lalu isi setiap kolom yang dipilih
+                    'baris'      => $g['santri']->values()
+                        ->map(fn ($s, $n) => [$n + 1, ...array_map(fn ($k) => $k['isi']($s), array_values($kolom))])
+                        ->all(),
+                ])->all(),
+                $request->boolean('pisah'),
+                $mendatar,
+            );
+        }
 
         return EksporDokumen::kirim('admin.export.santri', [
-            'judul'      => __('Data Santri') . ' · ' . $namaKelompok,
-            'keterangan' => __(':jumlah santri', ['jumlah' => $santri->count()]),
+            'judul'      => $judul,
+            'keterangan' => $keterangan,
             'grup'       => $grup,
             'pisah'      => $request->boolean('pisah'),
-        ], $v['format'], 'data-santri-' . $kelompok);
+            'kolom'      => $kolom,
+        ], $v['format'], 'data-santri-' . $kelompok, $mendatar);
+    }
+
+    /**
+     * Semua kolom yang bisa dicentang di jendela Export / Cetak, urut seperti di tabel cetak
+     * (kolom "No" selalu paling depan). Menambah kolom baru cukup satu baris di sini.
+     * judul = kepala kolom · label = tulisan di kotak centang (kalau beda dengan judul)
+     * lebar = perbandingan lebar kolom · bawaan = sudah dicentang dari awal · wajib = selalu ikut
+     * tengah / arab = perataan isi · isi = nilai kolom untuk satu santri
+     */
+    private function daftarKolom(): array
+    {
+        $syarat = PendaftaranSiswa::SYARAT;
+        // Gabungkan beberapa isian dengan koma, yang kosong dilewati; semuanya kosong = null (tercetak "-")
+        $gabung = fn (...$bagian) => collect($bagian)->map(fn ($v) => trim((string) $v))->filter()->unique()->implode(', ') ?: null;
+
+        return [
+            'nomor'      => ['judul' => __('Nomor'), 'label' => __('Nomor Pendaftaran'), 'lebar' => 12, 'bawaan' => true, 'isi' => fn ($s) => $s->nomor_pendaftaran],
+            'nama'       => ['judul' => __('Nama'), 'lebar' => 20, 'wajib' => true,
+                'isi' => fn ($s) => $s->nama_lengkap . ($s->kamar_id && $s->jabatan_kamar ? ' (' . __(PendaftaranSiswa::JABATAN_KAMAR[$s->jabatan_kamar] ?? '') . ')' : '')],
+            'nama_arab'  => ['judul' => __('Nama Arab'), 'lebar' => 17, 'bawaan' => true, 'arab' => true, 'isi' => fn ($s) => $s->nama_lengkap_arab],
+            'kelas'      => ['judul' => __('Kelas'), 'lebar' => 11, 'bawaan' => true, 'isi' => fn ($s) => $s->kelasMaster?->nama],
+            'kamar'      => ['judul' => __('Kamar'), 'lebar' => 11, 'bawaan' => true, 'isi' => fn ($s) => $s->kamarMaster?->nama],
+            'kasur'      => ['judul' => __('Kasur'), 'label' => __('No. Kasur'), 'lebar' => 8, 'bawaan' => true, 'tengah' => true, 'isi' => fn ($s) => $s->nomor_kasur],
+            // Nomor paspor "0" = belum diisi (nilai bawaan kolomnya)
+            'paspor'     => ['judul' => __('No. Paspor'), 'lebar' => 9, 'tengah' => true, 'isi' => fn ($s) => $s->syarat_no_paspor ?: null],
+            'wali'       => ['judul' => __('Wali'), 'label' => __('Nama Wali'), 'lebar' => 16, 'bawaan' => true, 'isi' => fn ($s) => $s->nama_wali],
+            'hp_wali'    => ['judul' => __('No. WA Wali'), 'lebar' => 13, 'isi' => fn ($s) => $s->no_hp_wali],
+            'hp'         => ['judul' => __('No. WA Santri'), 'lebar' => 13, 'isi' => fn ($s) => $s->no_hp],
+            'lahir'      => ['judul' => __('Tempat, Tanggal Lahir'), 'lebar' => 16, 'isi' => fn ($s) => $gabung($s->tempat_lahir, $s->tanggal_lahir?->translatedFormat('d F Y'))],
+            'daerah'     => ['judul' => __('Nama Daerah'), 'lebar' => 13, 'isi' => fn ($s) => $s->nama_daerah],
+            'asal'       => ['judul' => __('Asal (Kota, Provinsi)'), 'lebar' => 15, 'isi' => fn ($s) => $gabung($s->kota, $s->provinsi)],
+            'alamat'     => ['judul' => __('Alamat Lengkap'), 'lebar' => 26, 'isi' => fn ($s) => $gabung($s->alamat, $s->kelurahan, $s->kecamatan, $s->kota, $s->provinsi)],
+            'pondok'     => ['judul' => __('Pondok Asal'), 'lebar' => 18, 'isi' => fn ($s) => $s->pondok_terakhir],
+            'masuk'      => ['judul' => __('Tanggal Masuk'), 'lebar' => 11, 'isi' => fn ($s) => ($s->diproses_at ?? $s->created_at)?->translatedFormat('d M Y')],
+            // "3/5 · Belum: Paspor, Raport" atau "5/5 lengkap"
+            'syarat'     => ['judul' => __('Persyaratan'), 'lebar' => 15, 'isi' => function ($s) use ($syarat) {
+                $kurang = collect($syarat)->reject(fn ($nama, $kolom) => $s->$kolom)->map(fn ($nama) => __($nama));
+                $angka = (count($syarat) - $kurang->count()) . '/' . count($syarat);
+
+                return $kurang->isEmpty() ? $angka . ' ' . __('lengkap') : $angka . ' · ' . __('Belum:') . ' ' . $kurang->implode(', ');
+            }],
+            'catatan'    => ['judul' => __('Catatan Admin'), 'lebar' => 20, 'isi' => fn ($s) => $s->catatan_admin],
+            // Kolom kosong untuk ditulis tangan setelah dicetak
+            'keterangan' => ['judul' => __('Keterangan'), 'label' => __('Keterangan (kolom kosong untuk ditulis)'), 'lebar' => 18, 'isi' => fn ($s) => ''],
+        ];
+    }
+
+    /** Kolom yang dicetak, urut seperti daftarKolom(). $pilih = kunci yang dicentang; null = kolom bawaan. Nama selalu ikut. */
+    private function kolomEkspor(?array $pilih): array
+    {
+        return collect($this->daftarKolom())
+            ->filter(fn ($k, $kunci) => ($k['wajib'] ?? false) || ($pilih === null ? ($k['bawaan'] ?? false) : in_array($kunci, $pilih, true)))
+            ->all();
     }
 
     /** Kelompokkan santri mengikuti urutan Master Data; yang belum punya kelas/kamar di paling akhir */
@@ -293,6 +381,7 @@ class AdminSantriController extends Controller
             'kelas'         => $s->kelasMaster?->nama,
             'kamar'         => $s->kamarMaster?->nama,
             'nomor_kasur'   => $s->nomor_kasur,
+            'no_paspor'     => $s->syarat_no_paspor ?: null, // isian "No Paspor" di Persyaratan & Ketentuan; "0" = belum diisi
             'jabatan_kamar' => $s->kamar_id ? $s->jabatan_kamar : null, // ketua | wakil | null
             'jabatan_url'   => route('admin.santri.jabatan-kamar', $s),
             'tanggal_masuk' => ($s->diproses_at ?? $s->created_at)?->translatedFormat('d M Y'),

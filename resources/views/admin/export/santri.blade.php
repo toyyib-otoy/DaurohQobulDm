@@ -1,7 +1,13 @@
-{{-- Dokumen Export Data Santri: semua / per kelas / per kamar --}}
+{{-- Dokumen Export Data Santri: semua / per kelas / per kamar.
+     Kolom mengikuti centang di jendela Export ($kolom dari AdminSantriController::daftarKolom); "No" selalu paling depan. --}}
 @extends('admin.export._dokumen')
 
-@php $teks = fn ($nilai) => \App\Support\EksporDokumen::teks($nilai); @endphp
+@php
+    $teks = fn ($nilai) => \App\Support\EksporDokumen::teks($nilai);
+    // Lebar kolom dalam persen: No (5) + lebar semua kolom yang dipilih
+    $totalLebar = 5 + array_sum(array_column($kolom, 'lebar'));
+    $persen = fn ($lebar) => round($lebar / $totalLebar * 100, 1);
+@endphp
 
 @section('isi')
 @forelse ($grup as $i => $g)
@@ -15,27 +21,24 @@
     <table class="data">
         <thead>
             <tr>
-                <th style="width: 5%;" class="tengah">{{ __('No') }}</th>
-                <th style="width: 12%;">{{ __('Nomor') }}</th>
-                <th style="width: 20%;">{{ __('Nama') }}</th>
-                <th style="width: 17%;">{{ __('Nama Arab') }}</th>
-                <th style="width: 11%;">{{ __('Kelas') }}</th>
-                <th style="width: 11%;">{{ __('Kamar') }}</th>
-                <th style="width: 8%;" class="tengah">{{ __('Kasur') }}</th>
-                <th style="width: 16%;">{{ __('Wali') }}</th>
+                <th style="width: {{ $persen(5) }}%;" class="tengah">{{ __('No') }}</th>
+                @foreach ($kolom as $k)
+                <th style="width: {{ $persen($k['lebar']) }}%;" @class(['tengah' => $k['tengah'] ?? false])>{{ $k['judul'] }}</th>
+                @endforeach
             </tr>
         </thead>
         <tbody>
             @foreach ($g['santri'] as $n => $s)
             <tr>
                 <td class="tengah">{{ $n + 1 }}</td>
-                <td>{{ $s->nomor_pendaftaran }}</td>
-                <td>{!! $teks($s->nama_lengkap) !!}@if ($s->kamar_id && $s->jabatan_kamar) <span class="kecil">({{ __(\App\Models\PendaftaranSiswa::JABATAN_KAMAR[$s->jabatan_kamar] ?? '') }})</span>@endif</td>
-                <td style="text-align: right;">{!! $teks($s->nama_lengkap_arab) !!}</td>
-                <td>{!! $teks($s->kelasMaster?->nama ?? '-') !!}</td>
-                <td>{!! $teks($s->kamarMaster?->nama ?? '-') !!}</td>
-                <td class="tengah">{{ $s->nomor_kasur ?? '-' }}</td>
-                <td>{!! $teks($s->nama_wali ?? '-') !!}</td>
+                @foreach ($kolom as $kunci => $k)
+                    @if ($kunci === 'nama')
+                    {{-- Nama + jabatan kamar (huruf kecil) --}}
+                    <td>{!! $teks($s->nama_lengkap) !!}@if ($s->kamar_id && $s->jabatan_kamar) <span class="kecil">({{ __(\App\Models\PendaftaranSiswa::JABATAN_KAMAR[$s->jabatan_kamar] ?? '') }})</span>@endif</td>
+                    @else
+                    <td @class(['tengah' => $k['tengah'] ?? false]) @if ($k['arab'] ?? false) style="text-align: right;" @endif>{!! $teks((string) ($k['isi']($s) ?? '-')) !!}</td>
+                    @endif
+                @endforeach
             </tr>
             @endforeach
         </tbody>

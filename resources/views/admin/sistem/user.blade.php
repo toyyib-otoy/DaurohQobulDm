@@ -267,10 +267,9 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
                     return n;
                 },
                 tersaring() {
-                    const kata = this.cari.toLowerCase();
                     const hasil = this.users.filter(u =>
                         (this.saring === 'semua' || u.dasar === this.saring) &&
-                        (!kata || [u.nama, u.email, u.role].some(t => (t ?? '').toLowerCase().includes(kata))));
+                        cocokCari(this.cari, u.nama, u.arab, u.email, u.role)); // lihat resources/js/app.js
 
                     const banding = {
                         nama: (a, b) => a.nama.localeCompare(b.nama, 'id'),
