@@ -8,16 +8,16 @@ use App\Models\Kitab;
 use Illuminate\Support\Collection;
 
 /**
- * Pilihan kitab untuk asatid (Absensi Kelas & Penilaian > Nilai Harian).
- * - pilihan()   : kitab aktif bulan ajaran ini (atau semua kitab aktif kalau belum ada bulan aktif)
+ * Pilihan kitab untuk asatid (Absensi Kelas & Penilaian > Nilai Harian) dan admin (Nilai Harian > Pengaturan).
+ * - pilihan()   : kitab aktif di satu bulan ajaran, tanpa isian = bulan yang aktif (atau semua kitab aktif kalau belum ada bulan aktif)
  * - terjadwal() : kitab yang dijadwalkan di tiap kelas bulan ini {kelas_id: [kitab_id, ...]} (ditaruh paling atas)
  * - jadwalGuru(): jadwal asatid yang login {hari, kelas_id, kitab_id, waktu_pelajaran_id} (kitab terpilih otomatis)
  */
 class DaftarKitab
 {
-    public static function pilihan(): Collection
+    public static function pilihan(?BulanAjaran $bulan = null): Collection
     {
-        $bulan = BulanAjaran::aktif();
+        $bulan ??= BulanAjaran::aktif();
 
         return Kitab::with('bidangIlmu:id,nama')->where('is_active', true)
             ->when($bulan, fn ($q) => $q->untukBulan($bulan))

@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BulanAjaran;
 use App\Models\Kelas;
+use App\Models\KitabDinilai;
 use App\Models\NilaiHarian;
 use App\Models\PendaftaranSiswa;
 use App\Models\Ujian;
 use App\Support\DaftarKitab;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Admin > Penilaian > Kelas & Pelajaran: admin ikut MENGISI nilai, sama persis seperti asatid.
@@ -35,17 +37,21 @@ class IsiNilaiController extends Controller
     /** GET /admin/penilaian/isi/harian */
     public function harian(Request $request)
     {
+        $bulan = BulanAjaran::aktif();
+
         return view('asatid.penilaian.harian', [
             'kelasList' => Kelas::where('is_active', true)->ordered()
                 ->withCount(['santri' => fn ($q) => $q->where('status', PendaftaranSiswa::DITERIMA)])->get(['id', 'nama', 'kode']),
             'kitabList' => DaftarKitab::pilihan(),
+            'tugas'     => KitabDinilai::untukPengisi($bulan, Auth::id()),
             'terjadwal' => DaftarKitab::terjadwal(),
             'aspek'     => NilaiHarian::daftarAspek(),
-            'bulan'     => BulanAjaran::aktif(),
+            'bulan'     => $bulan,
             'awal'      => $request->only(['kelas_id', 'siswa_id', 'kitab_id', 'bidang_ilmu_id', 'tanggal']),
         ] + $this->tampilanAdmin('harian', [
             'peserta' => route('admin.penilaian.isi.harian.peserta'),
             'simpan'  => route('admin.penilaian.isi.harian.simpan'),
+            'atur'    => route('admin.penilaian.kelas.index', ['tab' => 'harian', 'panel' => 'atur']),
         ]));
     }
 

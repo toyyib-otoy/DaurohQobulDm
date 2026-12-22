@@ -5,6 +5,8 @@
     Batas tiap penilaian dari App\Models\NilaiHarian::ASPEK (total 100); angka di atas batas otomatis diturunkan ke batasnya
     (server juga menolak nilai di atas batas). Satu santri + kitab + bulan ajaran aktif = satu nilai:
     nilai kemarin langsung muncul dan tinggal diteruskan (bukan nilai baru tiap hari).
+    Kitab yang tampil hanya yang dipilih admin untuk kelas & bulan itu (Nilai Harian > Pengaturan, App\Models\KitabDinilai);
+    server menolak kitab yang lain. $tugas = kitab itu + kemajuannya, milik = akun ini terjadwal di Jadwal Mengajar ("Yang harus Anda nilai").
     Bisa dibuka dari tombol "Nilai Harian" di absensi kelas: ?kelas_id=&siswa_id=&kitab_id=&tanggal=
     Vue: #isi-nilai-harian.
     Dipakai juga oleh admin (Admin\IsiNilaiController@harian): $tataLetak, $rute, $bungkus, $batangBawah, $kembaliAdmin.
@@ -47,6 +49,24 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
 
     {{-- ================= TAHAP PILIH (kelas, kitab, santri) ================= --}}
     <template v-if="!santri">
+        {{-- ===== Tugas akun ini: ketuk untuk langsung membuka kelas & kitabnya ===== --}}
+        <section v-if="tugasSaya.length" class="{{ $kartu }} p-5">
+            <h3 class="font-bold text-slate-800">{{ __('Yang harus Anda nilai') }}</h3>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button v-for="t in tugasSaya" :key="t.kelas_id + '-' + t.kitab_id" type="button" @click="bukaTugas(t)"
+                    class="w-full min-w-0 flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition-all"
+                    :class="form.kelas_id === t.kelas_id && form.kitab_id === t.kitab_id ? 'bg-sky-50 ring-2 ring-sky-500' : 'bg-[#f8fbfa] ring-slate-200 hover:bg-white'">
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-semibold text-slate-800 break-words" dir="auto" v-text="t.kitab"></span>
+                        <span class="block text-xs text-slate-500" dir="auto" v-text="t.kelas"></span>
+                    </span>
+                    <span class="shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-bold ring-1"
+                        :class="t.sudah >= t.total ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : (t.sudah ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-rose-50 text-rose-700 ring-rose-200')"
+                        v-text="t.sudah ? teksDari.replace(':n', t.sudah).replace(':total', t.total) : teksBelum"></span>
+                </button>
+            </div>
+        </section>
+
         {{-- ===== 1. Kelas ===== --}}
         <section class="{{ $kartu }} p-5">
             <h3 class="flex items-center gap-2 font-bold text-slate-800"><span class="{{ $nomor }}">1</span>{{ __('Pilih kelas') }}</h3>
@@ -69,7 +89,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
                     class="rounded-2xl px-4 py-2.5 text-sm font-semibold ring-1 transition-all"
                     :class="fan === null ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md' : 'bg-[#f8fbfa] text-slate-700 ring-slate-200 hover:bg-white'">
                     {{ __('Semua fan') }}
-                    <span class="ml-1 text-xs opacity-60" v-text="'(' + kitabList.length + ')'"></span>
+                    <span class="ml-1 text-xs opacity-60" v-text="'(' + kitabKelas.length + ')'"></span>
                 </button>
                 <button v-for="f in fanList" :key="f.id" type="button" @click="pilihFan(f.id)"
                     class="rounded-2xl px-4 py-2.5 text-sm font-semibold ring-1 transition-all"
@@ -83,6 +103,9 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
         {{-- ===== 3. Kitab (nilai berlaku untuk bulan ajaran aktif) ===== --}}
         <section v-if="form.kelas_id" class="{{ $kartu }} p-5">
             <h3 class="flex items-center gap-2 font-bold text-slate-800"><span class="{{ $nomor }}">3</span>{{ __('Pilih kitab') }}</h3>
+            <p v-if="ditolak && kitabKelas.length" class="mt-3 p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">
+                <b><bdi v-text="ditolak"></bdi>:</b> {{ __('Kitab ini tidak termasuk yang dinilai di kelas ini untuk bulan ini. Minta admin menambahkannya di Nilai Harian › Pengaturan.') }}
+            </p>
             <div v-if="kitabUrut.length" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button v-for="k in kitabUrut" :key="k.id" type="button" @click="pilihKitab(k.id)"
                     class="w-full min-w-0 flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition-all"
@@ -92,10 +115,20 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
                         <span v-if="k.arab" dir="rtl" class="block text-slate-600 break-words" v-text="k.arab"></span>
                         <span v-if="k.bidang" class="block text-xs text-slate-400 truncate" v-text="k.bidang"></span>
                     </span>
-                    <span v-if="dijadwal(k.id)" class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">{{ __('Terjadwal') }}</span>
+                    <span v-if="k.milik" class="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200">{{ __('Tugas Anda') }}</span>
+                    <span v-else-if="dijadwal(k.id)" class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">{{ __('Terjadwal') }}</span>
                 </button>
             </div>
-            <p v-else class="mt-3 p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">{{ __('Belum ada kitab untuk bulan ini. Minta admin mengisinya di Kurikulum & Kitab.') }}</p>
+            @if ($bulan)
+            <p v-else class="mt-3 p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">
+                {{ __('Kitab yang harus dinilai di kelas ini belum diatur untuk bulan ini.') }}
+                @isset($rute['atur'])
+                <a href="{{ $rute['atur'] }}" class="font-bold underline">{{ __('Buka Pengaturan') }}</a>
+                @else
+                {{ __('Minta admin mengaturnya di Nilai Harian › Pengaturan.') }}
+                @endisset
+            </p>
+            @endif
 
             @if ($bulan)
             <div class="mt-4 rounded-2xl bg-sky-50 ring-1 ring-sky-200 px-4 py-3">
@@ -111,8 +144,8 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
             @endif
         </section>
 
-        {{-- ===== 3. Santri ===== --}}
-        <section v-if="form.kelas_id && form.kitab_id" class="{{ $kartu }} p-5">
+        {{-- ===== 4. Santri ===== --}}
+        <section v-if="form.kelas_id && form.kitab_id" ref="daftarSantri" class="scroll-mt-24 {{ $kartu }} p-5">
             <h3 class="flex items-center gap-2 font-bold text-slate-800">
                 <span class="{{ $nomor }}">4</span>{{ __('Pilih santri') }}
                 <span v-if="peserta.length" class="ml-auto rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
@@ -214,10 +247,14 @@ document.addEventListener('DOMContentLoaded', () => {
             aspek: ASPEK,
             kelasList: @json($kelasList),
             kitabList: @json($kitabList),
+            tugas: @json($tugas),  // kitab yang harus dinilai (pengaturan admin): {kelas_id, kitab_id, total, sudah, milik}
             terjadwal: @json($terjadwal),
             form: { kelas_id: angka(awal.kelas_id), kitab_id: null },
             fan: null,             // fan / kategori (bidang ilmu) yang dipilih; null = semua fan
             tanpaFan: @js(__('Tanpa fan')),
+            teksDari: @js(__(':n dari :total')),
+            teksBelum: @js(__('Belum dinilai')),
+            ditolak: '',           // kitab dari absensi yang tidak termasuk yang dinilai
             peserta: [],
             santri: null,          // santri yang sedang dinilai
             nilai: kosong(),
@@ -227,18 +264,31 @@ document.addEventListener('DOMContentLoaded', () => {
             galat: '',
         }),
         computed: {
-            // Kitab yang terjadwal di kelas ini (dan sesuai pelajaran dari absensi) ditaruh paling atas
+            // Kitab yang harus dinilai di kelas terpilih (diatur admin)
+            kitabKelas() {
+                const t = this.tugas.filter((x) => x.kelas_id === this.form.kelas_id);
+                return this.kitabList.filter((k) => t.some((x) => x.kitab_id === k.id))
+                    .map((k) => ({ ...k, milik: t.find((x) => x.kitab_id === k.id).milik }));
+            },
+            // Tugas akun ini di semua kelas, yang belum lengkap di atas
+            tugasSaya() {
+                const nama = (list, id) => (list.find((x) => x.id === id) || {}).nama || '-';
+                return this.tugas.filter((t) => t.milik && t.total)
+                    .map((t) => ({ ...t, kelas: nama(this.kelasList, t.kelas_id), kitab: nama(this.kitabList, t.kitab_id) }))
+                    .sort((a, b) => (a.sudah >= a.total) - (b.sudah >= b.total));
+            },
+            // Tugas akun ini, lalu yang terjadwal di kelas ini (dan sesuai pelajaran dari absensi) ditaruh paling atas
             kitabUrut() {
                 const bidang = angka(awal.bidang_ilmu_id);
-                const skor = (k) => (this.dijadwal(k.id) ? 2 : 0) + (bidang && k.bidang_ilmu_id === bidang ? 1 : 0);
-                return this.kitabList
+                const skor = (k) => (k.milik ? 4 : 0) + (this.dijadwal(k.id) ? 2 : 0) + (bidang && k.bidang_ilmu_id === bidang ? 1 : 0);
+                return this.kitabKelas
                     .filter((k) => this.fan === null || (k.bidang_ilmu_id || 0) === this.fan)
                     .sort((a, b) => skor(b) - skor(a));
             },
-            // Daftar fan dari kitab bulan ini (id 0 = kitab tanpa fan), urut abjad
+            // Daftar fan dari kitab yang dinilai di kelas ini (id 0 = kitab tanpa fan), urut abjad
             fanList() {
                 const peta = {};
-                this.kitabList.forEach((k) => {
+                this.kitabKelas.forEach((k) => {
                     const id = k.bidang_ilmu_id || 0;
                     peta[id] = peta[id] || { id, nama: k.bidang || this.tanpaFan, jumlah: 0 };
                     peta[id].jumlah++;
@@ -254,12 +304,14 @@ document.addEventListener('DOMContentLoaded', () => {
             },
         },
         mounted() {
-            // Dari absensi kelas: kitabnya ikut dibawa, langsung dipilih
-            if (this.form.kelas_id && angka(awal.kitab_id)) {
-                this.pilihKitab(angka(awal.kitab_id));
+            // Dari absensi kelas: kitabnya ikut dibawa, langsung dipilih (kalau termasuk yang dinilai)
+            const dariAbsensi = this.kitabList.find((k) => k.id === angka(awal.kitab_id));
+            if (this.form.kelas_id && dariAbsensi) {
+                if (this.kitabKelas.some((k) => k.id === dariAbsensi.id)) this.pilihKitab(dariAbsensi.id);
+                else this.ditolak = dariAbsensi.nama;
             } else if (this.form.kelas_id && awal.bidang_ilmu_id) {
                 // (tautan lama: hanya pelajaran) kalau hanya ada satu kitab untuk pelajaran itu, langsung dipilih
-                const cocok = this.kitabList.filter((k) => k.bidang_ilmu_id === angka(awal.bidang_ilmu_id));
+                const cocok = this.kitabKelas.filter((k) => k.bidang_ilmu_id === angka(awal.bidang_ilmu_id));
                 if (cocok.length === 1) this.pilihKitab(cocok[0].id);
             }
         },
@@ -277,6 +329,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.form.kelas_id = id;
                 this.form.kitab_id = null;
                 this.peserta = [];
+                this.ditolak = '';
+                if (this.fan !== null && !this.fanList.some((f) => f.id === this.fan)) this.fan = null; // fan itu tidak ada di kelas ini
+            },
+            // Dari "Yang harus Anda nilai": kelas & kitabnya langsung terpilih, layar turun ke daftar santri
+            bukaTugas(t) {
+                this.pilihKelas(t.kelas_id);
+                this.fan = null;
+                this.pilihKitab(t.kitab_id);
+                this.$nextTick(() => this.$refs.daftarSantri.scrollIntoView({ behavior: 'smooth', block: 'start' }));
             },
             // Ganti fan: kitab yang dipilih dikosongkan kalau bukan dari fan itu
             pilihFan(id) {
@@ -289,6 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             pilihKitab(id) {
                 this.form.kitab_id = id;
+                this.ditolak = '';
                 // Fan ikut menyesuaikan kitab yang dipilih (mis. dari tombol di absensi)
                 const k = this.kitabList.find((x) => x.id === id);
                 if (k && this.fan !== null) this.fan = k.bidang_ilmu_id || 0;
@@ -350,6 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         throw new Error(galat || json.message || @js(__('Gagal menyimpan.')));
                     }
                     Object.assign(this.santri, { nilai: { ...this.nilai }, total: json.total, oleh: json.oleh, terakhir: json.terakhir });
+                    const tugas = this.tugas.find((t) => t.kelas_id === this.form.kelas_id && t.kitab_id === this.form.kitab_id);
+                    if (tugas) tugas.sudah = this.sudahDinilai;
                     window.notifikasi?.sukses(json.message);
                     this.tutup();
                 } catch (e) {

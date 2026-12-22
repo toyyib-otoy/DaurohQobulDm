@@ -1,7 +1,8 @@
 {{--
     Admin > Penilaian > Kelas & Pelajaran (PenilaianController@kelas).
     Tiga halaman dalam satu menu: Nilai Harian · Ujian Lisan · Ujian, pindah lewat tombol di atas (seperti Master Data).
-    - Nilai Harian: saringan + rekap per santri + semua nilai (isi di partials/nilai-harian.blade.php)
+    - Nilai Harian: saringan + rekap per santri + semua nilai (isi di partials/nilai-harian.blade.php),
+      sudah & belum dinilai (partials/nilai-harian-belum.blade.php), kitab yang harus dinilai (partials/nilai-harian-pengaturan.blade.php)
     - Ujian Lisan: pengaturan + beri nilai + sudah / belum diuji (isi di partials/ujian-lisan.blade.php, siswa yang ikut di partials/ujian-lisan-peserta.blade.php)
     - Ujian: pengaturan ujian + ringkasan per kitab + rekap nilai dari asatid (isi di partials/ujian.blade.php, Vue lewat mixins)
     Vue: #halaman-penilaian-kelas (tab aktif + alamat ?tab=... ikut berubah).
@@ -112,9 +113,10 @@ $bagian = [
         const gagal = (e) => (window.notifikasi ? window.notifikasi.gagal(e.message) : alert(e.message));
 
         Vue.createApp({
+            // tab Nilai Harian: panel Sudah & Belum Dinilai + Pengaturan (partials/nilai-harian-pengaturan)
             // tab Ujian: panel Nilai (partials/ujian), Soal Ujian (partials/ujian-soal), ujian lewat HP (partials/ujian-kirim)
             // tab Ujian Lisan: siswa yang ikut + sudah / belum diuji (partials/ujian-lisan-peserta)
-            mixins: [window.UJIAN_TULIS, window.UJIAN_SOAL, window.UJIAN_HP, window.UJIAN_LISAN],
+            mixins: [window.NILAI_HARIAN, window.UJIAN_TULIS, window.UJIAN_SOAL, window.UJIAN_HP, window.UJIAN_LISAN],
             data: () => ({
                 tab: @json($tab),
                 aspek: ASPEK,
@@ -190,6 +192,7 @@ $bagian = [
                 },
             },
             methods: {
+                kirim, gagal, // dipakai juga oleh mixins NILAI_HARIAN
                 bulat: (n) => (Math.round(n * 10) / 10).toLocaleString('id-ID'),
                 inisial: (n) => (n || '?').trim().charAt(0).toUpperCase(),
                 warnaTotal(t) {

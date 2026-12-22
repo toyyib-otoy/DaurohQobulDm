@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BulanAjaran;
 use App\Models\CatatanSiswa;
 use App\Models\Kelas;
+use App\Models\KitabDinilai;
 use App\Models\NilaiHarian;
 use App\Models\NilaiUjianLisan;
 use App\Models\PendaftaranAsatid;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
  * - Menu: Nilai Harian, Ujian Lisan, Ujian (alur menyusul), Catatan
  * - Nilai Harian: pilih kelas -> kitab -> santri -> isi 6 penilaian (batasnya di NilaiHarian::ASPEK).
  *   Satu santri + kitab + BULAN AJARAN AKTIF = satu nilai, diteruskan setiap hari (bukan nilai baru tiap hari).
+ *   Kitabnya hanya yang dipilih admin untuk kelas & bulan itu (Nilai Harian > Pengaturan, lihat App\Models\KitabDinilai).
  *   Masuk ke Admin > Penilaian > Kelas & Pelajaran.
  * - Ujian Lisan: pilih santri -> fan yang diujikan (ujian aktif dari pengaturan admin) -> tanggal -> nilai tiap pertanyaan.
  *   Satu santri + ujian + tanggal = satu nilai (dinilai lagi = diperbarui). Masuk ke Admin > Penilaian > Kelas & Pelajaran > Ujian Lisan.
@@ -106,13 +108,16 @@ class PenilaianController extends Controller
      */
     public function harian(Request $request)
     {
+        $bulan = BulanAjaran::aktif();
+
         return $this->tampil('asatid.penilaian.harian', [
             'kelasList' => Kelas::where('is_active', true)->ordered()
                 ->withCount(['santri' => fn ($q) => $q->where('status', PendaftaranSiswa::DITERIMA)])->get(['id', 'nama', 'kode']),
             'kitabList' => DaftarKitab::pilihan(),
+            'tugas'     => KitabDinilai::untukPengisi($bulan, Auth::id()), // kitab yang harus dinilai (diatur admin) + kemajuannya
             'terjadwal' => DaftarKitab::terjadwal(), // kitab yang terjadwal di tiap kelas (ditaruh paling atas)
             'aspek'     => NilaiHarian::daftarAspek(),
-            'bulan'     => BulanAjaran::aktif(),
+            'bulan'     => $bulan,
             'awal'      => $request->only(['kelas_id', 'siswa_id', 'kitab_id', 'bidang_ilmu_id', 'tanggal']),
         ]);
     }
@@ -125,6 +130,7 @@ class PenilaianController extends Controller
             'kitab_id' => ['required', 'integer', 'exists:kitab,id'],
         ]);
         $bulan = $this->bulanAktif();
+        $this->pastikanDinilai($bulan, $data);
 
         $nilai = NilaiHarian::with('penilai:id,name')
             ->where('kitab_id', $data['kitab_id'])->where('bulan_ajaran_id', $bulan->id)
@@ -158,13 +164,15 @@ class PenilaianController extends Controller
         $data = $request->validate([
             'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
             'kitab_id' => ['required', 'integer', 'exists:kitab,id'],
-            'siswa_id' => ['required', 'integer', Rule::exists('pendaftaran_siswas', 'id')->where('status', PendaftaranSiswa::DITERIMA)],
+            'siswa_id' => ['required', 'integer', Rule::exists('pendaftaran_siswas', 'id')->where('status', PendaftaranSiswa::DITERIMA)
+                ->where('kelas_id', (int) $request->input('kelas_id'))],
         ] + NilaiHarian::aturan(), [
-            'siswa_id.exists' => __('Santri tidak ditemukan / belum diterima.'),
+            'siswa_id.exists' => __('Santri ini tidak ada di kelas yang dipilih atau belum diterima. Muat ulang halaman.'),
             '*.max'           => __('Nilai ":attribute" tidak boleh lebih dari :max.'),
         ], collect(NilaiHarian::ASPEK)->mapWithKeys(fn ($a, $k) => [$k => __($a[0])])->all());
 
         $bulan = $this->bulanAktif();
+        $this->pastikanDinilai($bulan, $data);
 
         $nilai = NilaiHarian::updateOrCreate(
             ['pendaftaran_siswa_id' => $data['siswa_id'], 'kitab_id' => $data['kitab_id'], 'bulan_ajaran_id' => $bulan->id],
@@ -253,6 +261,15 @@ class PenilaianController extends Controller
     {
         return BulanAjaran::aktif() ?? abort(response()->json([
             'message' => __('Belum ada bulan ajaran aktif. Minta admin mengaktifkannya di Tahun & Bulan Ajaran.'),
+        ], 422));
+    }
+
+    /** Nilai Harian: kitab di luar pengaturan admin untuk kelas & bulan itu ditolak */
+    private function pastikanDinilai(BulanAjaran $bulan, array $data): void
+    {
+        $boleh = KitabDinilai::berlaku($bulan)->where('kelas_id', $data['kelas_id'])->where('kitab_id', $data['kitab_id'])->exists();
+        abort_unless($boleh, response()->json([
+            'message' => __('Kitab ini tidak termasuk yang dinilai di kelas ini untuk bulan ini. Minta admin menambahkannya di Nilai Harian › Pengaturan.'),
         ], 422));
     }
 

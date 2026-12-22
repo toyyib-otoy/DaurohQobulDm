@@ -9,13 +9,17 @@ use App\Models\BulanAjaran;
 use App\Models\CatatanSiswa;
 use App\Models\Kelas;
 use App\Models\Kitab;
+use App\Models\KitabDinilai;
 use App\Models\NilaiHarian;
 use App\Models\NilaiUjian;
+use App\Models\PendaftaranAsatid;
 use App\Models\PendaftaranSiswa;
 use App\Models\SoalUjian;
 use App\Models\Ujian;
 use App\Models\NilaiUjianLisan;
 use App\Models\UjianLisan;
+use App\Models\User;
+use App\Support\DaftarKitab;
 use App\Support\DataCatatan;
 use App\Support\NamaArab;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +31,7 @@ use Illuminate\Validation\Rule;
 /**
  * Admin > Penilaian.
  * - Kelas & Pelajaran : Nilai Harian (6 penilaian dari asatid, lihat App\Models\NilaiHarian)
+ *                         + kitab yang harus dinilai & siapa yang sudah / belum (lihat App\Models\KitabDinilai)
  *                       / Ujian Lisan (pengaturan + nilai dari asatid & admin, lihat App\Models\UjianLisan & NilaiUjianLisan)
  *                       / Ujian (alurnya menyusul)
  * - Catatan           : catatan Pencapaian & Pelanggaran dari asatid
@@ -65,7 +70,9 @@ class PenilaianController extends Controller
             'tab'       => $tab,
             'nilai'     => $nilai,
             'aspek'     => NilaiHarian::daftarAspek(),
-            'kelasList' => Kelas::ordered()->get(['id', 'nama']),
+            // tab Nilai Harian: panel Nilai | Sudah & Belum Dinilai | Pengaturan
+            'panelHarian' => in_array($request->query('panel'), ['belum', 'atur'], true) ? $request->query('panel') : 'nilai',
+            'kelasList' => Kelas::ordered()->get(['id', 'nama', 'is_active']),
             'kitabList' => Kitab::orderBy('nama')->get(['id', 'nama']),
             'bulanList' => BulanAjaran::with('tahunAjaran:id,nama')->orderByDesc('tahun_ajaran_id')->orderByDesc('urutan')
                 ->get(['id', 'tahun_ajaran_id', 'nama', 'urutan', 'is_active']),
@@ -200,6 +207,68 @@ class PenilaianController extends Controller
         $nilai->delete();
 
         return response()->json(['message' => __('Nilai harian dihapus.')]);
+    }
+
+    /** GET /admin/penilaian/nilai-harian/pengaturan?bulan_id= — kitab yang harus dinilai bulan itu & siapa yang sudah / belum */
+    public function pengaturanHarian(Request $request): JsonResponse
+    {
+        $data = $request->validate(['bulan_id' => ['required', 'integer', 'exists:bulan_ajaran,id']]);
+
+        return response()->json($this->isiPengaturanHarian(BulanAjaran::find($data['bulan_id'])));
+    }
+
+    /**
+     * PUT /admin/penilaian/nilai-harian/pengaturan — simpan kitab yang harus dinilai di satu atau beberapa kelas sekaligus (satu bulan).
+     * kelas = [{id, kitab: [id, ...]}, ...], tiap kelas punya daftar kitabnya sendiri. Kelas yang tidak dikirim tidak berubah.
+     * Kitab yang dilepas: nilainya tetap tersimpan. Asatidnya tidak dipilih, selalu mengikuti Jadwal Mengajar.
+     */
+    public function simpanPengaturanHarian(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'bulan_id'        => ['required', 'integer', 'exists:bulan_ajaran,id'],
+            'kelas'           => ['required', 'array'],
+            'kelas.*.id'      => ['required', 'integer', 'distinct', 'exists:kelas,id'],
+            'kelas.*.kitab'   => ['present', 'array'],
+            'kelas.*.kitab.*' => ['required', 'integer', Rule::in(Kitab::pluck('id'))],
+        ], ['kelas.*.kitab.*.in' => __('Ada kitab yang tidak ditemukan. Muat ulang halaman.')]);
+        $bulan = BulanAjaran::find($data['bulan_id']);
+        $kelas = collect($data['kelas']);
+
+        DB::transaction(fn () => $kelas->each(function ($k) use ($bulan) {
+            $kunci = ['bulan_ajaran_id' => $bulan->id, 'kelas_id' => $k['id']];
+            KitabDinilai::where($kunci)->whereNotIn('kitab_id', $k['kitab'])->delete();
+            foreach ($k['kitab'] as $id) {
+                KitabDinilai::firstOrCreate($kunci + ['kitab_id' => $id]);
+            }
+        }));
+
+        return response()->json([
+            'message' => $kelas->count() > 1
+                ? __('Pengaturan :bulan disimpan untuk :n kelas.', ['bulan' => $bulan->nama, 'n' => $kelas->count()])
+                : __('Pengaturan :kelas (:bulan) disimpan. Kitab yang harus dinilai: :n.', [
+                    'kelas' => Kelas::find($kelas->first()['id'])->nama, 'bulan' => $bulan->nama, 'n' => count($kelas->first()['kitab']),
+                ]),
+        ] + $this->isiPengaturanHarian($bulan));
+    }
+
+    /** Isi panel Pengaturan & Sudah / Belum Dinilai untuk satu bulan */
+    private function isiPengaturanHarian(BulanAjaran $bulan): array
+    {
+        $isi = KitabDinilai::keadaan($bulan);
+        // Akun yang namanya tampil: asatid di Jadwal Mengajar bulan itu + yang sudah mengisi nilai (bisa juga admin)
+        $akun = $isi['jadwal']->flatten()->concat($isi['tugas']->flatMap(fn ($t) => $t['penilai']))->unique();
+        $data = PendaftaranAsatid::whereIn('user_id', $akun)->get(['user_id', 'nama_lengkap', 'nama_lengkap_arab'])->keyBy('user_id');
+
+        return $isi + [
+            'bulan_id' => $bulan->id,
+            'kitab'    => DaftarKitab::pilihan($bulan),
+            'asatid'   => User::whereIn('id', $akun)->get(['id', 'name', 'aktif'])->map(fn ($u) => [
+                'id'    => $u->id,
+                'nama'  => $data[$u->id]->nama_lengkap ?? $u->name,
+                'arab'  => $data[$u->id]->nama_lengkap_arab ?? null,
+                'aktif' => $u->aktif !== false,
+            ]),
+        ];
     }
 
     /** GET /admin/penilaian/catatan?jenis=pencapaian|pelanggaran&dari=&sampai= */

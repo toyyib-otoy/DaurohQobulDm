@@ -1,5 +1,10 @@
 {{--
     Admin > Penilaian > Kelas & Pelajaran > Nilai Harian (dimuat dari admin/penilaian/kelas.blade.php, di dalam Vue #halaman-penilaian-kelas).
+    Tiga panel (alamat ?tab=harian&panel=...), nama Vue diawali "nh":
+    - Nilai (di file ini, keterangannya di bawah)
+    - Sudah & Belum Dinilai: asatid yang belum menilai + santri yang belum dinilai (partials/nilai-harian-belum.blade.php)
+    - Pengaturan: kitab yang harus dinilai per bulan & kelas (partials/nilai-harian-pengaturan.blade.php)
+    Panel Nilai:
     - Saringan kelas, kitab, bulan ajaran (form GET biasa; awalnya bulan ajaran aktif)
     - Satu santri + kitab + bulan ajaran = satu nilai (diteruskan asatid setiap hari, "tanggal" = terakhir dinilai)
     - Ringkasan, Rekap per santri (rata-rata total & tiap penilaian), Semua nilai (bisa dihapus)
@@ -10,6 +15,28 @@ $inputSaring = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0
 @endphp
 
 <div v-show="tab === 'harian'" @if ($tab !== 'harian') style="display: none" @endif class="space-y-5">
+    {{-- ===== Tombol panel: Nilai | Sudah & Belum Dinilai | Pengaturan ===== --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <button type="button" @click="nhPilihPanel('nilai')" :aria-pressed="nhPanel === 'nilai'" class="flex flex-wrap items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold ring-1 transition"
+            :class="nhPanel === 'nilai' ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md shadow-[#0b332c]/25' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+            {{ __('Nilai') }}
+        </button>
+        <button type="button" @click="nhPilihPanel('belum')" :aria-pressed="nhPanel === 'belum'" class="flex flex-wrap items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold ring-1 transition"
+            :class="nhPanel === 'belum' ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md shadow-[#0b332c]/25' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            {{ __('Sudah & Belum Dinilai') }}
+            <span v-if="nhSisa" title="{{ __('Nilai yang belum masuk') }}" class="whitespace-nowrap rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-[#0b332c]" v-text="nhSisa"></span>
+        </button>
+        <button type="button" @click="nhPilihPanel('atur')" :aria-pressed="nhPanel === 'atur'" class="flex flex-wrap items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold ring-1 transition"
+            :class="nhPanel === 'atur' ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md shadow-[#0b332c]/25' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+            {{ __('Pengaturan') }}
+            <span v-if="nhBelumDiatur.length" class="whitespace-nowrap rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-[#0b332c]" v-text="nhT('kelasBelumDiatur', { n: nhBelumDiatur.length })"></span>
+        </button>
+    </div>
+
+    <div v-show="nhPanel === 'nilai'" class="space-y-5">
     {{-- ===== Saringan (+ tombol Isi Nilai Harian: admin ikut mengisi, halaman sama seperti asatid) ===== --}}
     <form method="GET" class="{{ $kartu }} p-4 sm:p-5">
         <input type="hidden" name="tab" value="harian">
@@ -212,4 +239,8 @@ $inputSaring = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0
             </div>
         </form>
     </div>
+    </div>
+
+    @include('admin.penilaian.partials.nilai-harian-belum')
+    @include('admin.penilaian.partials.nilai-harian-pengaturan')
 </div>

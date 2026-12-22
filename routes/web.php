@@ -161,6 +161,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'peran:admin'])->gro
         Route::get('kelas', 'kelas')->name('kelas.index');
         Route::put('nilai-harian/{nilai}', 'ubahNilaiHarian')->whereNumber('nilai')->name('nilai-harian.ubah');
         Route::delete('nilai-harian/{nilai}', 'hapusNilaiHarian')->whereNumber('nilai')->name('nilai-harian.hapus');
+        // Nilai Harian > Pengaturan: kitab yang harus dinilai per bulan & kelas + siapa yang sudah / belum (JSON)
+        Route::get('nilai-harian/pengaturan', 'pengaturanHarian')->name('nilai-harian.pengaturan');
+        Route::put('nilai-harian/pengaturan', 'simpanPengaturanHarian')->name('nilai-harian.pengaturan.simpan');
         // Ujian Lisan: pengaturan (tombol Pengaturan) + nilai (admin ikut menilai)
         Route::post('ujian-lisan', 'simpanUjianLisan')->name('ujian-lisan.simpan');
         Route::delete('ujian-lisan/{ujian}', 'hapusUjianLisan')->whereNumber('ujian')->name('ujian-lisan.hapus');
