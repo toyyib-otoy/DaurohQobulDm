@@ -147,7 +147,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
                     </span>
                     <span class="block mt-0.5 text-xs text-slate-400">
                         <span v-text="b.hari"></span>, <span v-text="b.tanggal"></span>
-                        <template v-if="b.jam"> · {{ __('jam') }} <span v-text="b.jam"></span></template>
+                        <template v-if="b.jam"> · <span v-text="@js(__('jam :waktu')).replace(':waktu', b.jam)"></span></template>
                     </span>
                     <span class="block mt-1 text-sm text-slate-600 whitespace-pre-line" v-text="b.catatan"></span>
                 </span>
@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Nama hari mengikuti tanggal yang dipilih
             hari() {
                 if (!this.form.tanggal) return '–';
-                return new Date(this.form.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long' });
+                return new Date(this.form.tanggal + 'T12:00:00').toLocaleDateString(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { weekday: 'long' });
             },
         },
         methods: {

@@ -104,6 +104,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
             <span class="ml-auto rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200" v-text="teks.total + ' ' + total + (ujianDipilih ? ' / ' + ujianDipilih.nilai_maks : '')"></span>
         </h3>
         <p v-if="ujianDipilih && total !== ujianDipilih.nilai_maks" class="mt-2 text-xs text-amber-700" v-text="teks.beda.replace(':total', total).replace(':maks', ujianDipilih.nilai_maks)"></p>
+        <p class="mt-2 text-xs text-slate-500">{{ __('Garis miring = sama-sama benar. Kurung = boleh tidak ditulis siswa.') }} <bdi>واجب / فرض عين</bdi> · <bdi>خديجة (بنت خويلد)</bdi></p>
         <div class="mt-3 space-y-3">
             <div v-for="(b, i) in form.butir" :key="b.kunci" class="rounded-2xl bg-[#f8fbfa] ring-1 ring-slate-200 p-3 space-y-2">
                 <div class="flex items-center gap-2">

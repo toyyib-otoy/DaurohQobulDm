@@ -265,7 +265,7 @@ class AdminSantriController extends Controller
             'kelas_id'     => ['nullable', 'integer', Rule::exists('kelas', 'id')],
             'kamar_id'     => ['nullable', 'integer', Rule::exists('kamar', 'id')],
         ], [
-            'nama_lengkap.required' => 'Nama santri wajib diisi.',
+            'nama_lengkap.required' => __('Nama santri wajib diisi.'),
         ]);
 
         $this->cekKapasitas($data['kamar_id'] ?? null, 1);
@@ -278,7 +278,7 @@ class AdminSantriController extends Controller
         ]));
 
         return response()->json([
-            'message'      => "Santri {$santri->nama_lengkap} berhasil ditambahkan.",
+            'message'      => __('Santri :nama berhasil ditambahkan.', ['nama' => $santri->nama_lengkap]),
             'santri'       => $this->baris($santri->load(['kelasMaster', 'kamarMaster'])),
             'kamarOptions' => $this->kamarOptions(),
         ], 201);
@@ -293,7 +293,7 @@ class AdminSantriController extends Controller
             'kelas_id' => ['nullable', 'integer', Rule::exists('kelas', 'id')],
             'kamar_id' => ['nullable', 'integer', Rule::exists('kamar', 'id')],
         ], [
-            'ids.required' => 'Pilih minimal satu santri.',
+            'ids.required' => __('Pilih minimal satu santri.'),
         ]);
 
         // Hanya kolom yang dipilih yang diubah ("Tidak diubah" = tidak dikirim)
@@ -303,7 +303,7 @@ class AdminSantriController extends Controller
         ]);
 
         if (! $ubah) {
-            throw ValidationException::withMessages(['kelas_id' => 'Pilih kelas atau kamar tujuan.']);
+            throw ValidationException::withMessages(['kelas_id' => __('Pilih kelas atau kamar tujuan.')]);
         }
 
         if (isset($ubah['kamar_id'])) {
@@ -327,7 +327,7 @@ class AdminSantriController extends Controller
             ->map(fn (PendaftaranSiswa $s) => $this->baris($s));
 
         return response()->json([
-            'message'      => count($data['ids']) . ' santri berhasil dipindahkan.',
+            'message'      => __(':n santri berhasil dipindahkan.', ['n' => count($data['ids'])]),
             'santri'       => $santri,
             'kamarOptions' => $this->kamarOptions(),
         ]);
@@ -346,7 +346,7 @@ class AdminSantriController extends Controller
         $jabatan = $data['jabatan'] ?? null;
 
         if (! $santri->kamar_id) {
-            throw ValidationException::withMessages(['jabatan' => 'Santri ini belum punya kamar.']);
+            throw ValidationException::withMessages(['jabatan' => __('Santri ini belum punya kamar.')]);
         }
 
         DB::transaction(function () use ($santri, $jabatan) {
@@ -449,7 +449,7 @@ class AdminSantriController extends Controller
 
         if ($tambahan > $sisa) {
             throw ValidationException::withMessages([
-                'kamar_id' => "Kamar {$kamar->nama} hanya tersisa {$sisa} tempat (kapasitas {$kamar->kapasitas}).",
+                'kamar_id' => __('Kamar :nama hanya tersisa :sisa tempat (kapasitas :kapasitas).', ['nama' => $kamar->nama, 'sisa' => $sisa, 'kapasitas' => $kamar->kapasitas]),
             ]);
         }
     }

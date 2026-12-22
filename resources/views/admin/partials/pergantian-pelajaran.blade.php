@@ -12,7 +12,7 @@
     <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
             <h2 class="font-bold text-slate-800">{{ __('Pergantian Pelajaran') }}</h2>
-            <p class="text-xs text-slate-400">{{ now('Asia/Jakarta')->locale('id')->translatedFormat('l') }} · <span v-text="jumlahJadwal"></span> {{ __('jadwal') }} · {{ __('diperbarui') }} <span v-text="diperbarui"></span></p>
+            <p class="text-xs text-slate-400">{{ now('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('l') }} · <span v-text="jumlahJadwal"></span> {{ __('jadwal') }} · {{ __('diperbarui') }} <span v-text="diperbarui"></span></p>
         </div>
         <a href="{{ \Illuminate\Support\Facades\Route::has('admin.jadwal.index') ? route('admin.jadwal.index') : '#' }}" class="shrink-0 text-xs font-semibold text-emerald-700 hover:underline">{{ __('Jadwal Mengajar') }}</a>
     </div>

@@ -140,7 +140,7 @@ $dataUstadz = $ustadzList->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama, '
                 @endunless
             </p>
             @if ($bulan->tanggal_mulai)
-            <p class="text-slate-600">{{ __('Periode:') }} {{ $bulan->periode }} <span class="text-emerald-700">({{ Absensi::hijriyah($bulan->tanggal_mulai->toDateString()) }} – {{ Absensi::hijriyah($bulan->tanggal_selesai->toDateString()) }})</span></p>
+            <p class="text-slate-600">{{ __('Periode:') }} {{ $bulan->periode }} <span class="text-emerald-700">({{ Absensi::hijriyahTampil($bulan->tanggal_mulai->toDateString()) }} – {{ Absensi::hijriyahTampil($bulan->tanggal_selesai->toDateString()) }})</span></p>
             @endif
         </div>
     </section>

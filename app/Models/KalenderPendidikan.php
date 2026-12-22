@@ -112,7 +112,7 @@ class KalenderPendidikan extends Model
     {
         [$h, $b, $y] = self::bagianHijriyah($tanggal);
 
-        return $h . ' ' . self::namaBulanHijriyah($b) . ' ' . $y . ' H';
+        return __(':tanggal H', ['tanggal' => $h . ' ' . self::namaBulanHijriyah($b) . ' ' . $y]);
     }
 
     /** Tanggal Masehi awal & akhir satu bulan Hijriyah: [Carbon awal, Carbon akhir] */

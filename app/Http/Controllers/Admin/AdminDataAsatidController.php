@@ -70,9 +70,9 @@ class AdminDataAsatidController extends Controller
             'judul'      => ['nullable', 'string', 'max:150'],
             'isi'        => ['required', 'string', 'max:3000'],
         ], [
-            'user_ids.required_if' => 'Pilih minimal satu asatid.',
-            'isi.required'         => 'Isi pesan wajib diisi.',
-            'isi.max'              => 'Isi pesan terlalu panjang (maks. 3000 karakter).',
+            'user_ids.required_if' => __('Pilih minimal satu asatid.'),
+            'isi.required'         => __('Isi pesan wajib diisi.'),
+            'isi.max'              => __('Isi pesan terlalu panjang (maks. 3000 karakter).'),
         ]);
 
         // Hanya asatid yang sudah diterima & punya akun login
@@ -80,7 +80,7 @@ class AdminDataAsatidController extends Controller
         $tujuan = $data['tujuan'] === 'semua' ? $aktif : $aktif->intersect($data['user_ids'] ?? []);
 
         if ($tujuan->isEmpty()) {
-            return back()->withErrors(['user_ids' => 'Tidak ada asatid aktif yang bisa dikirimi pesan.'], 'kirimPesan')->withInput();
+            return back()->withErrors(['user_ids' => __('Tidak ada asatid aktif yang bisa dikirimi pesan.')], 'kirimPesan')->withInput();
         }
 
         $sekarang = now();
@@ -93,7 +93,7 @@ class AdminDataAsatidController extends Controller
             'updated_at'  => $sekarang,
         ])->all());
 
-        return back()->with('success', 'Pesan terkirim ke ' . $tujuan->count() . ' asatid. Pesan tampil di dasbor asatid › Pesan dari Admin.');
+        return back()->with('success', __('Pesan terkirim ke :n asatid. Pesan tampil di dasbor asatid › Pesan dari Admin.', ['n' => $tujuan->count()]));
     }
 
     /** Hapus satu pesan yang sudah dikirim (dari riwayat di halaman detail asatid) */
@@ -101,7 +101,7 @@ class AdminDataAsatidController extends Controller
     {
         $pesan->delete();
 
-        return back()->with('success', 'Pesan dihapus.');
+        return back()->with('success', __('Pesan dihapus.'));
     }
 
     /** Asatid yang bisa dikirimi pesan: sudah diterima & punya akun login */
@@ -166,18 +166,18 @@ class AdminDataAsatidController extends Controller
             'catatan_admin'     => ['nullable', 'string', 'max:1000'],
         ], [
             // Pesan per kolom (bukan '*.regex', supaya tidak menimpa pesan nomor WhatsApp)
-            'nama_lengkap_arab.regex' => 'Kolom ini harus ditulis menggunakan huruf Arab.',
-            'tempat_lahir.regex'  => 'Kolom ini harus ditulis menggunakan huruf Arab.',
-            'alamat.regex'        => 'Kolom ini harus ditulis menggunakan huruf Arab.',
-            'no_hp.regex'         => 'Format nomor WhatsApp tidak valid (contoh: +6281234567890).',
-            'email.unique'        => 'Email ini sudah dipakai akun lain.',
-            'password_baru.min'   => 'Password baru minimal 8 karakter.',
-            'berkas_foto.max'     => 'Pas foto maksimal 5 MB.',
-            'tanggal_lahir.before' => 'Tanggal lahir harus sebelum hari ini.',
+            'nama_lengkap_arab.regex' => __('Kolom ini harus ditulis menggunakan huruf Arab.'),
+            'tempat_lahir.regex'  => __('Kolom ini harus ditulis menggunakan huruf Arab.'),
+            'alamat.regex'        => __('Kolom ini harus ditulis menggunakan huruf Arab.'),
+            'no_hp.regex'         => __('Format nomor WhatsApp tidak valid (contoh: +6281234567890).'),
+            'email.unique'        => __('Email ini sudah dipakai akun lain.'),
+            'password_baru.min'   => __('Password baru minimal 8 karakter.'),
+            'berkas_foto.max'     => __('Pas foto maksimal 5 MB.'),
+            'tanggal_lahir.before' => __('Tanggal lahir harus sebelum hari ini.'),
         ], [
-            'nama_lengkap' => 'Nama lengkap', 'nama_lengkap_arab' => 'Nama Arab', 'tempat_lahir' => 'Tempat lahir',
-            'tanggal_lahir' => 'Tanggal lahir', 'no_hp' => 'Nomor WhatsApp', 'alamat' => 'Alamat',
-            'lama_belajar' => 'Lama belajar', 'tahun_selesai' => 'Tahun selesai', 'berkas_foto' => 'Pas foto',
+            'nama_lengkap' => __('Nama lengkap'), 'nama_lengkap_arab' => __('Nama Arab'), 'tempat_lahir' => __('Tempat lahir'),
+            'tanggal_lahir' => __('Tanggal lahir'), 'no_hp' => __('Nomor WhatsApp'), 'alamat' => __('Alamat'),
+            'lama_belajar' => __('Lama belajar'), 'tahun_selesai' => __('Tahun selesai'), 'berkas_foto' => __('Pas foto'),
         ]);
 
         $fotoLama = null;
@@ -211,13 +211,13 @@ class AdminDataAsatidController extends Controller
             Storage::disk('bersama')->delete($fotoLama);
         }
 
-        return redirect()->route('admin.asatid.show', $asatid)->with('success', 'Data ' . $asatid->nama_lengkap . ' berhasil diperbarui.');
+        return redirect()->route('admin.asatid.show', $asatid)->with('success', __('Data :nama berhasil diperbarui.', ['nama' => $asatid->nama_lengkap]));
     }
 
     public function terima(Request $request, PendaftaranAsatid $asatid, WhatsAppService $wa)
     {
         if ($asatid->status === PendaftaranAsatid::DITERIMA) {
-            return back()->with('error', 'Asatid ini sudah diterima sebelumnya.');
+            return back()->with('error', __('Asatid ini sudah diterima sebelumnya.'));
         }
 
         $request->validate(['catatan_admin' => 'nullable|string|max:1000']);
@@ -228,7 +228,7 @@ class AdminDataAsatidController extends Controller
         // Isi pesan diatur di Pengaturan > Pesan
         $pesan = PesanWa::buat('asatid_terima', ['nama' => $asatid->nama_lengkap, 'catatan' => $asatid->catatan_admin, 'email' => $asatid->email]);
         if (! $pesan) {
-            return redirect()->route('admin.asatid.show', $asatid)->with('success', 'Asatid diterima. (Pesan WhatsApp dimatikan di Pengaturan › Pesan.)');
+            return redirect()->route('admin.asatid.show', $asatid)->with('success', __('Asatid diterima. (Pesan WhatsApp dimatikan di Pengaturan › Pesan.)'));
         }
 
         $terkirim = $wa->kirim($asatid->no_hp, $pesan);
@@ -236,15 +236,15 @@ class AdminDataAsatidController extends Controller
         return redirect()->route('admin.asatid.show', $asatid)->with(
             $terkirim ? 'success' : 'error',
             $terkirim
-                ? 'Asatid diterima dan chat WhatsApp terkirim.'
-                : 'Asatid diterima, tetapi chat WhatsApp GAGAL terkirim. Hubungi lewat ikon WhatsApp di halaman ini.'
+                ? __('Asatid diterima dan chat WhatsApp terkirim.')
+                : __('Asatid diterima, tetapi chat WhatsApp GAGAL terkirim. Hubungi lewat ikon WhatsApp di halaman ini.')
         );
     }
 
     public function tolak(Request $request, PendaftaranAsatid $asatid, WhatsAppService $wa)
     {
         $request->validate(['catatan_admin' => 'required|string|max:500'], [
-            'catatan_admin.required' => 'Alasan penolakan wajib diisi.',
+            'catatan_admin.required' => __('Alasan penolakan wajib diisi.'),
         ]);
 
         $asatid->tolak($request->catatan_admin);
@@ -253,7 +253,7 @@ class AdminDataAsatidController extends Controller
             $wa->kirim($asatid->no_hp, $pesan);
         }
 
-        return redirect()->route('admin.asatid.index')->with('success', 'Pendaftar asatid ditolak.');
+        return redirect()->route('admin.asatid.index')->with('success', __('Pendaftar asatid ditolak.'));
     }
 
     /** Buat link pendaftaran baru; link lama langsung tidak berlaku. */
@@ -261,7 +261,7 @@ class AdminDataAsatidController extends Controller
     {
         PendaftaranAsatid::buatKodeLinkBaru();
 
-        return back()->with('success', 'Link pendaftaran baru sudah dibuat. Link lama tidak bisa dipakai lagi.');
+        return back()->with('success', __('Link pendaftaran baru sudah dibuat. Link lama tidak bisa dipakai lagi.'));
     }
 
     /** Hapus data asatid beserta pas foto dan akun login-nya (hanya akun ber-role asatid). */
@@ -289,6 +289,6 @@ class AdminDataAsatidController extends Controller
             Storage::disk('bersama')->delete($foto);
         }
 
-        return redirect()->route('admin.asatid.index')->with('success', "Data {$nama} berhasil dihapus.");
+        return redirect()->route('admin.asatid.index')->with('success', __('Data :nama berhasil dihapus.', ['nama' => $nama]));
     }
 }

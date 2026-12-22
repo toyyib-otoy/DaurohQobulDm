@@ -101,7 +101,7 @@ class PesanPesertaController extends Controller
         $data = $request->validate([
             'isi' => ['required', 'string', 'max:3000'],
             'balasan_untuk_id' => ['nullable', 'integer', Rule::exists('pesan_peserta', 'id')->where('pendaftaran_siswa_id', $peserta->id)],
-        ], ['isi.required' => 'Tulis balasan terlebih dahulu.']);
+        ], ['isi.required' => __('Tulis balasan terlebih dahulu.')]);
 
         $balasUntuk = $data['balasan_untuk_id'] ?? $peserta->pesan()->dariPeserta()->latest('id')->value('id');
         $peserta->pesan()->create([
@@ -114,10 +114,10 @@ class PesanPesertaController extends Controller
         // Dibalas dari kotak pesan di Dashboard -> kembali ke Dashboard dengan percakapan yang sama
         if ($request->input('kembali') === 'dashboard') {
             return redirect()->route('admin.dashboard', ['pesan' => $peserta->id])->withFragment('pesan-peserta')
-                ->with('success', 'Balasan terkirim ke dasbor peserta.');
+                ->with('success', __('Balasan terkirim ke dasbor peserta.'));
         }
 
-        return redirect()->route('admin.pesan-peserta.show', $peserta)->with('success', 'Balasan terkirim ke dasbor peserta.');
+        return redirect()->route('admin.pesan-peserta.show', $peserta)->with('success', __('Balasan terkirim ke dasbor peserta.'));
     }
 
     /** Pesan baru dari admin: ke satu peserta atau banyak sekaligus (disalin per peserta) */
@@ -129,9 +129,9 @@ class PesanPesertaController extends Controller
             'judul' => ['required', 'string', 'max:150'],
             'isi' => ['required', 'string', 'max:3000'],
         ], [
-            'pendaftaran_siswa_id.required_if' => 'Pilih peserta penerima.',
-            'judul.required' => 'Judul pesan wajib diisi.',
-            'isi.required' => 'Isi pesan wajib diisi.',
+            'pendaftaran_siswa_id.required_if' => __('Pilih peserta penerima.'),
+            'judul.required' => __('Judul pesan wajib diisi.'),
+            'isi.required' => __('Isi pesan wajib diisi.'),
         ]);
 
         $ids = match ($data['tujuan']) {
@@ -141,7 +141,7 @@ class PesanPesertaController extends Controller
         };
 
         if ($ids->isEmpty()) {
-            return back()->withInput()->with('error', 'Tidak ada peserta pada pilihan penerima itu.');
+            return back()->withInput()->with('error', __('Tidak ada peserta pada pilihan penerima itu.'));
         }
 
         $sekarang = now();
@@ -160,10 +160,10 @@ class PesanPesertaController extends Controller
         });
 
         if ($data['tujuan'] === 'satu') {
-            return redirect()->route('admin.pesan-peserta.show', $ids->first())->with('success', 'Pesan terkirim ke dasbor peserta.');
+            return redirect()->route('admin.pesan-peserta.show', $ids->first())->with('success', __('Pesan terkirim ke dasbor peserta.'));
         }
 
-        return redirect()->route('admin.pesan-peserta.index')->with('success', "Pesan terkirim ke {$ids->count()} peserta (" . self::TUJUAN[$data['tujuan']] . ').');
+        return redirect()->route('admin.pesan-peserta.index')->with('success', __('Pesan terkirim ke :n peserta (:tujuan).', ['n' => $ids->count(), 'tujuan' => __(self::TUJUAN[$data['tujuan']])]));
     }
 
     public function hapus(PesanPeserta $pesan): RedirectResponse
@@ -171,7 +171,7 @@ class PesanPesertaController extends Controller
         $peserta = $pesan->pendaftaran_siswa_id;
         $pesan->delete();
 
-        return redirect()->route('admin.pesan-peserta.show', $peserta)->with('success', 'Pesan dihapus.');
+        return redirect()->route('admin.pesan-peserta.show', $peserta)->with('success', __('Pesan dihapus.'));
     }
 
     // ===================== Tab Asatid =====================
@@ -215,7 +215,7 @@ class PesanPesertaController extends Controller
         $asatid = PendaftaranAsatid::where('user_id', $user)->firstOrFail();
         $data = $request->validate([
             'isi' => ['required', 'string', 'max:3000'],
-        ], ['isi.required' => 'Tulis balasan terlebih dahulu.']);
+        ], ['isi.required' => __('Tulis balasan terlebih dahulu.')]);
 
         PesanAsatid::create([
             'user_id' => $asatid->user_id,
@@ -229,10 +229,10 @@ class PesanPesertaController extends Controller
         // Dibalas dari kotak pesan di Dashboard -> kembali ke Dashboard dengan percakapan yang sama
         if ($request->input('kembali') === 'dashboard') {
             return redirect()->route('admin.dashboard', ['asatid' => $user])->withFragment('pesan-peserta')
-                ->with('success', 'Balasan terkirim ke dasbor asatid.');
+                ->with('success', __('Balasan terkirim ke dasbor asatid.'));
         }
 
-        return redirect()->route('admin.pesan-peserta.asatid.show', $user)->with('success', 'Balasan terkirim ke dasbor asatid.');
+        return redirect()->route('admin.pesan-peserta.asatid.show', $user)->with('success', __('Balasan terkirim ke dasbor asatid.'));
     }
 
     public function hapusAsatid(PesanAsatid $pesan): RedirectResponse
@@ -240,7 +240,7 @@ class PesanPesertaController extends Controller
         $user = $pesan->user_id;
         $pesan->delete();
 
-        return redirect()->route('admin.pesan-peserta.asatid.show', $user)->with('success', 'Pesan dihapus.');
+        return redirect()->route('admin.pesan-peserta.asatid.show', $user)->with('success', __('Pesan dihapus.'));
     }
 
     // ===================== Tab Umum =====================
@@ -250,13 +250,13 @@ class PesanPesertaController extends Controller
     {
         $pesan->update(['dibaca_at' => $pesan->dibaca_at ? null : now()]);
 
-        return back()->with('success', $pesan->dibaca_at ? 'Pesan ditandai sudah dibaca.' : 'Pesan ditandai belum dibaca.');
+        return back()->with('success', $pesan->dibaca_at ? __('Pesan ditandai sudah dibaca.') : __('Pesan ditandai belum dibaca.'));
     }
 
     public function hapusUmum(PesanUmum $pesan): RedirectResponse
     {
         $pesan->delete();
 
-        return back()->with('success', 'Pesan dihapus.');
+        return back()->with('success', __('Pesan dihapus.'));
     }
 }

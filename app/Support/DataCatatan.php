@@ -48,7 +48,7 @@ class DataCatatan
             'jenis'      => $c->jenis,
             'label'      => __(CatatanSiswa::JENIS[$c->jenis] ?? $c->jenis),
             'tanggal'    => $c->tanggal->toDateString(),
-            'hari'       => $c->tanggal->locale('id')->translatedFormat('l'),
+            'hari'       => $c->tanggal->locale(app()->getLocale())->translatedFormat('l'),
             'jam'        => $c->jam ? substr((string) $c->jam, 0, 5) : null,
             'catatan'    => $c->catatan,
             'keterangan' => null,
@@ -84,7 +84,7 @@ class DataCatatan
                     'jenis'      => CatatanSiswa::PELANGGARAN,
                     'label'      => $d->status === 'alfa' ? __('Alfa (absensi)') : __('Terlambat (absensi)'),
                     'tanggal'    => $a->tanggal->toDateString(),
-                    'hari'       => $a->tanggal->locale('id')->translatedFormat('l'),
+                    'hari'       => $a->tanggal->locale(app()->getLocale())->translatedFormat('l'),
                     'jam'        => $jam ? substr((string) $jam, 0, 5) : null,
                     'catatan'    => $d->catatan,
                     'keterangan' => ($kegiatan ? __('Absensi kegiatan') : __('Absensi kelas')) . ' · ' . $a->judul,
@@ -119,7 +119,7 @@ class DataCatatan
                     'jenis'      => CatatanSiswa::PELANGGARAN,
                     'label'      => __('Terlambat izin'),
                     'tanggal'    => $batas->toDateString(),
-                    'hari'       => $batas->locale('id')->translatedFormat('l'),
+                    'hari'       => $batas->locale(app()->getLocale())->translatedFormat('l'),
                     'jam'        => $batas->format('H:i'),
                     'catatan'    => $kembali
                         ? __('Izin :jenis sampai :batas, kembali :kembali (terlambat :lama).', [
@@ -150,13 +150,13 @@ class DataCatatan
         ];
     }
 
-    /** Santri yang sudah diterima (pilihan di form asatid) */
+    /** Santri yang sudah diterima (pilihan di form asatid). kelas_id dipakai untuk peserta Ujian Lisan. */
     public static function daftarSiswa(): Collection
     {
         return PendaftaranSiswa::with('kelasMaster')
             ->where('status', PendaftaranSiswa::DITERIMA)
             ->orderBy('nama_lengkap')
             ->get()
-            ->map(fn ($s) => self::siswa($s));
+            ->map(fn ($s) => self::siswa($s) + ['kelas_id' => $s->kelas_id]);
     }
 }

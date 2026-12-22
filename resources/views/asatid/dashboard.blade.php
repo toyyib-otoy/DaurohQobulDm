@@ -4,7 +4,7 @@
 @section('content')
 @php
 $nama = $asatid?->nama_lengkap ?? $user->name;
-$hariIni = now()->locale('id')->translatedFormat('l, d F Y');
+$hariIni = now()->locale(app()->getLocale())->translatedFormat('l, d F Y');
 $jam = (int) now()->format('H');
 $salam = $jam < 11 ? __('Selamat pagi') : ($jam < 15 ? __('Selamat siang') : ($jam < 18 ? __('Selamat sore') : __('Selamat malam')));
 

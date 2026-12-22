@@ -21,7 +21,7 @@ $salam = $jam < 11 ? __('Selamat pagi') : ($jam < 15 ? __('Selamat siang') : ($j
 $rute = fn (string $nama, mixed $p = []) => \Illuminate\Support\Facades\Route::has($nama) ? route($nama, $p) : '#';
 $warnaStatus = [PendaftaranSiswa::DITERIMA => 'bg-emerald-50 text-emerald-700 ring-emerald-100', PendaftaranSiswa::DITOLAK => 'bg-rose-50 text-rose-600 ring-rose-100', PendaftaranSiswa::MENUNGGU => 'bg-amber-50 text-amber-700 ring-amber-100'];
 $inisial = fn ($nama) => mb_strtoupper(mb_substr((string) $nama, 0, 1));
-$waktuPesan = fn ($t) => $t->timezone('Asia/Jakarta')->isToday() ? $t->timezone('Asia/Jakarta')->format('H:i') : $t->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M');
+$waktuPesan = fn ($t) => $t->timezone('Asia/Jakarta')->isToday() ? $t->timezone('Asia/Jakarta')->format('H:i') : $t->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M');
 
 $statKartu = [
     [__('Santri Diterima'), number_format($angka['diterima']), $angka['pendaftar'] ? __('dari :jumlah pendaftar', ['jumlah' => $angka['pendaftar']]) : __('belum ada pendaftar'),
@@ -59,7 +59,7 @@ $statKartu = [
         <div class="pointer-events-none absolute -bottom-24 -right-10 w-72 h-72 rounded-full bg-amber-300/20 blur-3xl"></div>
         <div class="relative flex flex-col lg:flex-row lg:items-end gap-5">
             <div class="flex-1 min-w-0">
-                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/90">{{ $hariIni->locale('id')->translatedFormat('l, d F Y') }} · {{ $hijriyah }}</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/90">{{ $hariIni->locale(app()->getLocale())->translatedFormat('l, d F Y') }} · {{ $hijriyah }}</p>
                 <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">{{ $salam }}, {{ $user->name }}</h1>
                 <x-nama-arab :teks="$user->nama_arab" kelas="mt-1 text-lg text-white/75" />
                 <p class="mt-1.5 text-sm text-white/75">
@@ -116,7 +116,7 @@ $statKartu = [
                     <span class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-[10px] font-bold {{ $a->jenis === 'kegiatan' ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700' }}">{{ $a->jenis === 'kegiatan' ? __('KGT') : __('KLS') }}</span>
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-semibold text-slate-800" dir="auto">{{ $a->judul }}</p>
-                        <p class="text-[11px] text-slate-400">{{ $a->tanggal->locale('id')->translatedFormat('d M Y') }} · {{ $a->pengabsen?->name ?? '-' }}</p>
+                        <p class="text-[11px] text-slate-400">{{ $a->tanggal->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $a->pengabsen?->name ?? '-' }}</p>
                         <x-nama-arab :teks="NamaArab::user($a->user_id)" kelas="text-xs text-slate-500" />
                     </div>
                     <span class="shrink-0 text-xs font-semibold text-slate-500">{{ __(':jumlah peserta', ['jumlah' => $a->detail_count]) }}</span>
@@ -237,10 +237,10 @@ $statKartu = [
                     @foreach ($isiPercakapan as $p)
                     <div class="flex {{ $p->dari_admin ? 'justify-end' : 'justify-start' }}">
                         <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-sm {{ $p->dari_admin ? 'rounded-tr-sm bg-[#d9fdd3]' : 'rounded-tl-sm bg-white ring-1 ring-slate-100' }}">
-                            @if ($p->judul)<p class="text-[13px] font-bold text-slate-800">{{ $p->judul }}</p>@endif
+                            @if ($p->judul)<p class="text-[13px] font-bold text-slate-800">{{ $p->judul === 'Balasan admin' ? __('Balasan admin') : $p->judul }}</p>@endif
                             <p class="text-[13px] text-slate-700 whitespace-pre-line break-words">{{ $p->isi }}</p>
                             <p class="mt-1 text-right text-[10px] text-slate-400">
-                                {{ $p->dari_admin ? __('Admin') . ($p->pengirim ? ' · ' . $p->pengirim : '') . ' · ' : '' }}{{ $p->waktu->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M, H:i') }}
+                                {{ $p->dari_admin ? __('Admin') . ($p->pengirim ? ' · ' . $p->pengirim : '') . ' · ' : '' }}{{ $p->waktu->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M, H:i') }}
                                 @if ($p->dari_admin) · {{ $p->dibaca ? __('dibaca') : __('terkirim') }} @endif
                             </p>
                             @if ($p->dari_admin)<x-nama-arab :teks="NamaArab::user($p->pengirim_id)" kelas="text-[11px] text-slate-400" />@endif

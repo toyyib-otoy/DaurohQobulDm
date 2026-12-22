@@ -314,7 +314,7 @@ $panel = [
             hapusNilai: @json(route('admin.penilaian.dakwah.nilai.hapus', ['nilai' => '__ID__'])),
         };
         const CSRF = @json(csrf_token());
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
         // Isi modal pengaturan per panel
         const KELOMPOK = {
             khitobah: [

@@ -16,10 +16,10 @@ class MasukSebagaiController extends Controller
     /** POST /admin/masuk-sebagai/{user} */
     public function mulai(Request $request, User $user)
     {
-        abort_unless(MasukSebagai::bolehDipakai($request->user()), 403, 'Hanya Super Admin yang bisa memakai fitur Masuk Sebagai.');
+        abort_unless(MasukSebagai::bolehDipakai($request->user()), 403, __('Hanya Super Admin yang bisa memakai fitur Masuk Sebagai.'));
 
         if (! MasukSebagai::bolehDituju($user)) {
-            return back()->with('error', 'Hanya akun asatid dan peserta yang bisa dilihat dengan Masuk Sebagai.');
+            return back()->with('error', __('Hanya akun asatid dan peserta yang bisa dilihat dengan Masuk Sebagai.'));
         }
 
         MasukSebagai::mulai($request->user(), $user, url()->previous() ?: route('admin.dashboard'));
@@ -34,8 +34,8 @@ class MasukSebagaiController extends Controller
         MasukSebagai::aturUbah($nyala);
 
         return back()->with('success', $nyala
-            ? 'Perubahan diizinkan: data yang Anda simpan tercatat atas nama ' . $request->user()->name . '.'
-            : 'Kembali ke mode lihat: perubahan tidak disimpan.');
+            ? __('Perubahan diizinkan: data yang Anda simpan tercatat atas nama :nama.', ['nama' => $request->user()->name])
+            : __('Kembali ke mode lihat: perubahan tidak disimpan.'));
     }
 
     /** POST /masuk-sebagai/selesai — tombol "Kembali ke Admin" di pita atas */
@@ -44,7 +44,7 @@ class MasukSebagaiController extends Controller
         $kembali = MasukSebagai::selesai();
 
         return $kembali
-            ? redirect($kembali)->with('success', 'Anda kembali ke akun admin.')
+            ? redirect($kembali)->with('success', __('Anda kembali ke akun admin.'))
             : redirect()->route('login');
     }
 }

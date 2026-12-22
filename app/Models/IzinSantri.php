@@ -136,7 +136,7 @@ class IzinSantri extends Model
             'selesai_jam'     => $selesai->format('H:i'),
             'kembali_tanggal' => $kembali?->toDateString(),
             'kembali_jam'     => $kembali?->format('H:i'),
-            'hari'            => $mulai->locale('id')->translatedFormat('l'),
+            'hari'            => $mulai->locale(app()->getLocale())->translatedFormat('l'),
             'status'          => $status,
             'label'           => __(self::STATUS[$status]),
             'telat'           => $telat ? self::lama($telat) : null,

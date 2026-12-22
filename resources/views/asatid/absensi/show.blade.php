@@ -37,7 +37,7 @@ $persenHadir = round((($hitung['hadir'] + $hitung['terlambat']) / $total) * 100)
                 <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">{{ $kegiatan ? __('Absensi Kegiatan') : __('Absensi Kelas') }}</p>
                 <h2 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">{{ $absensi->judul }}</h2>
                 <p class="mt-1 text-sm text-white/75">
-                    {{ $absensi->tanggal->locale('id')->translatedFormat('l, d F Y') }} · {{ $absensi->tanggal_hijriyah }}
+                    {{ $absensi->tanggal->locale(app()->getLocale())->translatedFormat('l, d F Y') }} · {{ $absensi->tanggal_hijriyah }}
                 </p>
                 <p class="mt-3 inline-flex flex-wrap gap-2 text-xs font-semibold">
                     @if ($kegiatan)

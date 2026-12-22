@@ -50,7 +50,7 @@ class NilaiDakwah extends Model
             'label'   => __(self::JENIS[$this->jenis] ?? $this->jenis),
             'waktu'   => $this->waktu,
             'tanggal' => $this->tanggal->toDateString(),
-            'hari'    => $this->tanggal->locale('id')->translatedFormat('l'),
+            'hari'    => $this->tanggal->locale(app()->getLocale())->translatedFormat('l'),
             'nilai'   => $this->nilai,
             'catatan' => $this->catatan,
             'oleh'    => $this->penilai?->name,

@@ -71,7 +71,7 @@ $lebar = [__('Alamat Lengkap')];
                         <p class="mt-1 text-2xl text-emerald-100/90" dir="rtl">{{ $a->nama_lengkap_arab }}</p>
                         <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
                             <span class="rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1 font-semibold tracking-wide"># {{ $a->nomor_pendaftaran }}</span>
-                            <span class="rounded-full bg-white/5 px-3 py-1 text-white/60">{{ __('mendaftar :waktu', ['waktu' => $a->created_at->locale('id')->diffForHumans()]) }}</span>
+                            <span class="rounded-full bg-white/5 px-3 py-1 text-white/60">{{ __('mendaftar :waktu', ['waktu' => $a->created_at->locale(app()->getLocale())->diffForHumans()]) }}</span>
                         </div>
                     </div>
                     <span class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full ring-1 {{ $warnaStatus }}">{{ __($a->label_status) }}</span>

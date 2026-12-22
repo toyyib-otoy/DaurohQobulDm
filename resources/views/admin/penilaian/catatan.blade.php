@@ -98,7 +98,7 @@ $cepat = [
         <div class="{{ $kartu }} p-4 sm:p-5">
             <p class="text-xs font-semibold text-slate-500">{{ __('Hari ini') }}</p>
             <p class="mt-1 text-3xl font-extrabold text-slate-800 tabular-nums" v-text="jumlahHariIni"></p>
-            <p class="mt-1 text-[11px] text-slate-400">{{ $hariIni->locale('id')->translatedFormat('l, d M Y') }}</p>
+            <p class="mt-1 text-[11px] text-slate-400">{{ $hariIni->locale(app()->getLocale())->translatedFormat('l, d M Y') }}</p>
         </div>
         <div class="{{ $kartu }} p-4 sm:p-5">
             <p class="text-xs font-semibold text-slate-500">{{ __('Santri') }}</p>
@@ -223,7 +223,7 @@ $cepat = [
                     <x-nama-arab vue="b.arab" />
                     <span class="block mt-0.5 text-xs text-slate-400">
                         <span v-text="b.hari"></span>, <span v-text="tanggalPanjang(b.tanggal)"></span>
-                        <template v-if="b.jam"> · {{ __('jam') }} <span v-text="b.jam"></span></template>
+                        <template v-if="b.jam"> · <span v-text="@js(__('jam :waktu')).replace(':waktu', b.jam)"></span></template>
                         <template v-if="b.kelas"> · <span v-text="b.kelas"></span></template>
                     </span>
                     <span v-if="b.catatan" class="block mt-1 text-sm text-slate-700 whitespace-pre-line" v-text="b.catatan"></span>
@@ -379,7 +379,7 @@ $cepat = [
         const UBAH = @json(route('admin.penilaian.catatan.ubah', ['catatan' => '__ID__']));
         const SIMPAN = @json(route('admin.penilaian.catatan.simpan'));
         const dua = (n) => String(n).padStart(2, '0');
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
         const PILIHAN = [
             { kunci: '', label: @js(__('Semua')), titik: 'bg-slate-400', aktif: 'bg-[#0b332c] text-white shadow-md' },
             { kunci: 'pencapaian', label: @js(__('Pencapaian')), titik: 'bg-emerald-500', aktif: 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25' },

@@ -42,14 +42,21 @@ $tanggalSebelum = null;
         @php $waktu = $a->created_at?->timezone('Asia/Jakarta'); $tgl = $waktu?->toDateString(); @endphp
         @if ($tgl !== $tanggalSebelum)
         <p class="px-2 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            {{ $waktu?->isToday() ? __('Hari ini') : ($waktu?->isYesterday() ? __('Kemarin') : $waktu?->locale('id')->translatedFormat('l, d F Y')) }}
+            {{ $waktu?->isToday() ? __('Hari ini') : ($waktu?->isYesterday() ? __('Kemarin') : $waktu?->locale(app()->getLocale())->translatedFormat('l, d F Y')) }}
         </p>
         @php $tanggalSebelum = $tgl; @endphp
         @endif
         <div class="flex items-start gap-3 rounded-2xl px-2 py-2.5 hover:bg-[#f8fbfa]">
             <span class="w-12 shrink-0 pt-0.5 text-xs font-bold tabular-nums text-slate-500">{{ $waktu?->format('H:i') }}</span>
             <div class="min-w-0 flex-1">
-                <p class="text-sm text-slate-700"><b class="font-semibold text-slate-900">{{ $a->nama ?? __('Pengguna') }}</b> {{ $a->aksi }}</p>
+                <p class="text-sm text-slate-700"><bdi><b class="font-semibold text-slate-900"><bdi>{{ $a->nama ?? __('Pengguna') }}</bdi></b> {{ $a->aksiTampil() }}</bdi>
+                    {{-- Siswa meninggalkan halaman ujian sebelum selesai (Siswa\SoalUjianController) --}}
+                    @if (str_starts_with($a->aksi, \App\Models\AktivitasPengguna::KELUAR_UJIAN))
+                    <span class="whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">{{ __('Keluar ujian') }}</span>
+                    @elseif (str_starts_with($a->aksi, \App\Models\AktivitasPengguna::SCREENSHOT))
+                    <span class="whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">{{ __('Diduga screenshot') }}</span>
+                    @endif
+                </p>
                 <p class="text-[11px] text-slate-400">{{ collect([$a->sesi ? __('Sesi') . ' ' . $a->sesi : null, $a->ip])->filter()->implode(' · ') }}</p>
             </div>
             <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 {{ $warnaPeran[$a->peran] ?? 'bg-slate-50 text-slate-600 ring-slate-200' }}">{{ $a->peran === 'asatid' ? __('Asatid') : __('Siswa') }}</span>

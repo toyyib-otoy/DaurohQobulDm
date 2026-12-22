@@ -42,14 +42,14 @@ class TahunAjaranController extends Controller
             $this->isiBulanHijriyah($tahun);
         }
 
-        return back()->with('success', "Tahun ajaran {$tahun->nama} ditambahkan.");
+        return back()->with('success', __('Tahun ajaran :nama ditambahkan.', ['nama' => $tahun->nama]));
     }
 
     public function update(Request $request, TahunAjaran $tahunAjaran)
     {
         $tahunAjaran->update($this->validasiTahun($request));
 
-        return back()->with('success', "Tahun ajaran {$tahunAjaran->nama} diperbarui.");
+        return back()->with('success', __('Tahun ajaran :nama diperbarui.', ['nama' => $tahunAjaran->nama]));
     }
 
     public function destroy(TahunAjaran $tahunAjaran)
@@ -58,29 +58,31 @@ class TahunAjaranController extends Controller
         $nama = $tahunAjaran->nama;
         $tahunAjaran->delete(); // bulan & jadwalnya ikut terhapus
 
-        return back()->with('success', "Tahun ajaran {$nama} dihapus" . ($jadwal ? " beserta {$jadwal} jadwal." : '.'));
+        return back()->with('success', $jadwal
+            ? __('Tahun ajaran :nama dihapus beserta :n jadwal.', ['nama' => $nama, 'n' => $jadwal])
+            : __('Tahun ajaran :nama dihapus.', ['nama' => $nama]));
     }
 
     public function aktifkan(TahunAjaran $tahunAjaran)
     {
         $tahunAjaran->aktifkan();
 
-        return back()->with('success', "Tahun ajaran {$tahunAjaran->nama} sekarang aktif.");
+        return back()->with('success', __('Tahun ajaran :nama sekarang aktif.', ['nama' => $tahunAjaran->nama]));
     }
 
     /** Buat bulan ajaran otomatis mengikuti bulan Hijriyah di antara tanggal mulai & selesai. */
     public function isiBulan(TahunAjaran $tahunAjaran)
     {
         if (! $tahunAjaran->tanggal_mulai || ! $tahunAjaran->tanggal_selesai) {
-            return back()->with('error', 'Isi tanggal mulai dan selesai tahun ajaran dulu.');
+            return back()->with('error', __('Isi tanggal mulai dan selesai tahun ajaran dulu.'));
         }
         if ($tahunAjaran->bulan()->exists()) {
-            return back()->with('error', 'Tahun ajaran ini sudah punya bulan. Hapus dulu bulan yang ada bila ingin dibuat ulang.');
+            return back()->with('error', __('Tahun ajaran ini sudah punya bulan. Hapus dulu bulan yang ada bila ingin dibuat ulang.'));
         }
 
         $jumlah = $this->isiBulanHijriyah($tahunAjaran);
 
-        return back()->with('success', "{$jumlah} bulan ajaran dibuat mengikuti kalender Hijriyah.");
+        return back()->with('success', __(':n bulan ajaran dibuat mengikuti kalender Hijriyah.', ['n' => $jumlah]));
     }
 
     /* ---------------- Bulan ajaran ---------------- */
@@ -95,14 +97,14 @@ class TahunAjaranController extends Controller
             $bulan->aktifkan();
         }
 
-        return back()->with('success', "Bulan {$bulan->nama} ditambahkan.")->with('buka', $tahunAjaran->id);
+        return back()->with('success', __('Bulan :nama ditambahkan.', ['nama' => $bulan->nama]))->with('buka', $tahunAjaran->id);
     }
 
     public function updateBulan(Request $request, BulanAjaran $bulanAjaran)
     {
         $bulanAjaran->update($this->validasiBulan($request));
 
-        return back()->with('success', "Bulan {$bulanAjaran->nama} diperbarui.")->with('buka', $bulanAjaran->tahun_ajaran_id);
+        return back()->with('success', __('Bulan :nama diperbarui.', ['nama' => $bulanAjaran->nama]))->with('buka', $bulanAjaran->tahun_ajaran_id);
     }
 
     public function destroyBulan(BulanAjaran $bulanAjaran)
@@ -110,7 +112,9 @@ class TahunAjaranController extends Controller
         $jadwal = $bulanAjaran->jadwal()->count();
         $bulanAjaran->delete();
 
-        return back()->with('success', "Bulan {$bulanAjaran->nama} dihapus" . ($jadwal ? " beserta {$jadwal} jadwal." : '.'))
+        return back()->with('success', $jadwal
+            ? __('Bulan :nama dihapus beserta :n jadwal.', ['nama' => $bulanAjaran->nama, 'n' => $jadwal])
+            : __('Bulan :nama dihapus.', ['nama' => $bulanAjaran->nama]))
             ->with('buka', $bulanAjaran->tahun_ajaran_id);
     }
 
@@ -118,7 +122,7 @@ class TahunAjaranController extends Controller
     {
         $bulanAjaran->aktifkan();
 
-        return back()->with('success', "Bulan {$bulanAjaran->nama} sekarang aktif. Jadwal mengajar memakai bulan ini.")
+        return back()->with('success', __('Bulan :nama sekarang aktif. Jadwal mengajar memakai bulan ini.', ['nama' => $bulanAjaran->nama]))
             ->with('buka', $bulanAjaran->tahun_ajaran_id);
     }
 
@@ -133,8 +137,8 @@ class TahunAjaranController extends Controller
             'tanggal_selesai' => ['nullable', 'date', 'after:tanggal_mulai'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ], [
-            'nama.required' => 'Nama tahun ajaran wajib diisi (mis. 1448/1449).',
-            'tanggal_selesai.after' => 'Tanggal selesai harus setelah tanggal mulai.',
+            'nama.required' => __('Nama tahun ajaran wajib diisi (mis. 1448/1449).'),
+            'tanggal_selesai.after' => __('Tanggal selesai harus setelah tanggal mulai.'),
         ]);
     }
 
@@ -146,8 +150,8 @@ class TahunAjaranController extends Controller
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
         ], [
-            'nama.required' => 'Nama bulan wajib diisi.',
-            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'nama.required' => __('Nama bulan wajib diisi.'),
+            'tanggal_selesai.after_or_equal' => __('Tanggal selesai tidak boleh sebelum tanggal mulai.'),
         ]);
     }
 

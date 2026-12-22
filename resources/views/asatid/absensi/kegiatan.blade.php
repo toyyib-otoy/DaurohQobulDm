@@ -51,7 +51,7 @@ $jumlahPeserta = \App\Models\PendaftaranSiswa::where('status', \App\Models\Penda
                     </span>
                     @endif
                 </div>
-                <p class="text-sm text-slate-500">{{ $a->tanggal->locale('id')->translatedFormat('l, d F Y') }}@if ($a->tanggal_hijriyah) · {{ $a->tanggal_hijriyah }}@endif</p>
+                <p class="text-sm text-slate-500">{{ $a->tanggal->locale(app()->getLocale())->translatedFormat('l, d F Y') }}@if ($a->tanggal_hijriyah) · {{ $a->tanggal_hijriyah }}@endif</p>
                 <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
                     <span class="rounded-full bg-emerald-50 text-emerald-700 px-3 py-1">{{ __('Mulai') }} {{ substr((string) $a->jam_mulai, 0, 5) }}</span>
                     <span class="rounded-full bg-amber-50 text-amber-700 px-3 py-1">{{ __('Terlambat') }} {{ substr((string) $a->batas_terlambat, 0, 5) }}</span>

@@ -200,7 +200,7 @@ $hariIni = now('Asia/Jakarta')->toDateString();
                     <div class="min-w-0 flex-1" v-pre>
                         <h3 class="font-bold text-slate-800 truncate">{{ $a->kegiatan?->nama ?? __('Kegiatan') }}</h3>
                         <p class="text-xs text-slate-500">
-                            {{ $a->tanggal->locale('id')->translatedFormat('l, d M Y') }}
+                            {{ $a->tanggal->locale(app()->getLocale())->translatedFormat('l, d M Y') }}
                             @if ($a->tanggal->toDateString() === $hariIni) · <span class="font-semibold text-emerald-600">{{ __('hari ini') }}</span> @endif
                         </p>
                         @if ($a->tanggal_hijriyah)<p class="text-[11px] text-slate-400">{{ $a->tanggal_hijriyah }}</p>@endif

@@ -44,7 +44,7 @@ class BeritaController extends Controller
             'diperiksa_at' => now(),
         ]);
 
-        return $this->balas('Berita diterbitkan dan langsung tampil di landing page.');
+        return $this->balas(__('Berita diterbitkan dan langsung tampil di landing page.'));
     }
 
     /** Admin mengubah berita siapa pun (penulis tetap) */
@@ -57,14 +57,14 @@ class BeritaController extends Controller
         }
         TulisBerita::simpan($request, $data, $berita, $tambahan);
 
-        return $this->balas('Berita diperbarui.');
+        return $this->balas(__('Berita diperbarui.'));
     }
 
     /** Tampilkan / Tampilkan lagi, dengan batas waktu (kosong = terus) */
     public function tampilkan(Request $request, Berita $berita): JsonResponse
     {
         $data = $request->validate(['tampil_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:' . now(Berita::ZONA)->format('Y-m-d')]], [
-            'tampil_sampai.after_or_equal' => 'Batas waktu tampil tidak boleh sebelum hari ini.',
+            'tampil_sampai.after_or_equal' => __('Batas waktu tampil tidak boleh sebelum hari ini.'),
         ]);
 
         $berita->update([
@@ -76,16 +76,16 @@ class BeritaController extends Controller
             'diperiksa_at' => now(),
         ]);
 
-        return $this->balas('Berita ditampilkan di landing page.');
+        return $this->balas(__('Berita ditampilkan di landing page.'));
     }
 
     /** Turunkan dari landing page sekarang (jadi "Selesai tayang", bisa ditampilkan lagi) */
     public function turunkan(Berita $berita): JsonResponse
     {
-        abort_unless($berita->status === Berita::TAMPIL, 422, 'Berita ini tidak sedang tampil.');
+        abort_unless($berita->status === Berita::TAMPIL, 422, __('Berita ini tidak sedang tampil.'));
         $berita->update(['tampil_sampai' => now()->subSecond()]);
 
-        return $this->balas('Berita diturunkan dari landing page.');
+        return $this->balas(__('Berita diturunkan dari landing page.'));
     }
 
     public function tolak(Request $request, Berita $berita): JsonResponse
@@ -101,14 +101,14 @@ class BeritaController extends Controller
             'diperiksa_at' => now(),
         ]);
 
-        return $this->balas('Berita ditolak. Penulis dapat melihat catatan Anda.');
+        return $this->balas(__('Berita ditolak. Penulis dapat melihat catatan Anda.'));
     }
 
     public function destroy(Berita $berita): JsonResponse
     {
         $berita->hapusSemua();
 
-        return $this->balas('Berita dihapus.');
+        return $this->balas(__('Berita dihapus.'));
     }
 
     /** Daftar komentar satu berita */

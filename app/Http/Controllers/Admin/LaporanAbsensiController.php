@@ -122,7 +122,7 @@ class LaporanAbsensiController extends Controller
     {
         $absensi->delete();
 
-        return redirect()->route('admin.laporan-absensi.index')->with('success', 'Data absensi berhasil dihapus.');
+        return redirect()->route('admin.laporan-absensi.index')->with('success', __('Data absensi berhasil dihapus.'));
     }
 
     /* =====================================================================
@@ -195,7 +195,7 @@ class LaporanAbsensiController extends Controller
         return $baris->map(function ($rows, $kunci) use ($nama, $jumlahSesi) {
             $hitung = collect(Absensi::STATUS)->map(fn($s, $k) => (int) ($rows->firstWhere('status', $k)->n ?? 0))->all();
 
-            return ['nama' => $nama[$kunci] ?? 'Terhapus', 'sesi' => (int) ($jumlahSesi[$kunci] ?? 0), 'total' => array_sum($hitung), 'persen' => $this->persen($hitung)] + $hitung;
+            return ['nama' => $nama[$kunci] ?? __('Terhapus'), 'sesi' => (int) ($jumlahSesi[$kunci] ?? 0), 'total' => array_sum($hitung), 'persen' => $this->persen($hitung)] + $hitung;
         })->sortBy('persen')->values();
     }
 
@@ -214,7 +214,7 @@ class LaporanAbsensiController extends Controller
 
             return [
                 'id' => (int) $id,
-                'nama' => $s?->nama_lengkap ?? 'Peserta dihapus',
+                'nama' => $s?->nama_lengkap ?? __('Peserta dihapus'),
                 'arab' => $s?->nama_lengkap_arab, // nama Arab (tampil di bawah nama)
                 'nomor' => $s?->nomor_pendaftaran,
                 'kelas' => $s?->kelasMaster?->nama,
@@ -248,36 +248,40 @@ class LaporanAbsensiController extends Controller
 
         $persen = $this->persen($hitung);
         $nilai = match (true) {
-            $persen >= 90 => ['sangat baik', 'emerald'],
-            $persen >= 80 => ['baik', 'teal'],
-            $persen >= 70 => ['cukup', 'amber'],
-            default => ['perlu ditingkatkan', 'rose'],
+            $persen >= 90 => [__('sangat baik'), 'emerald'],
+            $persen >= 80 => [__('baik'), 'teal'],
+            $persen >= 70 => [__('cukup'), 'amber'],
+            default => [__('perlu ditingkatkan'), 'rose'],
         };
 
         $k = [];
-        $k[] = ['Tingkat kehadiran keseluruhan <b>' . $persen . '%</b>, tergolong <b>' . $nilai[0] . '</b>.', $nilai[1]];
+        $k[] = [__('Tingkat kehadiran keseluruhan :persen, tergolong :nilai.', ['persen' => '<b>' . $persen . '%</b>', 'nilai' => '<b>' . $nilai[0] . '</b>']), $nilai[1]];
 
         $tidak = $hitung['alfa'];
-        $k[] = ['Tercatat <b>' . $hitung['terlambat'] . '</b> kali terlambat, <b>' . $hitung['sakit'] . '</b> sakit, <b>'
-            . $hitung['izin'] . '</b> izin, dan <b>' . $tidak . '</b> kali alfa / tidak hadir.', $tidak > $hitung['izin'] + $hitung['sakit'] ? 'rose' : 'slate'];
+        $k[] = [__('Tercatat :terlambat kali terlambat, :sakit sakit, :izin izin, dan :alfa kali alfa / tidak hadir.', [
+            'terlambat' => '<b>' . $hitung['terlambat'] . '</b>', 'sakit' => '<b>' . $hitung['sakit'] . '</b>', 'izin' => '<b>' . $hitung['izin'] . '</b>', 'alfa' => '<b>' . $tidak . '</b>',
+        ]), $tidak > $hitung['izin'] + $hitung['sakit'] ? 'rose' : 'slate'];
 
         if ($perKelas->count() > 1) {
             $rendah = $perKelas->first();
             $tinggi = $perKelas->last();
-            $k[] = ['Kelas dengan kehadiran tertinggi <b>' . \App\Support\TeksAman::e($tinggi['nama']) . '</b> (' . $tinggi['persen'] . '%), terendah <b>' . \App\Support\TeksAman::e($rendah['nama']) . '</b> (' . $rendah['persen'] . '%).', 'sky'];
+            $k[] = [__('Kelas dengan kehadiran tertinggi :tinggi (:persen_tinggi), terendah :rendah (:persen_rendah).', [
+                'tinggi' => '<b>' . \App\Support\TeksAman::e($tinggi['nama']) . '</b>', 'persen_tinggi' => $tinggi['persen'] . '%',
+                'rendah' => '<b>' . \App\Support\TeksAman::e($rendah['nama']) . '</b>', 'persen_rendah' => $rendah['persen'] . '%',
+            ]), 'sky'];
         } elseif ($perKelas->count() === 1) {
-            $k[] = ['Kehadiran kelas <b>' . \App\Support\TeksAman::e($perKelas->first()['nama']) . '</b>: ' . $perKelas->first()['persen'] . '%.', 'sky'];
+            $k[] = [__('Kehadiran kelas :nama: :persen.', ['nama' => '<b>' . \App\Support\TeksAman::e($perKelas->first()['nama']) . '</b>', 'persen' => $perKelas->first()['persen'] . '%']), 'sky'];
         }
 
         if ($perKegiatan->isNotEmpty()) {
             $rendah = $perKegiatan->first();
-            $k[] = ['Kegiatan dengan kehadiran terendah <b>' . \App\Support\TeksAman::e($rendah['nama']) . '</b> (' . $rendah['persen'] . '%).', 'teal'];
+            $k[] = [__('Kegiatan dengan kehadiran terendah :nama (:persen).', ['nama' => '<b>' . \App\Support\TeksAman::e($rendah['nama']) . '</b>', 'persen' => $rendah['persen'] . '%']), 'teal'];
         }
 
         $jumlahPerhatian = $perPeserta->filter(fn($p) => $p['persen'] < 75 || $p['alfa'] >= 3)->count();
         $k[] = $jumlahPerhatian
-            ? ['<b>' . $jumlahPerhatian . '</b> peserta perlu perhatian (kehadiran di bawah 75% atau alfa 3 kali lebih).', 'amber']
-            : ['Tidak ada peserta yang kehadirannya di bawah 75%.', 'emerald'];
+            ? [__(':n peserta perlu perhatian (kehadiran di bawah 75% atau alfa 3 kali lebih).', ['n' => '<b>' . $jumlahPerhatian . '</b>']), 'amber']
+            : [__('Tidak ada peserta yang kehadirannya di bawah 75%.'), 'emerald'];
 
         return $k;
     }

@@ -27,6 +27,15 @@ class BulanAjaran extends Model
         'Rajab', "Sya'ban", 'Ramadhan', 'Syawwal', "Dzulqa'dah", 'Dzulhijjah',
     ];
 
+    /** Nama bulan Masehi singkat, untuk tanggal yang disusun skrip halaman */
+    public const NAMA_MASEHI = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    /** NAMA_MASEHI dalam bahasa yang sedang dipakai */
+    public static function bulanPendek(): array
+    {
+        return array_map(fn ($b) => __($b), self::NAMA_MASEHI);
+    }
+
     public function tahunAjaran(): BelongsTo
     {
         return $this->belongsTo(TahunAjaran::class);
@@ -56,7 +65,7 @@ class BulanAjaran extends Model
     /** Mis. "Bulan ke-1 · Muharram 1448 · TA 1448/1449" */
     public function getLabelAttribute(): string
     {
-        return "Bulan ke-{$this->urutan} · {$this->nama}" . ($this->tahunAjaran ? " · TA {$this->tahunAjaran->nama}" : '');
+        return __('Bulan ke-:urutan', ['urutan' => $this->urutan]) . ' · ' . $this->nama . ($this->tahunAjaran ? ' · ' . __('TA') . ' ' . $this->tahunAjaran->nama : '');
     }
 
     /** Periode tanggal Masehi + Hijriyah, mis. "11 Sep – 10 Okt 2026" */
@@ -66,6 +75,6 @@ class BulanAjaran extends Model
             return null;
         }
 
-        return $this->tanggal_mulai->locale('id')->translatedFormat('d M Y') . ' – ' . $this->tanggal_selesai->locale('id')->translatedFormat('d M Y');
+        return $this->tanggal_mulai->locale(app()->getLocale())->translatedFormat('d M Y') . ' – ' . $this->tanggal_selesai->locale(app()->getLocale())->translatedFormat('d M Y');
     }
 }

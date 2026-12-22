@@ -265,7 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         methods: {
             inisial: (n) => (n || '?').trim().charAt(0).toUpperCase(),
-            tglPendek: (t) => (t ? new Date(t + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '–'),
+            tglPendek: (t) => (t ? new Date(t + 'T12:00:00').toLocaleDateString(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { day: 'numeric', month: 'short' }) : '–'),
             dijadwal(id) { return (this.terjadwal[this.form.kelas_id] || []).includes(id); },
             warnaTotal(t) {
                 if (t >= 80) return 'bg-emerald-50 text-emerald-700 ring-emerald-200';

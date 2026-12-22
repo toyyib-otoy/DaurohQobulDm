@@ -7,7 +7,7 @@
 @php
 use App\Models\PesanPeserta;
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
-$waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y · H:i');
+$waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M Y · H:i');
 @endphp
 
 <div id="halaman-percakapan">

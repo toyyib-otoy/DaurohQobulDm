@@ -261,7 +261,7 @@ $tutup = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
         const BAGIAN = [
             { kunci: 'harian', label: @js(__('Harian')), batang: 'bg-sky-500' },
             { kunci: 'lisan', label: @js(__('Lisan')), batang: 'bg-violet-500' },

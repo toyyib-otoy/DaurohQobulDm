@@ -104,7 +104,7 @@ class MasterDataController extends Controller
         $item = $model::create($request->validate($this->rules($type), $this->messages()));
 
         return response()->json([
-            'message' => 'Data berhasil ditambahkan.',
+            'message' => __('Data berhasil ditambahkan.'),
             'data' => $item->fresh(),
         ], 201);
     }
@@ -116,7 +116,7 @@ class MasterDataController extends Controller
         $item->update($request->validate($this->rules($type, $item->id), $this->messages()));
 
         return response()->json([
-            'message' => 'Data berhasil diperbarui.',
+            'message' => __('Data berhasil diperbarui.'),
             'data' => $item->fresh(),
         ]);
     }
@@ -128,7 +128,7 @@ class MasterDataController extends Controller
         $item->update(['is_active' => ! $item->is_active]);
 
         return response()->json([
-            'message' => $item->is_active ? 'Data diaktifkan.' : 'Data dinonaktifkan.',
+            'message' => $item->is_active ? __('Data diaktifkan.') : __('Data dinonaktifkan.'),
             'data' => $item,
         ]);
     }
@@ -143,13 +143,13 @@ class MasterDataController extends Controller
         $relation = $model::countRelation();
         if ($relation && $item->{$relation}()->exists()) {
             return response()->json([
-                'message' => 'Data masih digunakan, tidak bisa dihapus. Nonaktifkan saja.',
+                'message' => __('Data masih digunakan, tidak bisa dihapus. Nonaktifkan saja.'),
             ], 422);
         }
 
         $item->delete();
 
-        return response()->json(['message' => 'Data berhasil dihapus.']);
+        return response()->json(['message' => __('Data berhasil dihapus.')]);
     }
 
     /** POST /master-data/api/{type}/reorder — body: { ids: [3, 1, 2, ...] } */
@@ -167,7 +167,7 @@ class MasterDataController extends Controller
             }
         });
 
-        return response()->json(['message' => 'Urutan berhasil disimpan.']);
+        return response()->json(['message' => __('Urutan berhasil disimpan.')]);
     }
 
     /* =====================================================================
@@ -217,8 +217,8 @@ class MasterDataController extends Controller
     private function messages(): array
     {
         return [
-            'tahun_ajaran.regex' => 'Format tahun ajaran harus seperti 2026/2027.',
-            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'tahun_ajaran.regex' => __('Format tahun ajaran harus seperti 2026/2027.'),
+            'tanggal_selesai.after_or_equal' => __('Tanggal selesai tidak boleh sebelum tanggal mulai.'),
         ];
     }
 
@@ -313,7 +313,7 @@ class MasterDataController extends Controller
                 'singular' => __('Kamar'),
                 'columns' => [
                     ['key' => 'nama', 'label' => __('Nama'), 'type' => 'name', 'sub' => 'kode'],
-                    ['key' => 'kapasitas', 'label' => __('Kapasitas'), 'type' => 'suffix', 'suffix' => 'santri'],
+                    ['key' => 'kapasitas', 'label' => __('Kapasitas'), 'type' => 'suffix', 'suffix' => __('santri')],
                     ['key' => 'items_count', 'label' => __('Terisi'), 'type' => 'count'],
                 ],
                 'fields' => [

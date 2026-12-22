@@ -84,10 +84,10 @@ class BeritaController extends Controller
             'induk_id' => ['nullable', 'integer'], // terisi = membalas komentar
             'situs' => ['prohibited'], // jebakan bot
         ], [
-            'nama.required' => 'Nama wajib diisi.',
-            'isi.required' => 'Tulis komentar Anda terlebih dahulu.',
-            'isi.max' => 'Komentar maksimal 2000 karakter.',
-            'situs.prohibited' => 'Komentar tidak dapat dikirim.',
+            'nama.required' => __('Nama wajib diisi.'),
+            'isi.required' => __('Tulis komentar Anda terlebih dahulu.'),
+            'isi.max' => __('Komentar maksimal 2000 karakter.'),
+            'situs.prohibited' => __('Komentar tidak dapat dikirim.'),
         ]);
 
         $kunci = $this->kunci($request) ?? Str::random(40);

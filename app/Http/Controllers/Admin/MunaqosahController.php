@@ -359,7 +359,7 @@ class MunaqosahController extends Controller
                     'jenis'   => $kegiatan ? __('Absensi kegiatan') : __('Absensi kelas'),
                     'judul'   => $a->judul,
                     'tanggal' => $a->tanggal->toDateString(),
-                    'hari'    => __($a->tanggal->locale('id')->translatedFormat('l')),
+                    'hari'    => $a->tanggal->locale(app()->getLocale())->translatedFormat('l'),
                     'jam'     => $jam ? substr((string) $jam, 0, 5) : null,
                     'catatan' => $d->catatan,
                     'oleh'    => $d->pencatat?->name ?? $a->pengabsen?->name,

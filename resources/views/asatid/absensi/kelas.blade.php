@@ -319,8 +319,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const TOMBOL = { h: 'hadir', t: 'terlambat', s: 'sakit', i: 'izin', a: 'alfa' };
 
     const keTanggal = (iso) => new Date(iso + 'T12:00:00');
-    const FMT_M = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const FMT_H = new Intl.DateTimeFormat('id-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
+    const FMT_M = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const FMT_H = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal(true)), { day: 'numeric', month: 'long', year: 'numeric' });
     const hariIni = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
     const awal = @json($awal);

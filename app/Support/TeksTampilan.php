@@ -20,7 +20,7 @@ class TeksTampilan
     public const HALAMAN = [
         'admin-menu'      => ['Admin — Menu sidebar & header', ['resources/views/layouts/admin', 'app/Support/MenuAdmin.php', 'app/Providers/AppServiceProvider.php']],
         'admin-dasbor'    => ['Admin — Dasbor', ['resources/views/admin/dashboard', 'resources/views/admin/partials/pergantian-pelajaran']],
-        'admin-penilaian' => ['Admin — Penilaian', ['resources/views/admin/penilaian/', 'resources/views/admin/laporan-dakwah/', 'app/Http/Controllers/Admin/PenilaianController.php', 'app/Http/Controllers/Admin/PenilaianDakwahController.php', 'app/Http/Controllers/Admin/UjianController.php','app/Http/Controllers/Admin/PergantianPelajaranController.php']],
+        'admin-penilaian' => ['Admin — Penilaian', ['resources/views/admin/penilaian/', 'resources/views/admin/laporan-dakwah/', 'app/Http/Controllers/Admin/PenilaianController.php', 'app/Http/Controllers/Admin/PenilaianDakwahController.php', 'app/Http/Controllers/Admin/UjianController.php', 'app/Http/Controllers/Admin/UjianHpController.php', 'app/Http/Controllers/Admin/PergantianPelajaranController.php']],
         'admin-santri'    => ['Admin — Data Santri & Pendaftaran', ['resources/views/admin/datasantri', 'resources/views/admin/pendaftaran/', 'resources/views/admin/santri-kartu-qr', 'resources/views/partials/detail-santri', 'resources/views/partials/rincian-peserta']],
         'admin-asatid'    => ['Admin — Data Asatid', ['resources/views/admin/asatid/']],
         'admin-admin'     => ['Admin — Data Admin', ['resources/views/admin/data-admin/']],
@@ -39,11 +39,11 @@ class TeksTampilan
         'asatid-kerangka' => ['Asatid — Header & kerangka', ['resources/views/layouts/asatid', 'resources/views/asatid/partials/pengingat-pelajaran']],
         'asatid-dasbor'   => ['Asatid — Dasbor', ['resources/views/asatid/dashboard']],
         'asatid-absensi'  => ['Asatid — Absensi', ['resources/views/asatid/absensi/']],
-        'asatid-penilaian' => ['Asatid — Penilaian', ['resources/views/asatid/penilaian/', 'app/Http/Controllers/Asatid/PenilaianController.php', 'app/Http/Controllers/Asatid/UjianController.php']],
+        'asatid-penilaian' => ['Asatid — Penilaian', ['resources/views/asatid/penilaian/', 'app/Http/Controllers/Asatid/PenilaianController.php', 'app/Http/Controllers/Asatid/UjianController.php', 'app/Http/Controllers/Asatid/TugasKoreksiController.php', 'app/Support/PembandingJawaban.php']],
         'asatid-lain'     => ['Asatid — Halaman lain (jadwal, peserta, penilaian, profil, pesan)', ['resources/views/asatid/']],
         'siswa-kerangka'  => ['Peserta — Header & kerangka', ['resources/views/layouts/siswa']],
         'siswa-dasbor'    => ['Peserta — Dasbor', ['resources/views/siswa/dashboard']],
-        'siswa-lain'      => ['Peserta — Halaman lain (profil, kelulusan, pesan)', ['resources/views/siswa/']],
+        'siswa-lain'      => ['Peserta — Halaman lain (profil, kelulusan, pesan)', ['resources/views/siswa/', 'app/Http/Controllers/Siswa/SoalUjianController.php']],
         'login'           => ['Halaman Login', ['resources/views/auth/']],
         'berita'          => ['Berita (landing page, halaman berita, formulir Tulis Berita)', ['resources/views/berita/', 'app/Http/Controllers/BeritaController.php', 'app/Http/Controllers/Concerns/BeritaSaya.php', 'app/Support/TulisBerita.php', 'app/Models/Berita']],
         'galeri'          => ['Galeri Foto (halaman publik & bagian landing page)', ['resources/views/galeri/', 'app/Support/Galeri.php', 'app/Support/KirimFoto.php', 'app/Http/Controllers/GaleriController.php', 'app/Http/Controllers/Concerns/FotoSaya.php', 'app/Models/GaleriKiriman', 'app/Models/GaleriKomentar']],
@@ -118,24 +118,61 @@ class TeksTampilan
             'status pendaftaran' => ['Diterima', 'Ditolak', 'Menunggu Verifikasi'],
         ];
 
+        // [label, keterangan] => satu daftar tulisan
+        $rata = fn (array $daftar, array $kunci) => collect($daftar)->flatMap(fn ($d) => array_map(fn ($k) => $d[$k] ?? '', $kunci))->unique()->values()->all();
+        $catatanSiswa = ['CatatanSiswa::JENIS' => array_values(\App\Models\CatatanSiswa::JENIS)];
+        $statusSoal = ['SoalUjian::STATUS' => array_values(\App\Models\SoalUjian::STATUS)];
+        $predikat = ['PendaftaranSiswa::PREDIKAT' => $siswa::PREDIKAT];
+        $singkatanAbsensi = ['Absensi::STATUS' => [...$statusAbsensi, ...array_column(\App\Models\Absensi::STATUS, 1)]];
+
         return [
-            'admin-santri'   => $dataPeserta,
-            'siswa-lain'     => $dataPeserta,
-            'admin-absensi'  => ['Absensi::STATUS' => $statusAbsensi],
+            'admin-santri'   => $dataPeserta + ['PendaftaranSiswa::JABATAN_KAMAR' => array_values($siswa::JABATAN_KAMAR)],
+            'siswa-lain'     => $dataPeserta + $predikat,
+            'admin-absensi'  => $singkatanAbsensi,
             'asatid-absensi' => ['Absensi::STATUS' => $statusAbsensi],
             'asatid-lain'    => ['Absensi::STATUS' => $statusAbsensi, 'JadwalMengajar::HARI' => $hari],
-            'admin-akademik' => [
+            'admin-akademik' => $predikat + [
                 'JadwalMengajar::HARI' => $hari,
+                'MunaqosahKolom::BAGIAN & JENIS' => [...array_values(\App\Models\MunaqosahKolom::BAGIAN), ...array_values(\App\Models\MunaqosahKolom::JENIS)],
+                'Munaqosah::KEPUTUSAN' => array_values(\App\Models\Munaqosah::KEPUTUSAN),
                 'BulanAjaran::NAMA_HIJRIYAH' => \App\Models\BulanAjaran::NAMA_HIJRIYAH,   // nama bulan di Kalender Pendidikan
                 'KalenderPendidikan::NAMA_WARNA' => array_merge(\App\Models\KalenderPendidikan::NAMA_WARNA, \App\Models\KalenderPendidikan::KECERAHAN),  // nama warna kegiatan kalender
             ],
-            'admin-penilaian'  => ['NilaiHarian::ASPEK' => $aspekNilai],
-            'asatid-penilaian' => ['NilaiHarian::ASPEK' => $aspekNilai],
+            'admin-penilaian'  => ['NilaiHarian::ASPEK' => $aspekNilai] + $catatanSiswa + $statusSoal + [
+                'IzinSantri::STATUS' => array_values(\App\Models\IzinSantri::STATUS),
+                'Ujian::CARA_SOAL' => array_values(\App\Models\Ujian::CARA_SOAL),
+                'NilaiDakwah::JENIS' => array_values(\App\Models\NilaiDakwah::JENIS),
+                'PilihanDakwah::KELOMPOK' => array_values(\App\Models\PilihanDakwah::KELOMPOK),
+            ],
+            'asatid-penilaian' => ['NilaiHarian::ASPEK' => $aspekNilai] + $catatanSiswa + $statusSoal,
+            'admin-pesan'      => [
+                'PesanPesertaController::TUJUAN & ASAL' => [...array_values(\App\Http\Controllers\Admin\PesanPesertaController::TUJUAN), ...array_values(\App\Http\Controllers\Admin\PesanPesertaController::ASAL)],
+            ],
+            'admin-beranda'    => [
+                'PitaPengumuman (jenis, tempat, posisi, ukuran)' => [
+                    ...array_values(\App\Models\PitaPengumuman::JENIS), ...array_values(\App\Models\PitaPengumuman::TUJUAN),
+                    ...array_values(\App\Models\PitaPengumuman::POSISI), ...array_values(\App\Models\PitaPengumuman::UKURAN),
+                ],
+            ],
+            'admin-sistem'     => [
+                'AktivitasPengguna::AKSI' => [...array_values(\App\Models\AktivitasPengguna::AKSI), ...\App\Models\AktivitasPengguna::KALIMAT_UMUM],
+                'AktivitasPengguna::KALIMAT' => \App\Models\AktivitasPengguna::KALIMAT,
+                'SoalUjianController::TANDA_SCREENSHOT' => array_values(\App\Http\Controllers\Siswa\SoalUjianController::TANDA_SCREENSHOT),
+            ],
+            'admin-lain'       => ['LaporanKelulusanController::ISIAN' => array_values(\App\Http\Controllers\Admin\LaporanKelulusanController::ISIAN)],
+            'bersama'          => ['BulanAjaran::NAMA_MASEHI' => \App\Models\BulanAjaran::NAMA_MASEHI],
+            'sistem'           => [
+                'PeranMiddleware::NAMA_PERAN' => array_values(\App\Http\Middleware\PeranMiddleware::NAMA_PERAN),
+                'lang/id/validation.php (pesan isian bawaan)' => collect(require lang_path('id/validation.php'))->flatten()->unique()->values()->all(),
+            ],
             'admin-atur'     => [
                 'PengaturanController::TAB' => array_column(\App\Http\Controllers\Admin\PengaturanController::TAB, 'label'),
                 'NotifikasiAdmin::JENIS' => array_merge(...array_map(fn ($j) => [$j['judul'], $j['keterangan']], array_values(NotifikasiAdmin::JENIS))),
                 'PesanWa::GRUP' => array_values(PesanWa::GRUP),
                 'PesanWa::ISIAN' => array_values(PesanWa::ISIAN),
+                'PesanWa::TEMPLATE' => $rata(PesanWa::TEMPLATE, ['judul', 'penerima', 'kapan']),
+                'CadanganDatabase::KELOMPOK' => $rata(CadanganDatabase::KELOMPOK, ['label', 'keterangan']),
+                'TeksTampilan::HALAMAN' => array_column(self::HALAMAN, 0),
             ],
         ];
     }

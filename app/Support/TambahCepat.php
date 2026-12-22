@@ -44,13 +44,13 @@ class TambahCepat
             'password'     => ['required', 'string', 'min:8', 'max:100'],
             'kirim_wa'     => ['nullable', 'boolean'],
         ], [
-            'required'       => ':attribute wajib diisi.',
-            'no_hp.regex'    => 'Nomor WhatsApp tidak valid (contoh: 081234567890).',
-            'email.email'    => 'Format email tidak valid.',
-            'email.unique'   => 'Email ini sudah dipakai akun lain.',
-            'password.min'   => 'Password minimal 8 karakter.',
+            'required'       => __(':attribute wajib diisi.'),
+            'no_hp.regex'    => __('Nomor WhatsApp tidak valid (contoh: 081234567890).'),
+            'email.email'    => __('Format email tidak valid.'),
+            'email.unique'   => __('Email ini sudah dipakai akun lain.'),
+            'password.min'   => __('Password minimal 8 karakter.'),
         ], [
-            'nama_lengkap' => 'Nama lengkap', 'no_hp' => 'Nomor WhatsApp', 'email' => 'Email', 'password' => 'Password',
+            'nama_lengkap' => __('Nama lengkap'), 'no_hp' => __('Nomor WhatsApp'), 'email' => __('Email'), 'password' => __('Password'),
         ]);
 
         $baru = DB::connection('pusat')->transaction(function () use ($model, $data) {
@@ -69,12 +69,12 @@ class TambahCepat
             return $item;
         });
 
-        $pesan = 'Data ' . $baru->nama_lengkap . ' ditambahkan dan akun login sudah aktif. Lengkapi datanya lewat tombol Edit.';
+        $pesan = __('Data :nama ditambahkan dan akun login sudah aktif. Lengkapi datanya lewat tombol Edit.', ['nama' => $baru->nama_lengkap]);
 
         if (! empty($data['kirim_wa'])) {
             $teks = PesanWa::buat($kunciPesan, ['nama' => $baru->nama_lengkap, 'catatan' => null, 'email' => $baru->email]);
             if ($teks) {
-                $pesan .= $wa->kirim($baru->no_hp, $teks) ? ' Chat WhatsApp terkirim.' : ' Chat WhatsApp GAGAL terkirim.';
+                $pesan .= ' ' . ($wa->kirim($baru->no_hp, $teks) ? __('Chat WhatsApp terkirim.') : __('Chat WhatsApp GAGAL terkirim.'));
             }
         }
 

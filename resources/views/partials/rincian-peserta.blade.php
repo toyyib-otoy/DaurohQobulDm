@@ -7,7 +7,7 @@ $seksi = [
     [__('Data Pribadi'), 'from-emerald-400 to-teal-600', [
         __('Nama (Indonesia)') => $s->nama_lengkap,
         __('Nama (Arab)') => $s->nama_lengkap_arab,
-        __('Tempat, tanggal lahir') => trim(($s->tempat_lahir ?? '') . ($s->tanggal_lahir ? ', ' . $s->tanggal_lahir->locale('id')->translatedFormat('d F Y') : ''), ', '),
+        __('Tempat, tanggal lahir') => trim(($s->tempat_lahir ?? '') . ($s->tanggal_lahir ? ', ' . $s->tanggal_lahir->locale(app()->getLocale())->translatedFormat('d F Y') : ''), ', '),
         __('Umur') => $s->tanggal_lahir ? $s->tanggal_lahir->age . ' ' . __('tahun') : null,
         __('Status pernikahan') => isset($s::STATUS_PERNIKAHAN[$s->status_pernikahan]) ? __($s::STATUS_PERNIKAHAN[$s->status_pernikahan]) : null,
         __('No. WhatsApp') => $s->no_hp,

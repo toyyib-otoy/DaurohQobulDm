@@ -22,10 +22,10 @@ class CekIzinAdmin
         }
 
         if ($request->expectsJson()) {
-            abort(403, 'Role Anda tidak memiliki izin membuka menu ini.');
+            abort(403, __('Role Anda tidak memiliki izin membuka menu ini.'));
         }
 
         return redirect()->route('admin.dashboard')
-            ->with('error', 'Role Anda tidak memiliki izin membuka menu tersebut. Hubungi Super Admin bila perlu akses.');
+            ->with('error', __('Role Anda tidak memiliki izin membuka menu tersebut. Hubungi Super Admin bila perlu akses.'));
     }
 }

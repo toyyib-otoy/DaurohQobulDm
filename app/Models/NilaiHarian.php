@@ -111,7 +111,7 @@ class NilaiHarian extends Model
             'bulan_id' => $this->bulan_ajaran_id,
             'bulan'    => $this->bulanAjaran?->nama,
             'tanggal'  => $this->tanggal->toDateString(),
-            'hari'     => $this->tanggal->locale('id')->translatedFormat('l'),
+            'hari'     => $this->tanggal->locale(app()->getLocale())->translatedFormat('l'),
             'nilai'    => collect(self::ASPEK)->mapWithKeys(fn ($a, $k) => [$k => (int) $this->{$k}])->all(),
             'total'    => (int) $this->total,
             'oleh'     => $this->penilai?->name,

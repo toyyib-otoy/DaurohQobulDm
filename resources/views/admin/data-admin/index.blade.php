@@ -117,7 +117,7 @@ $pesanWa = "Assalamu'alaikum, berikut link pendaftaran admin Dauroh Qobul Darul 
                     </p>
                 </div>
                 <div class="hidden md:block text-right text-xs text-slate-400 shrink-0">
-                    {{ $a->created_at->locale('id')->diffForHumans() }}
+                    {{ $a->created_at->locale(app()->getLocale())->diffForHumans() }}
                 </div>
                 <span class="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full ring-1 {{ $warnaStatus[$a->status] ?? 'bg-slate-50 text-slate-600 ring-slate-200' }}">{{ __($a->label_status) }}</span>
                 <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>

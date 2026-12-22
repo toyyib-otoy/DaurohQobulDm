@@ -48,7 +48,7 @@ class PendaftaranAsatidController extends Controller
         session(['asatid_sukses' => $asatid->nomor_pendaftaran]);
 
         return response()->json([
-            'message'  => 'Pendaftaran berhasil.',
+            'message'  => __('Pendaftaran berhasil.'),
             'redirect' => route('asatid.sukses', $asatid->nomor_pendaftaran),
         ]);
     }

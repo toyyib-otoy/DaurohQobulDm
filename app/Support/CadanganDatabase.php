@@ -135,7 +135,7 @@ class CadanganDatabase
         $nama = basename($nama);
         $path = self::folder($sesi) . '/' . $nama;
         if (! preg_match('/^[\w.-]+\.sql$/', $nama) || ! is_file($path)) {
-            throw new RuntimeException('File backup tidak ditemukan.');
+            throw new RuntimeException(__('File backup tidak ditemukan.'));
         }
 
         return $path;
@@ -149,10 +149,10 @@ class CadanganDatabase
     {
         $isi = file_get_contents($pathSql);
         if ($isi === false || trim($isi) === '') {
-            throw new RuntimeException('File backup kosong atau tidak bisa dibaca.');
+            throw new RuntimeException(__('File backup kosong atau tidak bisa dibaca.'));
         }
         if (preg_match('/^\s*(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+`?\w|GRANT|CREATE\s+USER|DROP\s+USER)/im', $isi)) {
-            throw new RuntimeException('File berisi perintah yang tidak diizinkan (membuat/menghapus/memilih database atau user).');
+            throw new RuntimeException(__('File berisi perintah yang tidak diizinkan (membuat/menghapus/memilih database atau user).'));
         }
 
         $cadangan = self::simpan($sesi, 'sebelum-restore');

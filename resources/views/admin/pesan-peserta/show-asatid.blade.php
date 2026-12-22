@@ -7,7 +7,7 @@
 @php
 use App\Models\PesanAsatid;
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
-$waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y · H:i');
+$waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M Y · H:i');
 @endphp
 
 <div id="halaman-percakapan-asatid">
@@ -50,7 +50,7 @@ $waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale('id')->translatedFormat
                     </form>
                 </div>
                 <x-nama-arab :teks="$admin ? $p->pengirim?->nama_arab : $asatid->nama_lengkap_arab" kelas="text-xs text-slate-500" />
-                @if ($p->judul)<p class="mt-1 text-sm font-bold text-slate-800">{{ $p->judul }}</p>@endif
+                @if ($p->judul)<p class="mt-1 text-sm font-bold text-slate-800">{{ $p->judul === 'Balasan admin' ? __('Balasan admin') : $p->judul }}</p>@endif
                 <p dir="auto" class="mt-1 text-sm text-slate-700 whitespace-pre-line break-words">{{ $p->isi }}</p>
             </div>
         </div>

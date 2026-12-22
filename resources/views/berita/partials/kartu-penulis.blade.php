@@ -7,5 +7,5 @@
     @endif
     <span class="text-sm font-semibold text-slate-700 truncate">{{ $b->penulis_nama }}</span>
     <span class="w-1 h-1 shrink-0 rounded-full bg-teal-500"></span>
-    <span class="text-xs text-slate-400 shrink-0">{{ $b->tanggal->locale('id')->translatedFormat('d M Y') }}</span>
+    <span class="text-xs text-slate-400 shrink-0">{{ $b->tanggal->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
 </div>

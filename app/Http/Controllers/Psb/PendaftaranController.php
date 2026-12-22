@@ -28,7 +28,7 @@ class PendaftaranController extends Controller
     public function store(StorePendaftaranRequest $request, WhatsAppService $wa)
     {
         // Ditutup saat formulir sedang diisi -> tolak, tidak ada data yang masuk
-        abort_unless(PendaftaranSiswa::pendaftaranDibuka(), 403, 'Mohon maaf, pendaftaran sedang ditutup.');
+        abort_unless(PendaftaranSiswa::pendaftaranDibuka(), 403, __('Mohon maaf, pendaftaran sedang ditutup.'));
 
         // Ambil data yang lolos validasi, TANPA berkas dan TANPA email/password dari form
         $data = $request->safe()->except([
@@ -70,7 +70,7 @@ class PendaftaranController extends Controller
         }
         session(['psb_sukses' => $pendaftar->nomor_pendaftaran]);
         return response()->json([
-            'message'  => 'Pendaftaran berhasil.',
+            'message'  => __('Pendaftaran berhasil.'),
             'redirect' => route('psb.sukses', $pendaftar->nomor_pendaftaran),
         ]);
     }

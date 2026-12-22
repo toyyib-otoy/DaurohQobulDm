@@ -50,7 +50,7 @@ class RoleController extends Controller
         $role = Role::create($data + ['kunci' => $kunci, 'bawaan' => false]);
 
         return redirect()->route('admin.role.index', ['role' => $role->id])
-            ->with('success', "Role {$role->nama} ditambahkan. Berikan role ini ke akun admin lewat menu Daftar User.");
+            ->with('success', __('Role :nama ditambahkan. Berikan role ini ke akun admin lewat menu Daftar User.', ['nama' => $role->nama]));
     }
 
     public function update(Request $request, Role $role)
@@ -65,21 +65,21 @@ class RoleController extends Controller
         $role->update($data);
 
         return redirect()->route('admin.role.index', ['role' => $role->id])
-            ->with('success', "Role {$role->nama} disimpan.");
+            ->with('success', __('Role :nama disimpan.', ['nama' => $role->nama]));
     }
 
     public function destroy(Role $role)
     {
         if ($role->bawaan) {
-            return back()->with('error', 'Role bawaan tidak bisa dihapus.');
+            return back()->with('error', __('Role bawaan tidak bisa dihapus.'));
         }
         if ($n = $role->jumlahAkun()) {
-            return back()->with('error', "Role {$role->nama} masih dipakai {$n} akun. Ganti role akun tersebut dulu di menu Daftar User.");
+            return back()->with('error', __('Role :nama masih dipakai :n akun. Ganti role akun tersebut dulu di menu Daftar User.', ['nama' => $role->nama, 'n' => $n]));
         }
 
         $role->delete();
 
-        return redirect()->route('admin.role.index')->with('success', "Role {$role->nama} dihapus.");
+        return redirect()->route('admin.role.index')->with('success', __('Role :nama dihapus.', ['nama' => $role->nama]));
     }
 
     private function validasi(Request $request, ?Role $role = null): array
@@ -91,7 +91,7 @@ class RoleController extends Controller
             'izin'       => ['nullable', 'array'],
             'izin.*'     => [Rule::in(MenuAdmin::semuaKunci())],
         ], [
-            'nama.unique' => 'Nama role ini sudah dipakai.',
+            'nama.unique' => __('Nama role ini sudah dipakai.'),
         ]);
 
         $data['izin'] = array_values(array_unique($data['izin'] ?? []));

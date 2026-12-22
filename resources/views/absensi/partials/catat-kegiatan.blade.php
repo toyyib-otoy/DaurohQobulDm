@@ -30,7 +30,7 @@
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
 $info = [
     'nama' => $absensi->kegiatan?->nama ?? __('Kegiatan'),
-    'tanggal' => $absensi->tanggal->locale('id')->translatedFormat('l, d F Y'),
+    'tanggal' => $absensi->tanggal->locale(app()->getLocale())->translatedFormat('l, d F Y'),
     'hijriyah' => $absensi->tanggal_hijriyah,
     'jam_mulai' => substr((string) $absensi->jam_mulai, 0, 5),
     'batas_terlambat' => substr((string) $absensi->batas_terlambat, 0, 5),

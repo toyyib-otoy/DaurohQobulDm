@@ -33,7 +33,7 @@ class JagaMasukSebagai
         }
 
         if (! in_array($request->method(), ['GET', 'HEAD'], true) && ! MasukSebagai::bolehUbah()) {
-            $pesan = 'Mode lihat: perubahan tidak disimpan. Tekan "Izinkan perubahan" di pita kuning bila ingin menyimpan.';
+            $pesan = __('Mode lihat: perubahan tidak disimpan. Tekan "Izinkan perubahan" di pita kuning bila ingin menyimpan.');
 
             return $request->expectsJson()
                 ? response()->json(['message' => $pesan], 403)

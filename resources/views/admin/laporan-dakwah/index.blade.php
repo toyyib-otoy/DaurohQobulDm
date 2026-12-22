@@ -206,7 +206,7 @@ $keterangan = __("Ringkasan hasil penilaian khitoba' dan khurujud dakwah semua s
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
         const JENIS_SAJA = [
             { kunci: 'khitobah', label: @js(__("Khitoba'")), kelompok: 'nilai_khitobah', warna: 'bg-teal-500', chip: 'bg-teal-50 text-teal-700 ring-teal-200' },
             { kunci: 'khuruj', label: @js(__('Khurujud Dakwah')), kelompok: 'nilai_khuruj', warna: 'bg-violet-500', chip: 'bg-violet-50 text-violet-700 ring-violet-200' },

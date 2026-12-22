@@ -63,7 +63,7 @@ $menitBaca = max(1, (int) ceil($jumlahKata / 200));
             <span class="font-bold text-white">{{ $berita->penulis_nama }}</span>
             <span class="hidden sm:inline text-white/40">•</span>
             <span class="w-full sm:w-auto flex items-center gap-3 whitespace-nowrap">
-                <span>{{ $berita->tanggal->locale('id')->translatedFormat('d F Y') }}</span>
+                <span>{{ $berita->tanggal->locale(app()->getLocale())->translatedFormat('d F Y') }}</span>
                 <span class="text-white/40">•</span>
                 <span>± {{ $menitBaca }} {{ __('menit baca') }}</span>
             </span>

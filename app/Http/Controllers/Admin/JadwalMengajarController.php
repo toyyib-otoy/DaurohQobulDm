@@ -177,18 +177,18 @@ class JadwalMengajarController extends Controller
         if ($request->boolean('tukar')) {
             $this->tukarKartu($jadwal, (int) $data['hari'], (int) $data['waktu_pelajaran_id'], $data);
 
-            return back()->with('success', 'Jadwal ditukar.');
+            return back()->with('success', __('Jadwal ditukar.'));
         }
         $jadwal->update($data);
 
-        return back()->with('success', 'Jadwal diperbarui.');
+        return back()->with('success', __('Jadwal diperbarui.'));
     }
 
     public function destroy(JadwalMengajar $jadwal)
     {
         $jadwal->delete();
 
-        return back()->with('success', 'Jadwal dihapus.');
+        return back()->with('success', __('Jadwal dihapus.'));
     }
 
     /** Pengaturan > Hapus Pelajaran: hapus satu atau banyak jadwal sekaligus (yang dicentang / tombol tong sampah). */
@@ -387,9 +387,9 @@ class JadwalMengajarController extends Controller
             'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', PendaftaranAsatid::ROLE)],
             'catatan' => ['nullable', 'string', 'max:255'],
         ], [
-            'kelas_id.required' => 'Pilih kelas.',
-            'waktu_pelajaran_id.required' => 'Pilih jam pelajaran.',
-            'user_id.exists' => 'Ustadz harus akun asatid yang sudah diterima.',
+            'kelas_id.required' => __('Pilih kelas.'),
+            'waktu_pelajaran_id.required' => __('Pilih jam pelajaran.'),
+            'user_id.exists' => __('Ustadz harus akun asatid yang sudah diterima.'),
         ]);
     }
 }

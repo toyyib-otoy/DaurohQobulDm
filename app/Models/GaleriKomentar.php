@@ -34,7 +34,7 @@ class GaleriKomentar extends Model
             'nama' => $this->nama,
             'isi' => $this->isi,
             'peran' => Berita::labelPeran($this->peran),
-            'waktu' => $this->created_at?->copy()->timezone(Berita::ZONA)->locale('id')->diffForHumans(),
+            'waktu' => $this->created_at?->copy()->timezone(Berita::ZONA)->locale(app()->getLocale())->diffForHumans(),
             'boleh_hapus' => $admin || ($kunci && $this->kunci === $kunci),
         ];
 

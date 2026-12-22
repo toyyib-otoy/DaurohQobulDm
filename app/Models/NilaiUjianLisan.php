@@ -83,6 +83,14 @@ class NilaiUjianLisan extends Model
         $ujian = UjianLisan::with(['bidangIlmu:id,nama', 'kitab:id,nama'])->findOrFail($data['ujian_lisan_id']);
         $maks = array_map('intval', $ujian->nilai_pertanyaan ?? []);
 
+        // Hanya siswa yang ikut ujian ini. Yang sudah punya nilai di ujian ini tetap bisa diperbarui.
+        $siswa = PendaftaranSiswa::findOrFail($data['siswa_id']);
+        if (! $ujian->ikut($siswa) && ! self::where('ujian_lisan_id', $ujian->id)->where('pendaftaran_siswa_id', $siswa->id)->exists()) {
+            throw ValidationException::withMessages([
+                'siswa_id' => __('Siswa ini tidak ada di daftar peserta ujian ini. Daftarnya diatur admin di Pengaturan Ujian Lisan.'),
+            ]);
+        }
+
         // Tiap pertanyaan wajib diisi angka 0 sampai batasnya
         foreach ($maks as $i => $batas) {
             $v = $data['nilai'][$i] ?? null;
@@ -118,6 +126,7 @@ class NilaiUjianLisan extends Model
             'arab'       => $s?->nama_lengkap_arab,
             'nomor'      => $s?->nomor_pendaftaran,
             'kelas'      => $s?->kelasMaster?->nama,
+            'kelas_id'   => $s?->kelas_id,
             'foto'       => $s?->foto_url,
             'ujian_id'   => $this->ujian_lisan_id,
             'fan'        => $this->fan,

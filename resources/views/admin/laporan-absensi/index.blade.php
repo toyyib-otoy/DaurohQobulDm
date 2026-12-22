@@ -23,7 +23,7 @@ $warnaPersen = fn ($p) => match (true) {
     default => ['bg-rose-500', 'text-rose-600'],
 };
 $titikKesimpulan = ['emerald' => 'bg-emerald-500', 'teal' => 'bg-teal-500', 'amber' => 'bg-amber-500', 'rose' => 'bg-rose-500', 'sky' => 'bg-sky-500', 'slate' => 'bg-slate-400'];
-$periode = \Illuminate\Support\Carbon::parse($f['dari'])->locale('id')->translatedFormat('d M Y') . ' – ' . \Illuminate\Support\Carbon::parse($f['sampai'])->locale('id')->translatedFormat('d M Y');
+$periode = \Illuminate\Support\Carbon::parse($f['dari'])->locale(app()->getLocale())->translatedFormat('d M Y') . ' – ' . \Illuminate\Support\Carbon::parse($f['sampai'])->locale(app()->getLocale())->translatedFormat('d M Y');
 $cepat = [
     __('Hari ini') => [now()->toDateString(), now()->toDateString()],
     __('7 hari') => [now()->subDays(6)->toDateString(), now()->toDateString()],
@@ -177,7 +177,7 @@ $labelStatus = fn ($k) => __(Absensi::STATUS[$k][0]);
                 @php [$batang] = $warnaPersen($h['persen']); @endphp
                 <div class="group relative flex-1 min-w-0 h-full flex flex-col justify-end items-center">
                     <span class="pointer-events-none absolute -top-7 z-10 whitespace-nowrap rounded-lg bg-slate-800 text-white text-[10px] font-semibold px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {{ $h['tanggal']->locale('id')->translatedFormat('d M') }} · {{ $h['persen'] }}% · {{ __(':jumlah catatan', ['jumlah' => $h['total']]) }}
+                        {{ $h['tanggal']->locale(app()->getLocale())->translatedFormat('d M') }} · {{ $h['persen'] }}% · {{ __(':jumlah catatan', ['jumlah' => $h['total']]) }}
                     </span>
                     <div class="w-full max-w-[28px] rounded-t-lg {{ $batang }} opacity-85 group-hover:opacity-100 transition-all" style="height: {{ max($h['persen'], 3) }}%"></div>
                 </div>
@@ -367,7 +367,7 @@ $labelStatus = fn ($k) => __(Absensi::STATUS[$k][0]);
                 <span class="flex-1 min-w-0">
                     <span class="block text-sm font-semibold text-slate-800 truncate">{{ $s->judul }}</span>
                     <span class="block text-xs text-slate-400 truncate">
-                        {{ $s->tanggal->locale('id')->translatedFormat('d M Y') }} · {{ $s->tanggal_hijriyah }} · {{ $s->keterangan_waktu }} · {{ __('oleh') }} {{ $s->pengabsen?->name ?? '-' }}
+                        {{ $s->tanggal->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $s->tanggal_hijriyah }} · {{ $s->keterangan_waktu }} · {{ __('oleh') }} {{ $s->pengabsen?->name ?? '-' }}
                     </span>
                     <x-nama-arab :teks="$s->pengabsen?->nama_arab" kelas="text-xs text-slate-400" />
                 </span>

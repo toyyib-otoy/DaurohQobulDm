@@ -29,11 +29,11 @@ $ikonSurat = 'M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-
             </span>
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="font-bold text-slate-800">{{ $p->judul ?: __('Pesan dari admin') }}</h2>
+                    <h2 class="font-bold text-slate-800">{{ $p->judul === 'Balasan admin' ? __('Balasan admin') : ($p->judul ?: __('Pesan dari admin')) }}</h2>
                     @if ($baru)<span class="rounded-full bg-violet-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ __('BARU') }}</span>@endif
                 </div>
                 <p class="text-xs text-slate-400">
-                    {{ $p->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y · H:i') }}{{ $p->pengirim ? ' · ' . __('dari :nama', ['nama' => $p->pengirim->name]) : '' }}
+                    {{ $p->created_at->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('l, d F Y · H:i') }}{{ $p->pengirim ? ' · ' . __('dari :nama', ['nama' => $p->pengirim->name]) : '' }}
                 </p>
             </div>
         </div>

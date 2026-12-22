@@ -51,6 +51,20 @@ class Terjemahan extends Model
         }
     }
 
+    /** Simpan banyak terjemahan sekaligus: ['Teks Indonesia' => 'نص عربي', ...]. Per 500 baris supaya cepat (bukan ribuan perintah). */
+    public static function simpanBanyak(array $daftar): void
+    {
+        $baris = [];
+        foreach ($daftar as $teksId => $teksAr) {
+            $baris[] = ['kunci' => md5((string) $teksId), 'teks_id' => (string) $teksId, 'teks_ar' => trim($teksAr)];
+        }
+
+        foreach (array_chunk($baris, 500) as $sebagian) {
+            static::upsert($sebagian, ['kunci'], ['teks_ar']); // sudah ada = diganti, belum ada = ditambah
+        }
+        self::lupakanCache();
+    }
+
     public static function lupakanCache(): void
     {
         Cache::forget(self::CACHE);

@@ -70,7 +70,7 @@ $urutanHari = collect(range(0, 6))->map(fn ($i) => (($hariIni - 1 + $i) % 7) + 1
             <p class="relative text-sm text-white/85">{{ __('TA') }} {{ $bulan->tahunAjaran?->nama }}</p>
             @if ($bulan->tanggal_mulai)
             <p class="relative mt-3 text-xs text-white/85">{{ $bulan->periode }}</p>
-            <p class="relative text-xs text-white/70">{{ Absensi::hijriyah($bulan->tanggal_mulai->toDateString()) }} – {{ Absensi::hijriyah($bulan->tanggal_selesai->toDateString()) }}</p>
+            <p class="relative text-xs text-white/70">{{ Absensi::hijriyahTampil($bulan->tanggal_mulai->toDateString()) }} – {{ Absensi::hijriyahTampil($bulan->tanggal_selesai->toDateString()) }}</p>
             @endif
             <p class="relative mt-4 inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-bold">{{ __(':jumlah jam mengajar / minggu', ['jumlah' => $jadwal->count()]) }}</p>
         </div>

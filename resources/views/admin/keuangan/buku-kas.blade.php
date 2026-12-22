@@ -51,14 +51,14 @@ $isian = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-
                     <div>
                         <p class="flex items-center gap-1.5 text-xs text-slate-500">
                             <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75l3 3m0 0l3-3m-3 3v-7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            {{ __('Masuk') }} · <span v-text="labelPeriode"></span>
+                            {{ __('Pemasukan') }} · <span v-text="labelPeriode"></span>
                         </p>
                         <p class="mt-1 font-bold text-slate-800" v-text="rupiah(periode.masuk)"></p>
                     </div>
                     <div>
                         <p class="flex items-center gap-1.5 text-xs text-slate-500">
                             <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 11.25l-3-3m0 0l-3 3m3-3v7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            {{ __('Keluar') }} · <span v-text="labelPeriode"></span>
+                            {{ __('Pengeluaran') }} · <span v-text="labelPeriode"></span>
                         </p>
                         <p class="mt-1 font-bold text-slate-800" v-text="rupiah(periode.keluar)"></p>
                     </div>
@@ -97,15 +97,15 @@ $isian = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-
                 <span class="text-xs font-medium text-slate-500">{{ __('Tipe') }}</span>
                 <select name="tipe" v-model="filter.tipe" @change="filter.kategori = ''; terapkanFilter()" class="mt-1 {{ $isian }}">
                     <option value="">{{ __('Semua') }}</option>
-                    <option value="masuk">{{ __('Masuk') }}</option>
-                    <option value="keluar">{{ __('Keluar') }}</option>
+                    <option value="masuk">{{ __('Pemasukan') }}</option>
+                    <option value="keluar">{{ __('Pengeluaran') }}</option>
                 </select>
             </label>
             <label class="block">
                 <span class="text-xs font-medium text-slate-500">{{ __('Kategori') }}</span>
                 <select name="kategori" v-model="filter.kategori" @change="terapkanFilter" class="mt-1 {{ $isian }}">
                     <option value="">{{ __('Semua') }}</option>
-                    <option v-for="k in kategoriUntuk(filter.tipe)" :key="k.id" :value="String(k.id)" v-text="k.nama + (filter.tipe ? '' : ' (' + (k.tipe === 'masuk' ? @js(__('Masuk')) : @js(__('Keluar'))) + ')')"></option>
+                    <option v-for="k in kategoriUntuk(filter.tipe)" :key="k.id" :value="String(k.id)" v-text="k.nama + (filter.tipe ? '' : ' (' + (k.tipe === 'masuk' ? @js(__('Pemasukan')) : @js(__('Pengeluaran'))) + ')')"></option>
                 </select>
             </label>
         </div>
@@ -192,7 +192,7 @@ $isian = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ring-1"
                                 :class="t.tipe === 'masuk' ? 'bg-emerald-50 text-emerald-700 ring-emerald-100' : 'bg-rose-50 text-rose-600 ring-rose-100'">
                                 <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-                                <span v-text="t.tipe === 'masuk' ? @js(__('Masuk')) : @js(__('Keluar'))"></span>
+                                <span v-text="t.tipe === 'masuk' ? @js(__('Pemasukan')) : @js(__('Pengeluaran'))"></span>
                             </span>
                         </td>
                         <td class="px-4 py-4 text-right font-bold whitespace-nowrap tabular-nums" :class="t.tipe === 'masuk' ? 'text-emerald-700' : 'text-rose-600'"
@@ -330,8 +330,8 @@ $isian = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-
                 <label>
                     <span class="text-xs font-semibold text-slate-600">{{ __('Tipe') }}</span>
                     <select name="tipe" v-model="formKategori.tipe" class="mt-1 {{ $isian }}">
-                        <option value="masuk">{{ __('Masuk') }}</option>
-                        <option value="keluar">{{ __('Keluar') }}</option>
+                        <option value="masuk">{{ __('Pemasukan') }}</option>
+                        <option value="keluar">{{ __('Pengeluaran') }}</option>
                     </select>
                 </label>
                 <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#0f6b5c] text-white text-sm font-bold hover:bg-[#0b5a4d]" v-text="formKategori.id ? @js(__('Simpan')) : @js(__('Tambah'))"></button>
@@ -370,9 +370,9 @@ $isian = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const ANGKA = new Intl.NumberFormat('id-ID');
-        const TGL_PENDEK = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
-        const TGL_TAHUN = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-        const BULAN = new Intl.DateTimeFormat('id-ID', { month: 'long' });
+        const TGL_PENDEK = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { day: 'numeric', month: 'short' });
+        const TGL_TAHUN = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { day: 'numeric', month: 'short', year: 'numeric' });
+        const BULAN = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { month: 'long' });
 
         // "2026-11-02" <-> Date (jam 12 siang supaya aman dari geser zona waktu)
         const keDate = (s) => new Date(s + 'T12:00:00');

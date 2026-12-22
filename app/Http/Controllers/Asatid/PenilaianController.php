@@ -45,6 +45,7 @@ class PenilaianController extends Controller
             'jumlahNilai' => NilaiHarian::where('dinilai_oleh', Auth::id())->count(),
             'jumlahLisan' => NilaiUjianLisan::where('dinilai_oleh', Auth::id())->count(),
             'jumlahUjian' => \App\Models\NilaiUjian::where('dinilai_oleh', Auth::id())->count(),
+            'jumlahTugas' => \App\Models\TugasKoreksi::untukUstadz(Auth::id())->count(), // Tugas Mengoreksi Soal yang belum selesai
         ]);
     }
 

@@ -44,10 +44,10 @@ $pilihan = [
             <div class="mt-4 inline-flex flex-wrap items-center gap-2 text-xs">
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1.5">
                     <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
-                    {{ $hariIni->locale('id')->translatedFormat('l, d F Y') }}
+                    {{ $hariIni->locale(app()->getLocale())->translatedFormat('l, d F Y') }}
                 </span>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-300/15 ring-1 ring-amber-200/25 px-3 py-1.5 text-amber-100">
-                    {{ \App\Models\Absensi::hijriyah($hariIni->toDateString()) }}
+                    {{ \App\Models\Absensi::hijriyahTampil($hariIni->toDateString()) }}
                 </span>
             </div>
         </div>
@@ -62,7 +62,7 @@ $pilihan = [
             <span class="relative inline-flex w-3 h-3 rounded-full bg-emerald-500"></span>
         </span>
         <span class="flex-1 min-w-0 text-sm text-emerald-900" v-pre>
-            {{ __('Absensi kegiatan') }} <b>{{ $k->judul }}</b> · {{ $k->tanggal->locale('id')->translatedFormat('d M') }} {{ __('jam') }} {{ substr((string) $k->jam_mulai, 0, 5) }}
+            {{ __('Absensi kegiatan') }} <b>{{ $k->judul }}</b> · {{ $k->tanggal->locale(app()->getLocale())->translatedFormat('d M') }} {{ __('jam :waktu', ['waktu' => substr((string) $k->jam_mulai, 0, 5)]) }}
             <span class="block text-xs text-emerald-700/80">{{ __(':jumlah peserta sudah tercatat · ayo bantu mengabsen', ['jumlah' => $k->detail_count]) }}</span>
         </span>
         <span class="shrink-0 text-xs font-bold text-white bg-emerald-600 rounded-xl px-3 py-1.5">{{ __('Absen') }}</span>
@@ -78,7 +78,7 @@ $pilihan = [
             <span class="relative inline-flex w-3 h-3 rounded-full bg-amber-500"></span>
         </span>
         <span class="flex-1 min-w-0 text-sm text-amber-900">
-            {{ __('Absensi') }} <b>{{ $b->judul }}</b> ({{ $b->tanggal->locale('id')->translatedFormat('d M Y') }}) {{ __('belum ditutup.') }}
+            {{ __('Absensi') }} <b>{{ $b->judul }}</b> ({{ $b->tanggal->locale(app()->getLocale())->translatedFormat('d M Y') }}) {{ __('belum ditutup.') }}
         </span>
         <span class="shrink-0 text-xs font-bold text-amber-800 bg-white ring-1 ring-amber-200 rounded-xl px-3 py-1.5">{{ __('Lanjutkan') }}</span>
     </a>
@@ -130,7 +130,7 @@ $pilihan = [
             <span class="flex-1 min-w-0">
                 <span class="block text-sm font-semibold text-slate-800 truncate">{{ $r->judul }}</span>
                 <span class="block text-xs text-slate-400 truncate">
-                    {{ $r->tanggal->locale('id')->translatedFormat('d M Y') }} · {{ $r->tanggal_hijriyah }} · {{ $r->keterangan_waktu }}
+                    {{ $r->tanggal->locale(app()->getLocale())->translatedFormat('d M Y') }} · {{ $r->tanggal_hijriyah }} · {{ $r->keterangan_waktu }}
                 </span>
             </span>
             @if ($kegiatan && ! $r->selesai_at)

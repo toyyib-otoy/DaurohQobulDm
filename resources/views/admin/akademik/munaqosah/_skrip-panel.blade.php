@@ -8,7 +8,7 @@
 @push('scripts')
 <script>
     (function () {
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
 
         window.MUNAQOSAH_PANEL = {
             data: () => ({

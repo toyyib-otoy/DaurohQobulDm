@@ -56,9 +56,9 @@ class DaftarUserController extends Controller
                     'email'    => $u->email,
                     'dasar'    => $u->role,                       // admin / asatid / siswa
                     'role_id'  => $u->role_id,
-                    'role'     => $role?->nama ?? ($u->role ? ucfirst($u->role) . ($u->role_id ? ' (role terhapus)' : '') : 'Tanpa role'),
+                    'role'     => $role?->nama ?? ($u->role ? ucfirst($u->role) . ($u->role_id ? ' (' . __('role terhapus') . ')' : '') : __('Tanpa role')),
                     'warna'    => $role?->warna ?? 'slate',
-                    'daftar'   => $u->created_at?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y'),
+                    'daftar'   => $u->created_at?->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M Y'),
                     'urut'     => $u->created_at?->timestamp ?? 0,
                     'detail'   => $detail,
                     'saya'     => $u->id === Auth::id(),
@@ -99,13 +99,13 @@ class DaftarUserController extends Controller
     /** Ganti role pengurus akun admin (khusus Super Admin, tidak bisa untuk akun sendiri) */
     public function ubahRole(Request $request, User $user)
     {
-        abort_unless(MenuAdmin::izinAkun(Auth::user()) === null, 403, 'Hanya Super Admin yang bisa mengganti role.');
+        abort_unless(MenuAdmin::izinAkun(Auth::user()) === null, 403, __('Hanya Super Admin yang bisa mengganti role.'));
 
         if ($user->role !== 'admin') {
-            return back()->with('error', 'Role pengurus hanya untuk akun admin. Akun asatid & peserta mengikuti menu datanya masing-masing.');
+            return back()->with('error', __('Role pengurus hanya untuk akun admin. Akun asatid & peserta mengikuti menu datanya masing-masing.'));
         }
         if ($user->id === Auth::id()) {
-            return back()->with('error', 'Role akun Anda sendiri tidak bisa diganti di sini (agar tidak terkunci).');
+            return back()->with('error', __('Role akun Anda sendiri tidak bisa diganti di sini (agar tidak terkunci).'));
         }
 
         $data = $request->validate([
@@ -118,6 +118,6 @@ class DaftarUserController extends Controller
 
         $nama = $user->role_id ? Role::find($user->role_id)->nama : 'Super Admin';
 
-        return back()->with('success', "Role {$user->name} diganti menjadi {$nama}.");
+        return back()->with('success', __('Role :nama diganti menjadi :role.', ['nama' => $user->name, 'role' => $nama]));
     }
 }

@@ -52,7 +52,7 @@ $kartu = 'bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-sm';
                     <p class="font-bold text-slate-800 truncate">{{ $album->penulis_nama }}
                         <span class="ml-1 px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold align-middle">{{ \App\Models\Berita::labelPeran($album->penulis_peran) }}</span>
                     </p>
-                    <p class="text-xs text-slate-500">{{ $album->tanggal_tampil->locale('id')->translatedFormat('d F Y') }} · {{ $album->foto->count() }} {{ __('foto') }}</p>
+                    <p class="text-xs text-slate-500">{{ $album->tanggal_tampil->locale(app()->getLocale())->translatedFormat('d F Y') }} · {{ $album->foto->count() }} {{ __('foto') }}</p>
                 </div>
             </div>
 

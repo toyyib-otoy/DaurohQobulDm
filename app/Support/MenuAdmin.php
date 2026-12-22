@@ -58,7 +58,7 @@ class MenuAdmin
                 'label' => __('PENILAIAN'),
                 'icon'  => 'clipboard-pen-line',
                 'submenu' => [
-                    ['route' => 'admin.penilaian.kelas.index',       'active' => 'admin.penilaian.kelas.*',       'label' => __('Kelas & Pelajaran'), 'icon' => 'notebook-pen'],
+                    ['route' => 'admin.penilaian.kelas.index',       'active' => ['admin.penilaian.kelas.*', 'admin.penilaian.isi.*', 'admin.penilaian.nilai-*', 'admin.penilaian.ujian*', 'admin.penilaian.soal-ujian.*'], 'label' => __('Kelas & Pelajaran'), 'icon' => 'notebook-pen'],
                     ['route' => 'admin.penilaian.catatan.index',     'active' => 'admin.penilaian.catatan.*',     'label' => __('Catatan'), 'icon' => 'notebook-text'],
                     ['route' => 'admin.penilaian.dakwah.index',      'active' => 'admin.penilaian.dakwah.*',      'label' => __('Penilaian Dakwah'), 'icon' => 'mic'],
                 ],
@@ -81,7 +81,7 @@ class MenuAdmin
                     ['route' => 'admin.laporan-keuangan.index',  'active' => 'admin.laporan-keuangan.*',  'label' => __('Laporan Keuangan'), 'icon' => 'chart-pie'],
                     ['route' => 'admin.laporan-absensi.index',   'active' => 'admin.laporan-absensi.*',   'label' => __('Laporan Absensi'), 'icon' => 'clipboard-check'],
                     ['route' => 'admin.laporan-dakwah.index',    'active' => 'admin.laporan-dakwah.*',    'label' => __('Laporan Dakwah'), 'icon' => 'megaphone'],
-                    ['route' => 'admin.laporan-kelulusan.index', 'active' => 'admin.laporan-kelulusan.*', 'label' => __('Laporan Kelulusan'), 'icon' => 'award'],
+                    ['route' => 'admin.laporan-kelulusan.index', 'active' => ['admin.laporan-kelulusan.*', 'admin.kelulusan.*'], 'label' => __('Laporan Kelulusan'), 'icon' => 'award'],
                 ],
             ],
             [

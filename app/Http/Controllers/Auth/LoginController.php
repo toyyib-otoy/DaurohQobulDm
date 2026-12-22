@@ -47,7 +47,7 @@ class LoginController extends Controller
 
             // Akun siswa baru bisa dipakai setelah admin menyatakan DITERIMA
             if ($user->role === 'siswa' && ! $user->pendaftaran?->bolehMasukDasbor()) {
-                $pesan = $user->pendaftaran?->alasanBelumBolehMasuk() ?? 'Akun siswa ini belum terhubung ke data pendaftaran.';
+                $pesan = $user->pendaftaran?->alasanBelumBolehMasuk() ?? __('Akun siswa ini belum terhubung ke data pendaftaran.');
                 Auth::logout();
                 $request->session()->regenerateToken();
 
@@ -67,7 +67,7 @@ class LoginController extends Controller
 
         return back()
             ->withErrors([
-                'email' => 'Email atau password yang Anda masukkan salah.',
+                'email' => __('Email atau password yang Anda masukkan salah.'),
             ])
             ->onlyInput('email');
     }

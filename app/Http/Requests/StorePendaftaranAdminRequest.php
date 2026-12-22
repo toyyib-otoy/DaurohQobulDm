@@ -43,31 +43,31 @@ class StorePendaftaranAdminRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'required'                => ':attribute wajib diisi.',
-            'image'                   => ':attribute harus berupa gambar.',
-            'max'                     => ':attribute terlalu besar atau terlalu panjang.',
-            'no_hp.regex'             => 'Format nomor WhatsApp tidak valid (contoh: +6281234567890).',
-            '*.regex'                 => 'Kolom ini harus ditulis menggunakan huruf Arab.',
-            'email_login.required'    => 'Email login wajib diisi.',
-            'email_login.email'       => 'Format email tidak valid.',
-            'email_login.unique'      => 'Email ini sudah digunakan. Silakan gunakan email lain.',
-            'password_login.required' => 'Password login wajib diisi.',
-            'password_login.min'      => 'Password minimal 8 karakter.',
-            'berkas_foto.max'         => 'Pas foto maksimal 5 MB.',
-            'berkas_foto.uploaded'    => 'Pas foto gagal diunggah. Pastikan ukurannya maksimal 5 MB lalu coba lagi.',
+            'required'                => __(':attribute wajib diisi.'),
+            'image'                   => __(':attribute harus berupa gambar.'),
+            'max'                     => __(':attribute terlalu besar atau terlalu panjang.'),
+            'no_hp.regex'             => __('Format nomor WhatsApp tidak valid (contoh: +6281234567890).'),
+            '*.regex'                 => __('Kolom ini harus ditulis menggunakan huruf Arab.'),
+            'email_login.required'    => __('Email login wajib diisi.'),
+            'email_login.email'       => __('Format email tidak valid.'),
+            'email_login.unique'      => __('Email ini sudah digunakan. Silakan gunakan email lain.'),
+            'password_login.required' => __('Password login wajib diisi.'),
+            'password_login.min'      => __('Password minimal 8 karakter.'),
+            'berkas_foto.max'         => __('Pas foto maksimal 5 MB.'),
+            'berkas_foto.uploaded'    => __('Pas foto gagal diunggah. Pastikan ukurannya maksimal 5 MB lalu coba lagi.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'nama_lengkap'      => 'Nama lengkap',
-            'nama_lengkap_arab' => 'Nama lengkap bahasa arab',
-            'alamat'            => 'Alamat',
-            'no_hp'             => 'Nomor WhatsApp',
-            'email_login'       => 'Email login',
-            'password_login'    => 'Password login',
-            'berkas_foto'       => 'Pas foto',
+            'nama_lengkap'      => __('Nama lengkap'),
+            'nama_lengkap_arab' => __('Nama lengkap bahasa arab'),
+            'alamat'            => __('Alamat'),
+            'no_hp'             => __('Nomor WhatsApp'),
+            'email_login'       => __('Email login'),
+            'password_login'    => __('Password login'),
+            'berkas_foto'       => __('Pas foto'),
         ];
     }
 }

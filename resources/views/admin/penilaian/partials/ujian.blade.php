@@ -2,11 +2,13 @@
     Admin > Penilaian > Kelas & Pelajaran > Ujian (dimuat dari admin/penilaian/kelas.blade.php, di dalam Vue #halaman-penilaian-kelas).
     - Tombol "Pengaturan Ujian": bulan ajaran (boleh 1, 2, 3 bulan), nama ujian (ditulis sendiri), fan & kitab (boleh banyak fan),
       kitab yang diujikan (boleh beberapa), nilai maksimal, cara pembuatan soal, aktif.
-    - Baris tombol: panel Nilai | Soal Ujian (kiri) + Pengaturan Ujian | Isi Nilai Ujian (kanan).
-    - Saringan bersama Bulan -> Ujian (berlaku untuk panel Nilai & Soal Ujian) + kartu info pengaturan ujian terpilih.
-    - Dua panel (alamat ?panel=nilai|soal):
-      1) Nilai      : ringkasan per kitab, Rekap per santri, Semua nilai (ubah / hapus). Nilai diisi asatid.
-      2) Soal Ujian : soal kiriman asatid, diperiksa / diedit lalu disetujui admin (isi di partials/ujian-soal.blade.php).
+    - Baris tombol: panel Nilai | Soal Ujian | Jawaban Siswa | Tugas Mengoreksi Soal, di bawahnya Pengaturan Ujian | Isi Nilai Ujian.
+    - Saringan bersama Bulan -> Ujian (berlaku untuk semua panel) + kartu info pengaturan ujian terpilih.
+    - Empat panel (alamat ?panel=nilai|soal|jawaban|tugas):
+      1) Nilai                : ringkasan per kitab, Rekap per santri, Semua nilai (ubah / hapus). Nilai diisi asatid atau dari ujian lewat HP.
+      2) Soal Ujian           : soal kiriman asatid, diperiksa / diedit lalu disetujui admin, lalu dikirim ke siswa (partials/ujian-soal.blade.php).
+      3) Jawaban Siswa        : jawaban ujian lewat HP per kelas & ujian, dikirim ke ustadz (partials/ujian-jawaban.blade.php).
+      4) Tugas Mengoreksi Soal: kemajuan koreksi ustadz (partials/ujian-tugas.blade.php).
     Data: $ujianTulis (Ujian::daftar), $nilaiUjian (NilaiUjian::baris), $soalUjian (SoalUjian::baris), $kelasList, $panelUjian, $bulanUjian.
     Vue: data/computed/methods ada di window.UJIAN_TULIS (bawah file ini), dipasang sebagai "mixins" di kelas.blade.php.
     Semua nama di sini diawali "ut" supaya tidak bentrok dengan Nilai Harian / Ujian Lisan.
@@ -17,9 +19,9 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
 @endphp
 
 <div v-show="tab === 'ujian'" @if ($tab !== 'ujian') style="display: none" @endif class="space-y-5">
-    {{-- ===== Tombol panel: Nilai | Soal Ujian (kiri) + Pengaturan Ujian | Isi Nilai Ujian (kanan) ===== --}}
-    <div class="flex flex-col lg:flex-row gap-3">
-    <div class="grid grid-cols-2 gap-3 lg:flex-1">
+    {{-- ===== Tombol panel: Nilai | Soal Ujian | Jawaban Siswa | Tugas Mengoreksi Soal, lalu Pengaturan Ujian | Isi Nilai Ujian ===== --}}
+    <div class="flex flex-col gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <button type="button" @click="utPilihPanel('nilai')" class="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold ring-1 transition"
             :class="utPanel === 'nilai' ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md shadow-[#0b332c]/25' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
@@ -31,6 +33,18 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
             {{ __('Soal Ujian') }}
             <span v-if="usJumlah('menunggu')" class="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-[#0b332c]" v-text="usJumlah('menunggu') + ' ' + utTeks.menunggu"></span>
         </button>
+        <button type="button" @click="utPilihPanel('jawaban')" class="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold ring-1 transition"
+            :class="utPanel === 'jawaban' ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md shadow-[#0b332c]/25' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3.75H6.912a2.25 2.25 0 00-2.15 1.588L2.35 13.177a2.25 2.25 0 00-.1.661V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 00-2.15-1.588H15M2.25 13.5h3.86a2.25 2.25 0 012.012 1.244l.256.512a2.25 2.25 0 002.013 1.244h3.218a2.25 2.25 0 002.013-1.244l.256-.512a2.25 2.25 0 012.013-1.244h3.859M12 3v8.25m0 0l-3-3m3 3l3-3"/></svg>
+            {{ __('Jawaban Siswa') }}
+            <span v-if="hpJumlahBaru" class="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-[#0b332c]" v-text="hpJumlahBaru"></span>
+        </button>
+        <button type="button" @click="utPilihPanel('tugas')" class="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold ring-1 transition"
+            :class="utPanel === 'tugas' ? 'bg-[#0b332c] text-white ring-[#0b332c] shadow-md shadow-[#0b332c]/25' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"/></svg>
+            {{ __('Tugas Mengoreksi Soal') }}
+            <span v-if="hpTugasProses.length" class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-extrabold text-sky-800" v-text="hpTugasProses.length"></span>
+        </button>
     </div>
     <div class="grid grid-cols-2 gap-3 lg:flex">
         <button type="button" @click="utBukaAtur()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-3.5 bg-white ring-1 ring-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50">
@@ -38,7 +52,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
             {{ __('Pengaturan Ujian') }}
         </button>
         {{-- Admin ikut mengisi nilai (halaman sama seperti asatid) --}}
-        <a href="{{ route('admin.penilaian.isi.ujian') }}" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-3.5 bg-orange-600 text-sm font-bold text-white shadow-sm hover:bg-orange-700">
+        <a href="{{ route('admin.penilaian.isi.ujian') }}" class="inline-flex items-center justify-center gap-2 text-center rounded-2xl px-4 py-3.5 bg-orange-600 text-sm font-bold text-white shadow-sm hover:bg-orange-700">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
             {{ __('Isi Nilai Ujian') }}
         </a>
@@ -46,7 +60,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
     </div>
     <p v-if="!utUjian.length" class="p-3 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">{{ __('Belum ada ujian. Tambahkan dulu lewat tombol Pengaturan Ujian.') }}</p>
 
-    {{-- ===== Saringan bersama (panel Nilai & Soal Ujian): Bulan -> Ujian, + kartu info ujian terpilih ===== --}}
+    {{-- ===== Saringan bersama semua panel: Bulan -> Ujian, + kartu info ujian terpilih ===== --}}
     <section v-if="utUjian.length" class="{{ $kartu }} p-4 sm:p-5 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="block"><span class="text-xs font-semibold text-slate-500">{{ __('Bulan') }}</span>
@@ -134,6 +148,10 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
             <span class="ml-auto rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"><span v-text="utNilaiTersaring.length"></span> {{ __('nilai') }}</span>
         </div>
 
+        {{-- Nilai ditulis angkanya saja; nilai sempurnanya (dari Pengaturan Ujian) dijelaskan satu kali di sini --}}
+        <p v-if="utNilaiTersaring.length" class="mt-4 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-100"
+            v-text="utMaksSama ? utTeks.perMaks.replaceAll(':maks', utMaksSama) : utTeks.maksBeda"></p>
+
         {{-- Rekap: satu baris per santri, satu kolom per kitab --}}
         <div v-if="utUjianTerpilih && utTampil === 'rekap'" class="mt-4 overflow-x-auto">
             <table class="w-full text-sm">
@@ -157,6 +175,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                         <td v-for="g in utUjianTerpilih.kelompok" :key="g.kunci" class="py-2.5 px-2 text-center tabular-nums">
                             <span v-if="r.nilai[g.kunci] !== undefined" class="font-bold text-slate-700" v-text="r.nilai[g.kunci]"></span>
                             <span v-else class="text-slate-300">–</span>
+                            <span v-if="!utMaksSama && r.nilai[g.kunci] !== undefined" class="block text-[10px] text-slate-400" v-text="utTeks.sempurna.replace(':maks', r.maks[g.kunci])"></span>
                         </td>
                         <td class="py-2.5 pl-2 text-center">
                             <span class="inline-block min-w-[3rem] rounded-xl px-2.5 py-1 font-extrabold tabular-nums ring-1" :class="warnaTotal(r.persen)" v-text="bulat(r.rata)"></span>
@@ -187,7 +206,11 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     <x-nama-arab vue="n.oleh_arab" kelas="text-xs text-slate-400" />
                 </div>
                 <div class="flex items-center gap-1">
-                    <span class="rounded-full px-2.5 py-1 text-xs font-bold ring-1" :class="warnaTotal(n.persen)" v-text="n.nilai + '/' + n.nilai_maks"></span>
+                    <span v-if="n.sumber === 'hp'" class="rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200">{{ __('Lewat HP') }}</span>
+                    <span class="text-center">
+                        <span class="block min-w-[2.75rem] rounded-full px-2.5 py-1 text-sm font-extrabold ring-1" :class="warnaTotal(n.persen)" v-text="n.nilai"></span>
+                        <span v-if="!utMaksSama" class="mt-0.5 block text-[10px] text-slate-400" v-text="utTeks.sempurna.replace(':maks', n.nilai_maks)"></span>
+                    </span>
                     <button type="button" @click="utBukaUbah(n)" title="{{ __('Ubah nilai') }}" aria-label="{{ __('Ubah nilai') }}"
                         class="w-9 h-9 rounded-xl text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
@@ -205,6 +228,11 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
 
     {{-- ================= Panel 2: Soal Ujian ================= --}}
     @include('admin.penilaian.partials.ujian-soal')
+
+    {{-- ================= Panel 3 & 4: Jawaban Siswa, Tugas Mengoreksi Soal (ujian lewat HP) ================= --}}
+    @include('admin.penilaian.partials.ujian-jawaban')
+    @include('admin.penilaian.partials.ujian-tugas')
+    @include('admin.penilaian.partials.ujian-kirim')
 
     {{-- ===== Modal: Pengaturan Ujian ===== --}}
     <div v-if="utModalAtur" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 p-4" @mousedown.self="utModalAtur = false">
@@ -387,8 +415,12 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 utNilai: @json($nilaiUjian),
                 utSoal: @json($soalUjian),
                 utKelas: @json($kelasList),
-                utTeks: { aktif: @js(__('aktif')), mati: @js(__('mati')), aktifBesar: @js(__('Aktif')), matiBesar: @js(__('Mati')), ta: @js(__('TA')), kitab: @js(__('kitab')), menunggu: @js(__('menunggu')), kelompok: @js(__('Kelompok')), seluruhFan: @js(__('Seluruh fan')), asatidMembuat: @js(__('Asatid membuat :n soal & :n nilai:')), pilihSemua: @js(__('Pilih semua')), lepasSemua: @js(__('Lepas semua')), tanpaFan: @js(__('Tanpa fan')), fan: @js(__('Fan')) },
-                utPanel: @json($panelUjian),   // nilai | soal
+                utTeks: {
+                    perMaks: @js(__('Nilai sempurna :maks. Semua nilai di bawah ini per :maks, sesuai Pengaturan Ujian.')),
+                    maksBeda: @js(__('Nilai sempurna tiap ujian tidak sama, jadi ditulis kecil di bawah nilainya.')),
+                    sempurna: @js(__('sempurna :maks')),
+                    aktif: @js(__('aktif')), mati: @js(__('mati')), aktifBesar: @js(__('Aktif')), matiBesar: @js(__('Mati')), ta: @js(__('TA')), kitab: @js(__('kitab')), menunggu: @js(__('menunggu')), kelompok: @js(__('Kelompok')), seluruhFan: @js(__('Seluruh fan')), asatidMembuat: @js(__('Asatid membuat :n soal & :n nilai:')), pilihSemua: @js(__('Pilih semua')), lepasSemua: @js(__('Lepas semua')), tanpaFan: @js(__('Tanpa fan')), fan: @js(__('Fan')) },
+                utPanel: @json($panelUjian),   // nilai | soal | jawaban | tugas
                 utBulan: BULAN,
                 // Saringan awal: Semua bulan & Semua ujian (semua data tampil)
                 utSaring: { bulan: '', ujian: '', kelas: '', cari: '' },
@@ -446,6 +478,11 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                         && (!s.kelas || n.kelas_id === Number(s.kelas))
                         && cocokCari(s.cari, n.siswa, n.arab, n.nomor, n.kitab)); // lihat resources/js/app.js
                 },
+                // Nilai sempurna yang sama untuk semua nilai yang tampil. Berbeda-beda = null, jadi ditulis di bawah tiap nilai
+                utMaksSama() {
+                    const m = [...new Set(this.utNilaiTersaring.map((n) => n.nilai_maks))];
+                    return m.length === 1 ? m[0] : null;
+                },
                 // Satu kartu per kitab di ujian terpilih
                 utRingkasan() {
                     const u = this.utUjianTerpilih;
@@ -472,8 +509,9 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     if (!u) return [];
                     const peta = {};
                     this.utNilaiTersaring.forEach((n) => {
-                        const r = peta[n.siswa_id] ||= { siswa_id: n.siswa_id, siswa: n.siswa, arab: n.arab, halaqoh: n.halaqoh, nilai: {}, persen: [] };
+                        const r = peta[n.siswa_id] ||= { siswa_id: n.siswa_id, siswa: n.siswa, arab: n.arab, halaqoh: n.halaqoh, nilai: {}, maks: {}, persen: [] };
                         r.nilai[n.kelompok] = n.nilai;
+                        r.maks[n.kelompok] = n.nilai_maks;
                         r.persen.push(n.persen);
                     });
                     return Object.values(peta).map((r) => {
@@ -483,7 +521,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 },
             },
             methods: {
-                // Pindah panel Nilai / Soal Ujian; alamat ?panel=... ikut berubah
+                // Pindah panel; alamat ?panel=... ikut berubah
                 utPilihPanel(p) {
                     this.utPanel = p;
                     const url = new URL(location.href);

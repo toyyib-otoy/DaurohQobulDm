@@ -47,6 +47,12 @@ class PitaPengumuman extends Model
         return self::JENIS + array_combine($tambahan, $tambahan);
     }
 
+    /** Sama seperti semuaJenis(), namanya dalam bahasa yang sedang dipakai (hanya untuk ditampilkan) */
+    public static function labelJenis(): array
+    {
+        return array_map(fn ($nama) => __($nama), self::semuaJenis());
+    }
+
     /** Tempat pita tampil */
     public const TUJUAN = [
         'landing' => 'Landing Page',
@@ -104,8 +110,8 @@ class PitaPengumuman extends Model
     /** Teks rentang waktu dalam WIB, mis. "10 Nov 2026, 08.00 – 20 Nov 2026, 23.59 WIB" */
     public function rentang(): string
     {
-        $m = $this->mulai_at->copy()->setTimezone(self::ZONA)->locale('id');
-        $s = $this->selesai_at->copy()->setTimezone(self::ZONA)->locale('id');
+        $m = $this->mulai_at->copy()->setTimezone(self::ZONA)->locale(app()->getLocale());
+        $s = $this->selesai_at->copy()->setTimezone(self::ZONA)->locale(app()->getLocale());
 
         if ($m->isSameDay($s)) {
             return $m->translatedFormat('l, j M Y') . ' · ' . $m->format('H.i') . '–' . $s->format('H.i') . ' WIB';
@@ -136,7 +142,7 @@ class PitaPengumuman extends Model
             'versi' => $this->id . '-' . $this->updated_at?->timestamp, // tombol tutup: muncul lagi bila diubah
             'jenis' => $this->jenis,
             'tujuan' => $this->tujuan ?: 'landing',
-            'label' => self::JENIS[$this->jenis] ?? ($this->jenis ?: 'Info'), // jenis tambahan: namanya sendiri
+            'label' => __(self::JENIS[$this->jenis] ?? ($this->jenis ?: 'Info')), // jenis tambahan: namanya sendiri
             'judul' => $this->judul,
             'keterangan' => $this->keterangan,
             'warna' => $this->warna,

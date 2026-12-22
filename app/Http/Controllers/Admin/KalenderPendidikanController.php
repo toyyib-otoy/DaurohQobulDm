@@ -32,7 +32,7 @@ class KalenderPendidikanController extends Controller
                 [$y, $b] = [$yH, $bH];
             }
             [$awal, $akhir] = KalenderPendidikan::rentangBulanHijriyah($y, $b);
-            $judul = KalenderPendidikan::namaBulanHijriyah($b) . ' ' . $y . ' H';
+            $judul = __(':tanggal H', ['tanggal' => KalenderPendidikan::namaBulanHijriyah($b) . ' ' . $y]);
             $sub = $awal->locale(app()->getLocale())->translatedFormat('d M Y') . ' – ' . $akhir->locale(app()->getLocale())->translatedFormat('d M Y');
             $sebelum = ['hijri' => $b === 1 ? ($y - 1) . '-12' : $y . '-' . ($b - 1)];
             $sesudah = ['hijri' => $b === 12 ? ($y + 1) . '-1' : $y . '-' . ($b + 1)];
@@ -47,7 +47,7 @@ class KalenderPendidikanController extends Controller
             $judul = $awal->locale(app()->getLocale())->translatedFormat('F Y');
             [, $b1, $y1] = KalenderPendidikan::bagianHijriyah($awal);
             [, $b2, $y2] = KalenderPendidikan::bagianHijriyah($akhir);
-            $sub = KalenderPendidikan::namaBulanHijriyah($b1) . ($y1 !== $y2 ? ' ' . $y1 : '') . ' – ' . KalenderPendidikan::namaBulanHijriyah($b2) . ' ' . $y2 . ' H';
+            $sub = __(':tanggal H', ['tanggal' => KalenderPendidikan::namaBulanHijriyah($b1) . ($y1 !== $y2 ? ' ' . $y1 : '') . ' – ' . KalenderPendidikan::namaBulanHijriyah($b2) . ' ' . $y2]);
             $sebelum = ['bulan' => $awal->copy()->subMonth()->format('Y-m')];
             $sesudah = ['bulan' => $awal->copy()->addMonth()->format('Y-m')];
             [, $bTengah, $yTengah] = KalenderPendidikan::bagianHijriyah($awal->copy()->addDays(14));

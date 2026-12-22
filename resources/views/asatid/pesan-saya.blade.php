@@ -7,7 +7,7 @@
 @php
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
 $input = 'mt-1.5 w-full rounded-2xl bg-[#f8fbfa] ring-1 ring-slate-200 border-0 px-4 py-3 text-sm text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none';
-$waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y · H:i');
+$waktu = fn ($t) => $t->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M Y · H:i');
 @endphp
 
 <div class="grid lg:grid-cols-5 gap-5 items-start">

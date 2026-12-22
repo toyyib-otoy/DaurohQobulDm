@@ -17,14 +17,18 @@ use Illuminate\Validation\ValidationException;
  * kitab_ids = kitab yang dicakup, kelompok = kunci "2-3", kitab = salinan nama kelompok (mis. "jurmiyyah + متممة").
  * Diisi asatid (Asatid > Penilaian > Ujian > Nilai Ujian); admin bisa mengubah / menghapus di tab Ujian.
  * Nama ujian, fan & kitab disalin saat menilai, jadi tetap terbaca walau pengaturannya diubah / dihapus.
+ * sumber = asal nilai: "kertas" (diisi langsung di Nilai Ujian) atau "hp" (dari Tugas Mengoreksi Soal, lihat TugasKoreksi::kirimNilai).
  */
 class NilaiUjian extends Model
 {
+    public const KERTAS = 'kertas';
+    public const HP = 'hp';
+
     protected $table = 'nilai_ujian';
 
     protected $fillable = [
         'pendaftaran_siswa_id', 'ujian_id', 'kitab_ids', 'kelompok', 'kelas_id', 'nama_ujian', 'fan', 'kitab',
-        'nilai', 'nilai_maks', 'tanggal', 'dinilai_oleh',
+        'nilai', 'nilai_maks', 'tanggal', 'dinilai_oleh', 'sumber',
     ];
 
     protected $casts = [
@@ -130,6 +134,7 @@ class NilaiUjian extends Model
                     'nilai_maks'   => $maks,
                     'tanggal'      => $data['tanggal'],
                     'dinilai_oleh' => Auth::id(),
+                    'sumber'       => self::KERTAS,
                 ],
             );
         }
@@ -157,6 +162,7 @@ class NilaiUjian extends Model
             'oleh'       => $this->penilai?->name,
             'oleh_arab'  => NamaArab::user($this->dinilai_oleh),
             'oleh_id'    => $this->dinilai_oleh,
+            'sumber'     => $this->sumber ?? self::KERTAS,
         ];
     }
 }

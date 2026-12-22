@@ -221,7 +221,7 @@
                 <p class="sb-teks px-1 mb-3 text-[10px] font-medium uppercase tracking-[0.08em] text-white/40">{{ __('User Account') }}</p>
                 <div class="sb-user flex items-center gap-3 px-1">
                     <img src="{{ auth()->user()?->avatarUrl('4ade80', '0b332c') }}"
-                        class="w-10 h-10 rounded-full object-cover ring-2 ring-[#4ade80]/60" alt="Avatar admin" />
+                        class="w-10 h-10 rounded-full object-cover ring-2 ring-[#4ade80]/60" alt="{{ __('Avatar admin') }}" />
                     <div class="sb-teks flex flex-col items-start justify-center min-w-0" v-pre>
                         <p class="text-white text-[15px] font-medium truncate">@yield('page-heading', '' .
                             (auth()->user()->name ?? 'Admin'))</p>
@@ -330,7 +330,7 @@
                             :aria-expanded="menuBuka === 'profil' ? 'true' : 'false'"
                             class="flex items-center gap-2.5 rounded-xl pl-1 pr-2.5 py-1 hover:bg-white/60 transition-colors">
                             <img src="{{ auth()->user()?->avatarUrl('0b332c', 'fff') }}"
-                                class="w-10 h-10 rounded-xl object-cover" alt="Avatar admin" />
+                                class="w-10 h-10 rounded-xl object-cover" alt="{{ __('Avatar admin') }}" />
                             <span class="hidden lg:flex flex-col items-start leading-tight text-left" v-pre>
                                 <span class="text-[13px] font-semibold text-[#0f1f1a] max-w-[10rem] truncate">{{ auth()->user()->name ?? 'Admin' }}</span>
                                 <x-nama-arab :teks="auth()->user()?->nama_arab" kelas="max-w-[10rem] text-[11px] text-gray-600" />

@@ -42,6 +42,14 @@ Route::prefix('asatid')->name('asatid.')->middleware(['auth', 'peran:asatid'])->
             Route::get('/nilai/peserta', 'peserta')->name('nilai.peserta');
             Route::post('/nilai', 'simpanNilai')->middleware('throttle:120,1')->name('nilai.simpan');
         });
+        // Tugas Mengoreksi Soal: jawaban ujian lewat HP yang dikirim admin (Penilaian > Kelas & Pelajaran > Ujian > Jawaban Siswa)
+        Route::controller(\App\Http\Controllers\Asatid\TugasKoreksiController::class)->prefix('tugas-koreksi')->name('penilaian.tugas-koreksi')->group(function () {
+            Route::get('/', 'index');                                                                                                    // asatid.penilaian.tugas-koreksi
+            Route::get('/{tugas}', 'koreksi')->whereNumber('tugas')->name('.koreksi');
+            Route::get('/{tugas}/siswa/{peserta}', 'siswa')->whereNumber(['tugas', 'peserta'])->name('.siswa');                          // JSON
+            Route::post('/{tugas}/siswa/{peserta}', 'simpan')->whereNumber(['tugas', 'peserta'])->middleware('throttle:120,1')->name('.simpan');
+            Route::post('/{tugas}/selesai', 'selesai')->whereNumber('tugas')->middleware('throttle:30,1')->name('.selesai');
+        });
         Route::get('/kelas/{bagian}', 'kelas')->whereIn('bagian', PenilaianController::BAGIAN_KELAS)->name('penilaian.kelas');
         Route::get('/catatan', 'catatan')->name('penilaian.catatan');
         Route::post('/catatan', 'simpan')->middleware('throttle:60,1')->name('penilaian.catatan.simpan');

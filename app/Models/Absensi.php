@@ -125,17 +125,17 @@ class Absensi extends Model
     public function getJudulAttribute(): string
     {
         if ($this->jenis === self::KEGIATAN) {
-            return $this->kegiatan?->nama ?? 'Kegiatan';
+            return $this->kegiatan?->nama ?? __('Kegiatan');
         }
 
-        return trim(($this->kelas?->nama ?? 'Kelas') . ' · ' . ($this->kitab?->nama ?? $this->pelajaran?->nama ?? '-'));
+        return trim(($this->kelas?->nama ?? __('Kelas')) . ' · ' . ($this->kitab?->nama ?? $this->pelajaran?->nama ?? '-'));
     }
 
     /** Keterangan waktu, mis. "Jam ke: Ba'da Subuh" atau "Mulai 05.00" */
     public function getKeteranganWaktuAttribute(): string
     {
         if ($this->jenis === self::KEGIATAN) {
-            return 'Mulai ' . substr((string) $this->jam_mulai, 0, 5);
+            return __('Mulai :jam', ['jam' => substr((string) $this->jam_mulai, 0, 5)]);
         }
 
         return $this->waktuPelajaran?->nama ?? '-';
@@ -153,6 +153,18 @@ class Absensi extends Model
         $hasil = $fmt->format(new \DateTime($tanggal . ' 12:00', new \DateTimeZone('Asia/Jakarta')));
 
         return $hasil ? $hasil . ' H' : null;
+    }
+
+    /** Tanggal Hijriyah untuk ditampilkan: Indonesia seperti hijriyah(), Arab memakai nama bulan Arab. */
+    public static function hijriyahTampil(string $tanggal): ?string
+    {
+        return app()->getLocale() === 'ar' ? KalenderPendidikan::hijriyah($tanggal) : self::hijriyah($tanggal);
+    }
+
+    /** Kolom tanggal_hijriyah saat ditampilkan. Yang tersimpan di database tetap tulisan Indonesia. */
+    public function getTanggalHijriyahAttribute(?string $nilai): ?string
+    {
+        return $nilai && $this->tanggal && app()->getLocale() === 'ar' ? self::hijriyahTampil($this->tanggal->toDateString()) : $nilai;
     }
 
     /**

@@ -337,7 +337,7 @@ $label = 'block text-xs font-semibold text-slate-600 mb-1.5';
         let JENIS = @json($jenis); // bawaan + tambahan (bisa bertambah dari form)
         // Dari isian datetime-local (WIB) -> ISO dengan zona +07:00
         const keIso = (v) => (v ? v + ':00+07:00' : '');
-        const fmt = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const fmt = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { hourCycle: 'h23', timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
         Vue.createApp({
             mixins: [window.mixinPita],

@@ -125,7 +125,7 @@ $pesanWa = "Assalamu'alaikum, berikut link pendaftaran asatid Dauroh Qobul Darul
                     </p>
                 </div>
                 <div class="hidden md:block text-right text-xs text-slate-400 shrink-0">
-                    {{ $a->created_at->locale('id')->diffForHumans() }}
+                    {{ $a->created_at->locale(app()->getLocale())->diffForHumans() }}
                 </div>
                 <span class="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full ring-1 {{ $warnaStatus[$a->status] ?? 'bg-slate-50 text-slate-600 ring-slate-200' }}">{{ __($a->label_status) }}</span>
             </a>

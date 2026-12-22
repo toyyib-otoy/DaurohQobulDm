@@ -20,12 +20,12 @@ class WhatsAppService
         $this->alasan = null;
 
         if (! $token) {
-            $this->alasan = 'token Fonnte belum diisi di server (WA_API_TOKEN di file .env)';
+            $this->alasan = __('token Fonnte belum diisi di server (WA_API_TOKEN di file .env)');
             Log::warning('WA tidak terkirim: token kosong (WA_API_TOKEN).');
             return false;
         }
         if (! $nomor) {
-            $this->alasan = 'nomor WhatsApp tujuan kosong';
+            $this->alasan = __('nomor WhatsApp tujuan kosong');
             Log::warning('WA tidak terkirim: nomor kosong.');
             return false;
         }
@@ -47,18 +47,18 @@ class WhatsAppService
             if (! $ok) {
                 $sebab = (string) $res->json('reason');
                 $this->alasan = match (true) {
-                    str_contains($sebab, 'disconnected') => 'nomor WhatsApp pengirim di Fonnte sedang TERPUTUS (buka fonnte.com > Device, lalu scan QR ulang)',
-                    str_contains(strtolower($sebab), 'token') => 'token Fonnte salah atau kedaluwarsa',
-                    str_contains(strtolower($sebab), 'quota') => 'kuota Fonnte habis',
-                    $sebab !== '' => 'Fonnte menjawab: ' . $sebab,
-                    default => 'Fonnte tidak bisa dihubungi (kode ' . $res->status() . ')',
+                    str_contains($sebab, 'disconnected') => __('nomor WhatsApp pengirim di Fonnte sedang TERPUTUS (buka fonnte.com > Device, lalu scan QR ulang)'),
+                    str_contains(strtolower($sebab), 'token') => __('token Fonnte salah atau kedaluwarsa'),
+                    str_contains(strtolower($sebab), 'quota') => __('kuota Fonnte habis'),
+                    $sebab !== '' => __('Fonnte menjawab: :sebab', ['sebab' => $sebab]),
+                    default => __('Fonnte tidak bisa dihubungi (kode :kode)', ['kode' => $res->status()]),
                 };
                 Log::error('WA gagal: ' . $res->body());
             }
 
             return $ok;
         } catch (\Throwable $e) {
-            $this->alasan = 'server tidak bisa menghubungi Fonnte (' . $e->getMessage() . ')';
+            $this->alasan = __('server tidak bisa menghubungi Fonnte (:pesan)', ['pesan' => $e->getMessage()]);
             Log::error('WA gagal: ' . $e->getMessage());
             return false;
         }

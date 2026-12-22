@@ -60,6 +60,16 @@ Route::prefix('siswa')->name('siswa.')->middleware(['auth', 'peran:siswa'])->gro
     // Dasbor siswa: kartu menu Profil, Pengumuman Kelulusan, Pesan dari Admin, Pesan untuk Admin
     Route::get('/beranda', [SiswaDashboardController::class, 'index'])->name('dashboard');
     Route::get('/profil', [SiswaDashboardController::class, 'profil'])->name('profil');
+    // Soal Ujian: ujian lewat HP (soal dikirim admin dari Penilaian > Kelas & Pelajaran > Ujian)
+    Route::controller(\App\Http\Controllers\Siswa\SoalUjianController::class)->prefix('soal-ujian')->name('soal-ujian')->group(function () {
+        Route::get('/', 'index');                                                                                        // siswa.soal-ujian
+        Route::get('/{peserta}', 'kerjakan')->whereNumber('peserta')->name('.kerjakan');
+        Route::get('/{peserta}/cek', 'cek')->whereNumber('peserta')->name('.cek');                                       // JSON
+        Route::post('/{peserta}/mulai', 'mulai')->whereNumber('peserta')->middleware('throttle:60,1')->name('.mulai');   // JSON: soal tanpa kunci
+        Route::post('/{peserta}/keluar', 'keluar')->whereNumber('peserta')->name('.keluar');                             // laporan meninggalkan halaman
+        Route::post('/{peserta}/screenshot', 'screenshot')->whereNumber('peserta')->middleware('throttle:30,1,screenshot')->name('.screenshot'); // laporan tanda screenshot; hitungannya terpisah, jadi tidak memakan jatah "kirim"
+        Route::post('/{peserta}/kirim', 'kirim')->whereNumber('peserta')->middleware('throttle:60,1')->name('.kirim');   // JSON: semua jawaban
+    });
     Route::get('/ganti-password', [SiswaDashboardController::class, 'gantiPassword'])->name('ganti-password');
     Route::post('/ganti-password', [SiswaDashboardController::class, 'simpanGantiPassword'])->middleware('throttle:10,1')->name('ganti-password.simpan');
     Route::get('/kelulusan', [SiswaDashboardController::class, 'kelulusan'])->name('kelulusan');

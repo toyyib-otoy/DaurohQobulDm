@@ -34,8 +34,8 @@ class KamarDenahController extends Controller
             'santri_id' => ['required', 'integer', Rule::exists('pendaftaran_siswas', 'id')->where('status', PendaftaranSiswa::DITERIMA)],
             'nomor_kasur' => ['required', 'integer', 'min:1', 'max:' . max(1, $kamar->kapasitas)],
         ], [
-            'santri_id.required' => 'Pilih santri dulu.',
-            'nomor_kasur.max' => 'Nomor kasur melebihi kapasitas kamar.',
+            'santri_id.required' => __('Pilih santri dulu.'),
+            'nomor_kasur.max' => __('Nomor kasur melebihi kapasitas kamar.'),
         ]);
 
         $santri = PendaftaranSiswa::findOrFail($data['santri_id']);
@@ -47,21 +47,21 @@ class KamarDenahController extends Controller
             ->first();
         if ($penghuni) {
             throw ValidationException::withMessages([
-                'nomor_kasur' => "Kasur {$data['nomor_kasur']} sudah ditempati {$penghuni->nama_lengkap}. Kosongkan dulu.",
+                'nomor_kasur' => __('Kasur :n sudah ditempati :nama. Kosongkan dulu.', ['n' => $data['nomor_kasur'], 'nama' => $penghuni->nama_lengkap]),
             ]);
         }
 
         // Santri dari luar kamar ini -> cek kamar masih muat
         if ($santri->kamar_id !== $kamar->id && $kamar->penuh()) {
             throw ValidationException::withMessages([
-                'santri_id' => "Kamar {$kamar->nama} sudah penuh ({$kamar->kapasitas} santri).",
+                'santri_id' => __('Kamar :nama sudah penuh (:n santri).', ['nama' => $kamar->nama, 'n' => $kamar->kapasitas]),
             ]);
         }
 
         $santri->forceFill(['kamar_id' => $kamar->id, 'nomor_kasur' => $data['nomor_kasur']])->save();
 
         return response()->json([
-            'message' => "{$santri->nama_lengkap} ditempatkan di kasur {$data['nomor_kasur']}.",
+            'message' => __(':nama ditempatkan di kasur :n.', ['nama' => $santri->nama_lengkap, 'n' => $data['nomor_kasur']]),
         ] + $this->data($kamar));
     }
 
@@ -78,8 +78,8 @@ class KamarDenahController extends Controller
 
         return response()->json([
             'message' => $keluar
-                ? "{$santri->nama_lengkap} dikeluarkan dari {$kamar->nama}."
-                : "Kasur {$santri->nama_lengkap} dikosongkan.",
+                ? __(':nama dikeluarkan dari :kamar.', ['nama' => $santri->nama_lengkap, 'kamar' => $kamar->nama])
+                : __('Kasur :nama dikosongkan.', ['nama' => $santri->nama_lengkap]),
         ] + $this->data($kamar));
     }
 

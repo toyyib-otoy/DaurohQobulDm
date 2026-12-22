@@ -23,7 +23,7 @@ $info = $kegiatan
         [__('Batas terlambat'), substr($absensi->batas_terlambat, 0, 5)],
         [__('Batas alfa'), substr($absensi->batas_alfa, 0, 5)],
         [__('Cara absen'), $absensi->metode === 'qr' ? __('Pindai QR') : __('Cari nama')],
-        [__('Status'), $absensi->selesai_at ? __('Ditutup') . ' ' . $absensi->selesai_at->locale('id')->translatedFormat('d M Y H:i') : __('Masih berjalan')],
+        [__('Status'), $absensi->selesai_at ? __('Ditutup') . ' ' . $absensi->selesai_at->locale(app()->getLocale())->translatedFormat('d M Y H:i') : __('Masih berjalan')],
     ]
     : [
         [__('Kelas'), $absensi->kelas?->nama ?? '-'],
@@ -46,7 +46,7 @@ $info = $kegiatan
             <div class="flex-1 min-w-0">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">{{ $kegiatan ? __('Absensi Kegiatan') : __('Absensi Kelas') }}</p>
                 <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">{{ $absensi->judul }}</h1>
-                <p class="mt-1 text-sm text-white/75">{{ $absensi->tanggal->locale('id')->translatedFormat('l, d F Y') }} · {{ $absensi->tanggal_hijriyah }}</p>
+                <p class="mt-1 text-sm text-white/75">{{ $absensi->tanggal->locale(app()->getLocale())->translatedFormat('l, d F Y') }} · {{ $absensi->tanggal_hijriyah }}</p>
                 <p class="mt-1 text-sm text-white/75">{{ __('Diabsen oleh') }} <b class="text-white">{{ $absensi->pengabsen?->name ?? '-' }}</b></p>
                 <x-nama-arab :teks="$absensi->pengabsen?->nama_arab" kelas="text-sm text-white/70" />
             </div>
@@ -74,7 +74,7 @@ $info = $kegiatan
                 </dl>
             </section>
             <section class="{{ $kartu }} p-5">
-                <h2 class="font-bold text-slate-800">{{ __('Jumlah') }}</h2>
+                <h2 class="font-bold text-slate-800">{{ __('Rekap kehadiran') }}</h2>
                 <div class="mt-3 space-y-2.5">
                     @foreach ($hitung as $k => $n)
                     <div class="flex items-center gap-3 text-sm">

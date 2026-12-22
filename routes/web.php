@@ -191,6 +191,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'peran:admin'])->gro
         Route::put('soal-ujian/{soal}', 'simpanSoal')->whereNumber('soal')->name('soal-ujian.simpan');
         Route::delete('soal-ujian/{soal}', 'hapusSoal')->whereNumber('soal')->name('soal-ujian.hapus');
     });
+    // Ujian lewat HP: kirim soal ke siswa, jawaban siswa, tugas mengoreksi soal (semua JSON, dipakai panel di tab Ujian).
+    // Namanya di bawah penilaian.kelas.* supaya ikut izin menu "Kelas & Pelajaran" (Sistem > Role & Permission).
+    Route::controller(\App\Http\Controllers\Admin\UjianHpController::class)->prefix('penilaian/ujian-hp')->name('penilaian.kelas.ujian-hp.')->group(function () {
+        Route::get('/', 'data')->name('data');
+        Route::get('siswa/{soal}', 'siswa')->whereNumber('soal')->name('siswa');
+        Route::post('kirim/{soal}', 'kirim')->whereNumber('soal')->name('kirim');
+        Route::post('tarik', 'tarik')->name('tarik');
+        Route::get('jawaban/{ujianHp}', 'jawaban')->whereNumber('ujianHp')->name('jawaban');
+        Route::post('tugas', 'kirimTugas')->name('tugas');
+        Route::put('tugas/{tugas}', 'gantiUstadz')->whereNumber('tugas')->name('tugas.ganti');
+    });
     // Penilaian Dakwah: Khitoba' & Khurujud Dakwah + Laporan Dakwah
     Route::controller(\App\Http\Controllers\Admin\PenilaianDakwahController::class)->group(function () {
         Route::get('penilaian/dakwah', 'index')->name('penilaian.dakwah.index');

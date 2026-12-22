@@ -39,7 +39,7 @@ class KelulusanController extends Controller
         return view('admin.akademik.kelulusan', [
             'santri'     => $santri,
             'kelas'      => Kelas::ordered()->get(['id', 'nama']),
-            'predikat'   => PendaftaranSiswa::PREDIKAT,
+            'predikat'   => collect(PendaftaranSiswa::PREDIKAT)->mapWithKeys(fn ($p) => [$p => __($p)]), // tersimpan => tampil
             'diumumkan'  => PendaftaranSiswa::kelulusanDiumumkan(),
         ]);
     }
@@ -53,8 +53,8 @@ class KelulusanController extends Controller
             'hasil.*.predikat'   => ['nullable', Rule::in(PendaftaranSiswa::PREDIKAT)],
             'hasil.*.catatan'    => ['nullable', 'string', 'max:500'],
         ], [
-            'hasil.required'        => 'Belum ada perubahan untuk disimpan.',
-            'hasil.*.catatan.max'   => 'Catatan kelulusan maksimal 500 karakter.',
+            'hasil.required'        => __('Belum ada perubahan untuk disimpan.'),
+            'hasil.*.catatan.max'   => __('Catatan kelulusan maksimal 500 karakter.'),
         ]);
 
         $santri = PendaftaranSiswa::where('status', PendaftaranSiswa::DITERIMA)
@@ -71,7 +71,7 @@ class KelulusanController extends Controller
             ])->saveQuietly();
         }
 
-        return back()->with('success', $santri->count() . ' data kelulusan disimpan.');
+        return back()->with('success', __(':n data kelulusan disimpan.', ['n' => $santri->count()]));
     }
 
     /** Umumkan: hasil kelulusan mulai terlihat di dasbor peserta */
@@ -79,7 +79,7 @@ class KelulusanController extends Controller
     {
         Pengaturan::simpan('kelulusan_diumumkan_at', now()->toDateTimeString());
 
-        return back()->with('success', 'Kelulusan diumumkan. Peserta sekarang bisa melihat hasilnya di dasbor.');
+        return back()->with('success', __('Kelulusan diumumkan. Peserta sekarang bisa melihat hasilnya di dasbor.'));
     }
 
     /** Tarik pengumuman: peserta kembali melihat "Belum diumumkan" */
@@ -87,6 +87,6 @@ class KelulusanController extends Controller
     {
         Pengaturan::simpan('kelulusan_diumumkan_at', '');
 
-        return back()->with('success', 'Pengumuman kelulusan ditarik. Hasil tidak lagi terlihat oleh peserta.');
+        return back()->with('success', __('Pengumuman kelulusan ditarik. Hasil tidak lagi terlihat oleh peserta.'));
     }
 }

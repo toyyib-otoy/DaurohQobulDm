@@ -40,9 +40,10 @@ class PengelolaSesi
         } catch (Throwable $e) {
             $sesi->delete();
             throw new RuntimeException(
-                "Database baru tidak bisa dibuat. User database belum punya izin membuat database. " .
-                "Jalankan sekali di server: GRANT ALL PRIVILEGES ON `" . config('database.connections.pusat.database') . "\\_sesi\\_%`.* TO '" .
-                config('database.connections.pusat.username') . "'@'%'; FLUSH PRIVILEGES;  (Pesan asli: {$e->getMessage()})"
+                __('Database baru tidak bisa dibuat. User database belum punya izin membuat database. Jalankan sekali di server: :perintah (Pesan asli: :pesan)', [
+                    'perintah' => "GRANT ALL PRIVILEGES ON `" . config('database.connections.pusat.database') . "\\_sesi\\_%`.* TO '" . config('database.connections.pusat.username') . "'@'%'; FLUSH PRIVILEGES;",
+                    'pesan' => $e->getMessage(),
+                ])
             );
         }
 
@@ -61,7 +62,7 @@ class PengelolaSesi
             }
         } catch (Throwable $e) {
             self::hapus($sesi);
-            throw new RuntimeException('Sesi gagal disiapkan: ' . $e->getMessage(), 0, $e);
+            throw new RuntimeException(__('Sesi gagal disiapkan: :pesan', ['pesan' => $e->getMessage()]), 0, $e);
         }
 
         return $sesi->fresh();
@@ -75,7 +76,7 @@ class PengelolaSesi
         if (! $sesi->utama) {
             $kode = Artisan::call('migrate', ['--database' => $koneksi, '--force' => true]);
             if ($kode !== 0) {
-                throw new RuntimeException('Migrasi gagal: ' . Artisan::output());
+                throw new RuntimeException(__('Migrasi gagal: :pesan', ['pesan' => Artisan::output()]));
             }
 
             // Id akun peserta sesi ini dimulai dari {id sesi} × 1.000.000 (tidak bentrok dengan akun bersama)
@@ -112,7 +113,7 @@ class PengelolaSesi
     public static function hapus(Sesi $sesi): void
     {
         if ($sesi->utama) {
-            throw new RuntimeException('Sesi utama tidak bisa dihapus.');
+            throw new RuntimeException(__('Sesi utama tidak bisa dihapus.'));
         }
 
         // Pengaman: hanya database berpola {database utama}_sesi_{id}

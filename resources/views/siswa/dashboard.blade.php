@@ -4,7 +4,7 @@
 @section('content')
 @php
 use App\Models\PendaftaranSiswa;
-$hariIni = now()->locale('id')->translatedFormat('l, d F Y');
+$hariIni = now()->locale(app()->getLocale())->translatedFormat('l, d F Y');
 $status = [
     PendaftaranSiswa::MENUNGGU => [__('Menunggu pengumuman'), 'bg-amber-50 text-amber-700 ring-amber-100'],
     PendaftaranSiswa::DITERIMA => [__('Diterima'), 'bg-emerald-50 text-emerald-700 ring-emerald-100'],
@@ -36,6 +36,17 @@ $kartuMenu = [
         'ikon'  => 'M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z',
     ],
     [
+        'judul' => __('Soal Ujian'),
+        'ket'   => __('Kerjakan ujian yang dikirim admin'),
+        'url'   => route('siswa.soal-ujian'),
+        'warna' => 'from-orange-400 to-rose-500',
+        'cahaya'=> 'bg-orange-400/30',
+        'lencana' => $jumlahSoalUjian > 0
+            ? [__(':jumlah ujian baru', ['jumlah' => $jumlahSoalUjian]), 'bg-rose-50 text-rose-700 ring-rose-100']
+            : [__('Tidak ada ujian baru'), 'bg-slate-100 text-slate-500 ring-slate-200'],
+        'ikon'  => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
+    ],
+    [
         'judul' => __('Pengumuman Kelulusan'),
         'ket'   => __('Hasil kelulusan di akhir masa dauroh'),
         'url'   => route('siswa.kelulusan'),
@@ -47,7 +58,7 @@ $kartuMenu = [
             $istimaroh?->keputusan === \App\Models\Munaqosah::LULUS => [__('Lulus / Diterima'), 'bg-emerald-50 text-emerald-700 ring-emerald-100'],
             (bool) $istimaroh => [__('Belum lulus'), 'bg-rose-50 text-rose-700 ring-rose-100'],
             ! $diumumkan => [__('Belum diumumkan'), 'bg-amber-50 text-amber-700 ring-amber-100'],
-            $siswa->status_kelulusan === PendaftaranSiswa::LULUS => [__('Lulus') . ($siswa->predikat_kelulusan ? ' · ' . $siswa->predikat_kelulusan : ''), 'bg-emerald-50 text-emerald-700 ring-emerald-100'],
+            $siswa->status_kelulusan === PendaftaranSiswa::LULUS => [__('Lulus') . ($siswa->predikat_kelulusan ? ' · ' . __($siswa->predikat_kelulusan) : ''), 'bg-emerald-50 text-emerald-700 ring-emerald-100'],
             $siswa->status_kelulusan === PendaftaranSiswa::TIDAK_LULUS => [__('Belum lulus'), 'bg-rose-50 text-rose-700 ring-rose-100'],
             default => [__('Sudah diumumkan'), 'bg-sky-50 text-sky-700 ring-sky-100'],
         },

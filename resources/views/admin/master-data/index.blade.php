@@ -536,7 +536,7 @@
                 // ---------- Kalender (Semester) ----------
                 // Intl = fitur bawaan browser untuk format tanggal.
                 // 'islamic-umalqura' = kalender Hijriyah Umm al-Qura.
-                const FORMAT_MASEHI = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                const FORMAT_MASEHI = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { day: 'numeric', month: 'short', year: 'numeric' });
                 const FORMAT_HIJRIYAH = new Intl.DateTimeFormat('id-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
                 const FORMAT_TAHUN_HIJRIYAH = new Intl.DateTimeFormat('id-u-ca-islamic-umalqura', { year: 'numeric' });
                 const keTanggal = (iso) => (iso ? new Date(iso.slice(0, 10) + 'T00:00:00') : null); // "2026-07-13" -> Date

@@ -116,7 +116,7 @@ class LandingController extends Controller
             'alamat' => '93GM+V56, Jl. Gedangan, Gedangan, Salam, Kec. Karangpandan, Kabupaten Karanganyar, Jawa Tengah 57791',
             'whatsapp' => '+967 733262518',
             'email' => 'daurohdmsolo.com',
-            'jam' => 'Fast Response - Hubungi Kami Kapan Saja',
+            'jam' => __('Fast Response - Hubungi Kami Kapan Saja'),
         ];
 
         // Angka statistik di bagian atas beranda
@@ -193,15 +193,15 @@ class LandingController extends Controller
             'isi'    => ['required', 'string', 'max:2000'],
             'situs'  => ['prohibited'], // jebakan bot
         ], [
-            'nama.required'   => 'Nama wajib diisi.',
-            'kontak.required' => 'Nomor WhatsApp atau email wajib diisi.',
-            'isi.required'    => 'Tulis pesan Anda terlebih dahulu.',
-            'isi.max'         => 'Pesan maksimal 2000 karakter.',
-            'situs.prohibited' => 'Pesan tidak dapat dikirim.',
+            'nama.required'   => __('Nama wajib diisi.'),
+            'kontak.required' => __('Nomor WhatsApp atau email wajib diisi.'),
+            'isi.required'    => __('Tulis pesan Anda terlebih dahulu.'),
+            'isi.max'         => __('Pesan maksimal 2000 karakter.'),
+            'situs.prohibited' => __('Pesan tidak dapat dikirim.'),
         ]);
 
         PesanUmum::create($data + ['ip' => $request->ip()]);
 
-        return back()->with('success', 'Pesan Anda terkirim ke admin. Kami akan membalas lewat kontak yang Anda tulis.');
+        return back()->with('success', __('Pesan Anda terkirim ke admin. Kami akan membalas lewat kontak yang Anda tulis.'));
     }
 }

@@ -24,7 +24,7 @@ class AdminPendaftaranController extends Controller
 
         return response()->json([
             'dibuka' => (bool) $dibuka,
-            'pesan' => $dibuka ? 'Pendaftaran DIBUKA. Peserta bisa mendaftar.' : 'Pendaftaran DITUTUP. Tidak ada pendaftar baru yang bisa masuk.',
+            'pesan' => $dibuka ? __('Pendaftaran DIBUKA. Peserta bisa mendaftar.') : __('Pendaftaran DITUTUP. Tidak ada pendaftar baru yang bisa masuk.'),
         ]);
     }
 
@@ -120,16 +120,16 @@ class AdminPendaftaranController extends Controller
 
         return redirect()
             ->route('admin.pendaftaran.show', $pendaftaran)
-            ->with('success', 'Data pendaftar berhasil diperbarui.');
+            ->with('success', __('Data pendaftar berhasil diperbarui.'));
     }
     public function terima(Request $request, PendaftaranSiswa $pendaftaran, WhatsAppService $wa)
     {
         if ($pendaftaran->status === PendaftaranSiswa::DITERIMA) {
-            return back()->with('error', 'Pendaftar ini sudah diterima sebelumnya.');
+            return back()->with('error', __('Pendaftar ini sudah diterima sebelumnya.'));
         }
 
         if (! $pendaftaran->email || ! $pendaftaran->password) {
-            return back()->with('error', 'Pendaftar ini belum punya email/password login, jadi belum bisa diterima.');
+            return back()->with('error', __('Pendaftar ini belum punya email/password login, jadi belum bisa diterima.'));
         }
 
         // 1) Simpan ceklis, paspor, kelas, kamar, dan catatan lebih dulu
@@ -143,14 +143,14 @@ class AdminPendaftaranController extends Controller
         // 3) Kirim chat WhatsApp otomatis lewat Fonnte (isi pesan diatur di Pengaturan > Pesan)
         $terkirim = $this->kirimChatKonfirmasi($pendaftaran, $wa);
         if ($terkirim === null) {
-            return redirect()->route('admin.pendaftaran.show', $pendaftaran)->with('success', 'Pendaftar diterima. (Pesan WhatsApp dimatikan di Pengaturan › Pesan.)');
+            return redirect()->route('admin.pendaftaran.show', $pendaftaran)->with('success', __('Pendaftar diterima. (Pesan WhatsApp dimatikan di Pengaturan › Pesan.)'));
         }
 
         return redirect()->route('admin.pendaftaran.show', $pendaftaran)->with(
             $terkirim ? 'success' : 'error',
             $terkirim
-                ? 'Pendaftar diterima dan chat WhatsApp terkirim ke nomor peserta.'
-                : 'Pendaftar diterima, tetapi chat WhatsApp otomatis GAGAL: ' . $wa->alasan . '. Kirim lewat tombol "Kirim lewat WhatsApp saya" di bawah.'
+                ? __('Pendaftar diterima dan chat WhatsApp terkirim ke nomor peserta.')
+                : __('Pendaftar diterima, tetapi chat WhatsApp otomatis GAGAL: :alasan. Kirim lewat tombol "Kirim lewat WhatsApp saya" di bawah.', ['alasan' => $wa->alasan])
         );
     }
 
@@ -161,15 +161,17 @@ class AdminPendaftaranController extends Controller
     public function kirimUlangChat(PendaftaranSiswa $pendaftaran, WhatsAppService $wa)
     {
         if (! in_array($pendaftaran->status, [PendaftaranSiswa::DITERIMA, PendaftaranSiswa::DITOLAK], true)) {
-            return back()->with('error', 'Pendaftar ini belum diterima atau ditolak, jadi belum ada chat konfirmasi.');
+            return back()->with('error', __('Pendaftar ini belum diterima atau ditolak, jadi belum ada chat konfirmasi.'));
         }
 
         $terkirim = $this->kirimChatKonfirmasi($pendaftaran->load(['kelasMaster', 'kamarMaster']), $wa);
 
         return back()->with(...match ($terkirim) {
-            null => ['error', 'Pesan WhatsApp untuk pendaftar ' . ($pendaftaran->status === PendaftaranSiswa::DITERIMA ? 'diterima' : 'ditolak') . ' sedang dimatikan di Pengaturan › Pesan.'],
-            true => ['success', 'Chat konfirmasi berhasil dikirim ulang ke WhatsApp peserta.'],
-            false => ['error', 'Chat otomatis GAGAL: ' . $wa->alasan . '. Kirim lewat tombol "Kirim lewat WhatsApp saya".'],
+            null => ['error', $pendaftaran->status === PendaftaranSiswa::DITERIMA
+                ? __('Pesan WhatsApp untuk pendaftar diterima sedang dimatikan di Pengaturan › Pesan.')
+                : __('Pesan WhatsApp untuk pendaftar ditolak sedang dimatikan di Pengaturan › Pesan.')],
+            true => ['success', __('Chat konfirmasi berhasil dikirim ulang ke WhatsApp peserta.')],
+            false => ['error', __('Chat otomatis GAGAL: :alasan. Kirim lewat tombol "Kirim lewat WhatsApp saya".', ['alasan' => $wa->alasan])],
         });
     }
 
@@ -180,10 +182,10 @@ class AdminPendaftaranController extends Controller
     public function resetPassword(Request $request, PendaftaranSiswa $pendaftaran, WhatsAppService $wa)
     {
         if (! $pendaftaran->email) {
-            return back()->with('error', 'Pendaftar ini belum punya email login.');
+            return back()->with('error', __('Pendaftar ini belum punya email login.'));
         }
         if (! $pendaftaran->bolehMasukDasbor()) {
-            return back()->with('error', 'Reset password hanya untuk peserta yang sudah DITERIMA (yang lain belum bisa masuk dasbor siswa).');
+            return back()->with('error', __('Reset password hanya untuk peserta yang sudah DITERIMA (yang lain belum bisa masuk dasbor siswa).'));
         }
 
         // Password baru diketik admin sendiri (sama seperti reset password asatid & admin)
@@ -203,9 +205,9 @@ class AdminPendaftaranController extends Controller
             // Password tampil sekali saja (flash), tidak disimpan dalam bentuk bisa dibaca
             ->with('password_baru', ['password' => $baru, 'pesan' => $pesan])
             ->with(...match ($terkirim) {
-                true => ['success', 'Password baru disimpan dan sudah dikirim otomatis ke WhatsApp peserta.'],
-                false => ['error', 'Password baru disimpan, tetapi chat otomatis GAGAL: ' . $wa->alasan . '. Kirim lewat tombol WhatsApp di bawah.'],
-                null => ['success', 'Password baru disimpan. Kirim ke peserta lewat tombol WhatsApp di bawah.'],
+                true => ['success', __('Password baru disimpan dan sudah dikirim otomatis ke WhatsApp peserta.')],
+                false => ['error', __('Password baru disimpan, tetapi chat otomatis GAGAL: :alasan. Kirim lewat tombol WhatsApp di bawah.', ['alasan' => $wa->alasan])],
+                null => ['success', __('Password baru disimpan. Kirim ke peserta lewat tombol WhatsApp di bawah.')],
             });
     }
 
@@ -225,7 +227,7 @@ class AdminPendaftaranController extends Controller
             $terkirim = $wa->kirim($nomor, $chat['pesan']) || $terkirim;
         }
         if (! $chat['tujuan']) {
-            $wa->alasan = 'nomor WhatsApp peserta kosong';
+            $wa->alasan = __('nomor WhatsApp peserta kosong');
         }
 
         return $terkirim;
@@ -245,7 +247,7 @@ class AdminPendaftaranController extends Controller
                 function ($attribute, $value, $fail) use ($pendaftaran) {
                     $kamar = Kamar::find($value);
                     if ($kamar && $kamar->penuh($pendaftaran->id)) {
-                        $fail("Kamar {$kamar->nama} sudah penuh ({$kamar->kapasitas} santri).");
+                        $fail(__('Kamar :nama sudah penuh (:n santri).', ['nama' => $kamar->nama, 'n' => $kamar->kapasitas]));
                     }
                 },
             ],
@@ -255,28 +257,28 @@ class AdminPendaftaranController extends Controller
                 function ($attribute, $value, $fail) use ($request, $pendaftaran) {
                     $kamar = Kamar::find($request->input('kamar_id'));
                     if (! $kamar) {
-                        $fail('Pilih kamar dulu sebelum menentukan nomor kasur.');
+                        $fail(__('Pilih kamar dulu sebelum menentukan nomor kasur.'));
                         return;
                     }
                     if ($kamar->kapasitas > 0 && $value > $kamar->kapasitas) {
-                        $fail("Nomor kasur melebihi kapasitas {$kamar->nama} ({$kamar->kapasitas} kasur).");
+                        $fail(__('Nomor kasur melebihi kapasitas :kamar (:n kasur).', ['kamar' => $kamar->nama, 'n' => $kamar->kapasitas]));
                         return;
                     }
                     $penghuni = PendaftaranSiswa::where('kamar_id', $kamar->id)->where('nomor_kasur', $value)
                         ->whereKeyNot($pendaftaran->id)->value('nama_lengkap');
                     if ($penghuni) {
-                        $fail("Kasur {$value} di {$kamar->nama} sudah ditempati {$penghuni}.");
+                        $fail(__('Kasur :n di :kamar sudah ditempati :nama.', ['n' => $value, 'kamar' => $kamar->nama, 'nama' => $penghuni]));
                     }
                 },
             ],
         ], [
-            'kelas_id.exists' => 'Kelas yang dipilih tidak ada di Master Data.',
-            'kamar_id.exists' => 'Kamar yang dipilih tidak ada di Master Data.',
+            'kelas_id.exists' => __('Kelas yang dipilih tidak ada di Master Data.'),
+            'kamar_id.exists' => __('Kamar yang dipilih tidak ada di Master Data.'),
         ]);
 
         $data = [
             'catatan_admin' => $request->input('catatan_admin'),
-            'syarat_no_paspor' => $request->input('syarat_no_paspor'),
+            'syarat_no_paspor' => $request->input('syarat_no_paspor') ?: '0', // kosong = belum diisi
             'kelas_id'         => $request->input('kelas_id') ?: null,
             'kamar_id'         => $request->input('kamar_id') ?: null,
             'nomor_kasur'      => $request->input('kamar_id') ? ($request->input('nomor_kasur') ?: null) : null,
@@ -306,7 +308,7 @@ class AdminPendaftaranController extends Controller
     {
         $this->simpanData($pendaftaran, $this->dataSyarat($request, $pendaftaran));
 
-        return back()->with('success', 'Persyaratan dan catatan berhasil disimpan.');
+        return back()->with('success', __('Persyaratan dan catatan berhasil disimpan.'));
     }
 
     public function tolak(Request $request, PendaftaranSiswa $pendaftaran, WhatsAppService $wa)
@@ -319,10 +321,10 @@ class AdminPendaftaranController extends Controller
 
         if ($terkirim === false) {
             return redirect()->route('admin.pendaftaran.show', $pendaftaran)->with('error',
-                'Pendaftar ditolak, tetapi chat WhatsApp otomatis GAGAL: ' . $wa->alasan . '. Kirim lewat tombol "Kirim lewat WhatsApp saya" di bawah.');
+                __('Pendaftar ditolak, tetapi chat WhatsApp otomatis GAGAL: :alasan. Kirim lewat tombol "Kirim lewat WhatsApp saya" di bawah.', ['alasan' => $wa->alasan]));
         }
 
-        return redirect()->route('admin.pendaftaran.index')->with('success', 'Pendaftar ditolak.');
+        return redirect()->route('admin.pendaftaran.index')->with('success', __('Pendaftar ditolak.'));
     }
 
     /**
@@ -351,7 +353,7 @@ class AdminPendaftaranController extends Controller
             }
         }
 
-        $pesan = "Data {$nama} berhasil dihapus.";
+        $pesan = __('Data :nama berhasil dihapus.', ['nama' => $nama]);
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $pesan]);

@@ -34,7 +34,7 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
             <div class="shrink-0 rounded-2xl bg-white/10 ring-1 ring-white/15 p-4 min-w-[260px]">
                 @if ($diumumkan)
                 <p class="flex items-center gap-2 text-sm font-bold text-emerald-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> {{ __('Sudah diumumkan') }}</p>
-                <p class="mt-0.5 text-xs text-white/60">{{ $diumumkan->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y · H:i') }}</p>
+                <p class="mt-0.5 text-xs text-white/60">{{ $diumumkan->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('l, d F Y · H:i') }}</p>
                 <form method="POST" action="{{ route('admin.kelulusan.tarik') }}" class="mt-3" @submit="konfirmasi" data-konfirmasi="{{ __('Tarik pengumuman? Peserta tidak lagi bisa melihat hasil kelulusan.') }}">
                     @csrf
                     @method('DELETE')
@@ -94,7 +94,7 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
             <button type="button" @click="isiMassal('')" class="px-3 py-1.5 rounded-lg bg-white ring-1 ring-slate-200 text-slate-600 font-semibold hover:bg-slate-50">{{ __('Kosongkan') }}</button>
             <select @change="predikatMassal($event)" class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-sm">
                 <option value="">{{ __('Predikat untuk yang lulus…') }}</option>
-                <option v-for="p in daftarPredikat" :key="p" :value="p" v-text="p"></option>
+                <option v-for="(nama, p) in daftarPredikat" :key="p" :value="p" v-text="nama"></option>
             </select>
             <button type="button" @click="dipilih = []" class="ml-auto text-xs font-semibold text-slate-500 hover:text-slate-700">{{ __('Batal centang') }}</button>
         </div>
@@ -132,7 +132,7 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
                     <select v-model="s.predikat" :disabled="s.status !== 'lulus'"
                         class="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm disabled:bg-slate-50 disabled:text-slate-300">
                         <option value="">—</option>
-                        <option v-for="p in daftarPredikat" :key="p" :value="p" v-text="p"></option>
+                        <option v-for="(nama, p) in daftarPredikat" :key="p" :value="p" v-text="nama"></option>
                     </select>
                     <span class="text-xs font-semibold text-slate-500">{{ __('Catatan') }}</span>
                     <input type="text" v-model="s.catatan" maxlength="500" placeholder="{{ __('opsional') }}" dir="auto"
@@ -183,7 +183,7 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
                             <select v-model="s.predikat" :disabled="s.status !== 'lulus'"
                                 class="rounded-lg border border-slate-200 px-2 py-1.5 text-sm disabled:bg-slate-50 disabled:text-slate-300">
                                 <option value="">—</option>
-                                <option v-for="p in daftarPredikat" :key="p" :value="p" v-text="p"></option>
+                                <option v-for="(nama, p) in daftarPredikat" :key="p" :value="p" v-text="nama"></option>
                             </select>
                         </td>
                         <td class="px-3 py-3">

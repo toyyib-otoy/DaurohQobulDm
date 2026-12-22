@@ -24,6 +24,12 @@ class AktivitasPengguna extends Model
     /** Peran yang dicatat */
     public const PERAN = ['asatid', 'siswa'];
 
+    /** Awal kalimat saat siswa meninggalkan halaman ujian (Siswa\SoalUjianController); ditandai merah di Aktivitas Pengguna */
+    public const KELUAR_UJIAN = 'keluar dari halaman ujian';
+
+    /** Awal kalimat saat halaman ujian menangkap tanda screenshot; juga ditandai merah */
+    public const SCREENSHOT = 'diduga mengambil screenshot saat ujian';
+
     /** Nama rute (asatid.* / siswa.*) yang mengubah data => kalimat aktivitas. Rute lain: kalimat umum. */
     public const AKSI = [
         'asatid.absensi.kegiatan.mulai'      => 'memulai absensi kegiatan',
@@ -42,6 +48,8 @@ class AktivitasPengguna extends Model
         'asatid.penilaian.ujian.nilai.simpan' => 'menyimpan nilai ujian',
         'asatid.penilaian.ujian.soal.simpan' => 'menyimpan soal ujian',
         'asatid.penilaian.ujian.soal.hapus'  => 'menghapus soal ujian',
+        'asatid.penilaian.tugas-koreksi.simpan'  => 'menyimpan koreksi jawaban ujian',
+        'asatid.penilaian.tugas-koreksi.selesai' => 'mengirim nilai koreksi ujian ke admin',
         'asatid.pesan-saya.kirim'            => 'mengirim pesan ke admin',
         'asatid.tanda.lihat'                 => 'melihat tanda ganti pelajaran',
         'siswa.ganti-password.simpan'        => 'mengganti password',
@@ -53,6 +61,50 @@ class AktivitasPengguna extends Model
         'siswa.berita.ubah'                  => 'mengubah berita',
         'siswa.berita.hapus'                 => 'menghapus berita',
     ];
+
+    /** Kalimat selain AKSI yang disimpan di kolom aksi; :judul, :ke & :tanda = bagian yang berubah-ubah */
+    public const KALIMAT = [
+        'masuk (login)',
+        'keluar (logout)',
+        'memulai ujian :judul (percobaan ke-:ke)',
+        'mengirim jawaban ujian :judul (percobaan ke-:ke)',
+        self::KELUAR_UJIAN . ' :judul sebelum selesai (percobaan ke-:ke), harus mulai dari awal',
+        self::SCREENSHOT . ' :judul (percobaan ke-:ke): :tanda',
+    ];
+
+    /** Awal kalimat umum: "menyimpan data (nama.rute)" */
+    public const KALIMAT_UMUM = ['menghapus data', 'mengubah data', 'menyimpan data'];
+
+    /**
+     * Kalimat aktivitas dalam bahasa yang sedang dipakai. Di database selalu tersimpan bahasa Indonesia.
+     * Terjemahannya diisi di Sistem > Pengaturan > Bahasa (Admin — Sistem).
+     */
+    public function aksiTampil(): string
+    {
+        $aksi = (string) $this->aksi;
+        if (app()->getLocale() === 'id') {
+            return $aksi;
+        }
+
+        // "menyimpan data (nama.rute)"
+        if (preg_match('/^(' . implode('|', self::KALIMAT_UMUM) . ')( \(.+\))?$/u', $aksi, $c)) {
+            return __($c[1]) . ($c[2] ?? '');
+        }
+
+        // Kalimat ujian: ambil judul, percobaan & tanda, lalu pasang di terjemahannya
+        foreach (self::KALIMAT as $kalimat) {
+            $pola = strtr(preg_quote($kalimat, '/'), ['\:judul' => '(?<judul>.+)', '\:ke' => '(?<ke>\d+)', '\:tanda' => '(?<tanda>.+)']);
+            if (str_contains($kalimat, ':judul') && preg_match('/^' . $pola . '$/u', $aksi, $c)) {
+                return __($kalimat, [
+                    'judul' => $c['judul'],
+                    'ke'    => $c['ke'],
+                    'tanda' => __($c['tanda'] ?? ''),
+                ]);
+            }
+        }
+
+        return __($aksi);
+    }
 
     public function scopeTerbaru(Builder $q): Builder
     {

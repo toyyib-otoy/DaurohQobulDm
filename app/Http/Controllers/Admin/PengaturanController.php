@@ -91,9 +91,9 @@ class PengaturanController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
         ], [
-            'nama.required' => 'Nama pesantren wajib diisi.',
-            'logo.image' => 'Logo harus berupa gambar.',
-            'logo.max' => 'Ukuran logo maksimal 2 MB.',
+            'nama.required' => __('Nama pesantren wajib diisi.'),
+            'logo.image' => __('Logo harus berupa gambar.'),
+            'logo.max' => __('Ukuran logo maksimal 2 MB.'),
         ]);
 
         foreach (['nama', 'alamat', 'telepon', 'email'] as $kunci) {
@@ -108,7 +108,7 @@ class PengaturanController extends Controller
             }
         }
 
-        return $this->keTab('umum', 'Profil pesantren disimpan.');
+        return $this->keTab('umum', __('Profil pesantren disimpan.'));
     }
 
     public function hapusLogo(): RedirectResponse
@@ -118,7 +118,7 @@ class PengaturanController extends Controller
         }
         Pengaturan::simpan('pesantren_logo', null);
 
-        return $this->keTab('umum', 'Logo dihapus. Logo bawaan aplikasi dipakai kembali.');
+        return $this->keTab('umum', __('Logo dihapus. Logo bawaan aplikasi dipakai kembali.'));
     }
 
     /* ---------------- Profil: akun admin yang sedang login ---------------- */
@@ -132,12 +132,12 @@ class PengaturanController extends Controller
             'password_lama' => ['nullable', 'required_with:password', 'current_password'],
             'password' => ['nullable', 'confirmed', Password::min(8)],
         ], [
-            'name.required' => 'Nama wajib diisi.',
-            'email.unique' => 'Email ini sudah dipakai akun lain.',
-            'password_lama.required_with' => 'Masukkan password lama untuk mengganti password.',
-            'password_lama.current_password' => 'Password lama salah.',
-            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
-            'password.min' => 'Password baru minimal 8 karakter.',
+            'name.required' => __('Nama wajib diisi.'),
+            'email.unique' => __('Email ini sudah dipakai akun lain.'),
+            'password_lama.required_with' => __('Masukkan password lama untuk mengganti password.'),
+            'password_lama.current_password' => __('Password lama salah.'),
+            'password.confirmed' => __('Konfirmasi password baru tidak sama.'),
+            'password.min' => __('Password baru minimal 8 karakter.'),
         ]);
 
         $user->name = $data['name'];
@@ -147,7 +147,7 @@ class PengaturanController extends Controller
         }
         $user->save(); // akun admin ikut diperbarui di semua sesi
 
-        return $this->keTab('profil', 'Profil disimpan.' . (!empty($data['password']) ? ' Password sudah diganti.' : ''));
+        return $this->keTab('profil', __('Profil disimpan.') . (!empty($data['password']) ? ' ' . __('Password sudah diganti.') : ''));
     }
 
     /**
@@ -159,10 +159,10 @@ class PengaturanController extends Controller
         $request->validate([
             'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ], [
-            'foto.required' => 'Pilih foto terlebih dahulu.',
-            'foto.image' => 'File harus berupa gambar.',
-            'foto.mimes' => 'Foto harus JPG, PNG, atau WEBP.',
-            'foto.max' => 'Ukuran foto maksimal 3 MB.',
+            'foto.required' => __('Pilih foto terlebih dahulu.'),
+            'foto.image' => __('File harus berupa gambar.'),
+            'foto.mimes' => __('Foto harus JPG, PNG, atau WEBP.'),
+            'foto.max' => __('Ukuran foto maksimal 3 MB.'),
         ]);
 
         $user = $request->user();
@@ -174,7 +174,7 @@ class PengaturanController extends Controller
             Storage::disk('bersama')->delete($lama);
         }
 
-        return $this->keTab('profil', 'Foto profil diperbarui.');
+        return $this->keTab('profil', __('Foto profil diperbarui.'));
     }
 
     public function hapusFoto(Request $request): RedirectResponse
@@ -186,7 +186,7 @@ class PengaturanController extends Controller
             $user->save();
         }
 
-        return $this->keTab('profil', 'Foto profil dihapus.');
+        return $this->keTab('profil', __('Foto profil dihapus.'));
     }
 
     /* ---------------- Notifikasi ---------------- */
@@ -200,7 +200,7 @@ class PengaturanController extends Controller
             Pengaturan::simpan('notif_' . $kunci, !empty($dipilih[$kunci]) ? '1' : '0');
         }
 
-        return $this->keTab('notifikasi', 'Pengaturan notifikasi berhasil disimpan.');
+        return $this->keTab('notifikasi', __('Pengaturan notifikasi berhasil disimpan.'));
     }
 
     /* ---------------- Pesan WhatsApp ---------------- */
@@ -215,14 +215,14 @@ class PengaturanController extends Controller
             $judul = PesanWa::TEMPLATE[$request->input('kembalikan')]['judul'];
 
             return redirect()->route('admin.pengaturan.index', ['tab' => 'pesan'])->withFragment($request->input('kembalikan'))
-                ->with('success', "Pesan \"{$judul}\" dikembalikan ke teks bawaan.");
+                ->with('success', __('Pesan ":judul" dikembalikan ke teks bawaan.', ['judul' => __($judul)]));
         }
 
         $data = $request->validate([
             'teks' => ['required', 'array'],
             'teks.*' => ['nullable', 'string', 'max:3000'],
             'aktif' => ['nullable', 'array'],
-        ], ['teks.*.max' => 'Pesan maksimal 3000 karakter.']);
+        ], ['teks.*.max' => __('Pesan maksimal 3000 karakter.')]);
 
         $rapi = fn($s) => trim(str_replace("\r\n", "\n", (string) $s));
         foreach ($kunciList as $kunci) {
@@ -235,7 +235,7 @@ class PengaturanController extends Controller
             Pengaturan::simpanPusat('pesan_wa_' . $kunci . '_aktif', !empty($data['aktif'][$kunci]) ? '1' : '0');
         }
 
-        return $this->keTab('pesan', 'Pesan WhatsApp disimpan. Berlaku untuk semua sesi.');
+        return $this->keTab('pesan', __('Pesan WhatsApp disimpan. Berlaku untuk semua sesi.'));
     }
 
     /* ---------------- Database (sesi aktif) ---------------- */
@@ -313,7 +313,7 @@ class PengaturanController extends Controller
     {
         $sesi = SesiAplikasi::aktif();
         if (!$sesi || !in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
-            return $this->keTab('database', null, 'Backup otomatis hanya tersedia untuk database MySQL/MariaDB.');
+            return $this->keTab('database', null, __('Backup otomatis hanya tersedia untuk database MySQL/MariaDB.'));
         }
 
         $namaFile = 'backup-' . $sesi->kode . '-' . now()->format('Y-m-d-His') . '.sql';
@@ -330,7 +330,7 @@ class PengaturanController extends Controller
     {
         $nama = CadanganDatabase::simpan(SesiAplikasi::aktif());
 
-        return $this->keTab('database', "Backup tersimpan di server: {$nama}");
+        return $this->keTab('database', __('Backup tersimpan di server: :nama', ['nama' => $nama]));
     }
 
     /** Unduh salah satu file di riwayat backup */
@@ -351,7 +351,7 @@ class PengaturanController extends Controller
             return $this->keTab('database', null, $e->getMessage());
         }
 
-        return $this->keTab('database', "File backup {$nama} dihapus.");
+        return $this->keTab('database', __('File backup :nama dihapus.', ['nama' => $nama]));
     }
 
     /** Restore dari file upload (.sql) atau dari riwayat backup di server */
@@ -366,14 +366,14 @@ class PengaturanController extends Controller
                 'max:102400',
                 function ($attr, $file, $gagal) {
                     if ($file && strtolower($file->getClientOriginalExtension()) !== 'sql') {
-                        $gagal('File harus berakhiran .sql');
+                        $gagal(__('File harus berakhiran .sql'));
                     }
                 }
             ],
             'nama' => ['required_if:sumber,server', 'nullable', 'string'],
             'password_konfirmasi' => ['required', 'current_password'],
             'yakin' => ['accepted'],
-        ], $this->pesanKonfirmasi() + ['file.required_if' => 'Pilih file backup (.sql).', 'file.max' => 'Ukuran file maksimal 100 MB.']);
+        ], $this->pesanKonfirmasi() + ['file.required_if' => __('Pilih file backup (.sql).'), 'file.max' => __('Ukuran file maksimal 100 MB.')]);
 
         $sesi = SesiAplikasi::aktif();
         @set_time_limit(600);
@@ -383,10 +383,10 @@ class PengaturanController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->keTab('database', null, 'Restore gagal: ' . $e->getMessage() . ' Bila data sempat berubah, salinan sebelum restore ada di riwayat backup.');
+            return $this->keTab('database', null, __('Restore gagal: :pesan Bila data sempat berubah, salinan sebelum restore ada di riwayat backup.', ['pesan' => $e->getMessage()]));
         }
 
-        return $this->keTab('database', "Restore berhasil untuk sesi {$sesi->nama}. Data sebelumnya disimpan otomatis: {$cadangan}");
+        return $this->keTab('database', __('Restore berhasil untuk sesi :nama. Data sebelumnya disimpan otomatis: :file', ['nama' => $sesi->nama, 'file' => $cadangan]));
     }
 
     /** Hapus data per kelompok di sesi aktif */
@@ -398,9 +398,9 @@ class PengaturanController extends Controller
             'ketik' => ['required', 'in:HAPUS'],
             'password_konfirmasi' => ['required', 'current_password'],
         ], $this->pesanKonfirmasi() + [
-                'kelompok.required' => 'Pilih minimal satu kelompok data.',
-                'ketik.in' => 'Ketik HAPUS (huruf besar) untuk konfirmasi.',
-                'ketik.required' => 'Ketik HAPUS untuk konfirmasi.',
+                'kelompok.required' => __('Pilih minimal satu kelompok data.'),
+                'ketik.in' => __('Ketik HAPUS (huruf besar) untuk konfirmasi.'),
+                'ketik.required' => __('Ketik HAPUS untuk konfirmasi.'),
             ]);
 
         $sesi = SesiAplikasi::aktif();
@@ -409,12 +409,12 @@ class PengaturanController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->keTab('database', null, 'Hapus data gagal: ' . $e->getMessage());
+            return $this->keTab('database', null, __('Hapus data gagal: :pesan', ['pesan' => $e->getMessage()]));
         }
 
-        $label = collect($data['kelompok'])->map(fn($k) => CadanganDatabase::KELOMPOK[$k]['label'])->implode(', ');
+        $label = collect($data['kelompok'])->map(fn($k) => __(CadanganDatabase::KELOMPOK[$k]['label']))->implode(', ');
 
-        return $this->keTab('database', "Data {$label} di sesi {$sesi->nama} sudah dihapus. Backup sebelum dihapus: {$cadangan}");
+        return $this->keTab('database', __('Data :label di sesi :nama sudah dihapus. Backup sebelum dihapus: :file', ['label' => $label, 'nama' => $sesi->nama, 'file' => $cadangan]));
     }
 
     /* ---------------- Sesi ---------------- */
@@ -430,7 +430,7 @@ class PengaturanController extends Controller
             'salin_master' => ['nullable', 'boolean'],
             'salin_pengaturan' => ['nullable', 'boolean'],
             'aktifkan' => ['nullable', 'boolean'],
-        ], ['nama.required' => 'Nama sesi wajib diisi.', 'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.']);
+        ], ['nama.required' => __('Nama sesi wajib diisi.'), 'tanggal_selesai.after_or_equal' => __('Tanggal selesai tidak boleh sebelum tanggal mulai.')]);
 
         @set_time_limit(300);
         try {
@@ -450,7 +450,7 @@ class PengaturanController extends Controller
             $this->jadikanAktif($sesi);
         }
 
-        return $this->keTab('sesi', "Sesi {$sesi->nama} dibuat (database {$sesi->database})." . (!empty($data['aktifkan']) ? ' Sesi ini sekarang aktif.' : ''));
+        return $this->keTab('sesi', __('Sesi :nama dibuat (database :database).', ['nama' => $sesi->nama, 'database' => $sesi->database]) . (!empty($data['aktifkan']) ? ' ' . __('Sesi ini sekarang aktif.') : ''));
     }
 
     public function ubahSesi(Request $request, Sesi $sesi): RedirectResponse
@@ -460,9 +460,9 @@ class PengaturanController extends Controller
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
-        ], ['nama.required' => 'Nama sesi wajib diisi.']));
+        ], ['nama.required' => __('Nama sesi wajib diisi.')]));
 
-        return $this->keTab('sesi', "Sesi {$sesi->nama} diperbarui.");
+        return $this->keTab('sesi', __('Sesi :nama diperbarui.', ['nama' => $sesi->nama]));
     }
 
     public function aktifkanSesi(Sesi $sesi): RedirectResponse
@@ -473,11 +473,11 @@ class PengaturanController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return $this->keTab('sesi', null, "Sesi {$sesi->nama} tidak bisa dibuka: " . $e->getMessage());
+            return $this->keTab('sesi', null, __('Sesi :nama tidak bisa dibuka: :pesan', ['nama' => $sesi->nama, 'pesan' => $e->getMessage()]));
         }
         $this->jadikanAktif($sesi);
 
-        return $this->keTab('sesi', "Sesi aktif sekarang: {$sesi->nama}. Semua menu menampilkan data sesi ini.");
+        return $this->keTab('sesi', __('Sesi aktif sekarang: :nama. Semua menu menampilkan data sesi ini.', ['nama' => $sesi->nama]));
     }
 
     public function hapusSesi(Request $request, Sesi $sesi): RedirectResponse
@@ -485,15 +485,15 @@ class PengaturanController extends Controller
         $request->validate([
             'ketik' => ['required', Rule::in([$sesi->nama])],
             'password_konfirmasi' => ['required', 'current_password'],
-        ], $this->pesanKonfirmasi() + ['ketik.in' => 'Ketik nama sesi persis sama untuk konfirmasi.', 'ketik.required' => 'Ketik nama sesi untuk konfirmasi.']);
+        ], $this->pesanKonfirmasi() + ['ketik.in' => __('Ketik nama sesi persis sama untuk konfirmasi.'), 'ketik.required' => __('Ketik nama sesi untuk konfirmasi.')]);
 
         if ($sesi->utama || $sesi->is_active) {
-            return $this->keTab('sesi', null, 'Sesi utama dan sesi yang sedang aktif tidak bisa dihapus.');
+            return $this->keTab('sesi', null, __('Sesi utama dan sesi yang sedang aktif tidak bisa dihapus.'));
         }
 
         PengelolaSesi::hapus($sesi);
 
-        return $this->keTab('sesi', "Sesi {$sesi->nama} beserta database dan filenya sudah dihapus.");
+        return $this->keTab('sesi', __('Sesi :nama beserta database dan filenya sudah dihapus.', ['nama' => $sesi->nama]));
     }
 
     private function jadikanAktif(Sesi $sesi): void
@@ -531,9 +531,9 @@ class PengaturanController extends Controller
     private function pesanKonfirmasi(): array
     {
         return [
-            'password_konfirmasi.required' => 'Masukkan password Anda untuk konfirmasi.',
-            'password_konfirmasi.current_password' => 'Password konfirmasi salah.',
-            'yakin.accepted' => 'Centang pernyataan bahwa Anda yakin.',
+            'password_konfirmasi.required' => __('Masukkan password Anda untuk konfirmasi.'),
+            'password_konfirmasi.current_password' => __('Password konfirmasi salah.'),
+            'yakin.accepted' => __('Centang pernyataan bahwa Anda yakin.'),
         ];
     }
 
@@ -549,8 +549,7 @@ class PengaturanController extends Controller
             : (collect($halamanList)->search(fn($h) => count($h['teks']) > 0) ?: array_key_first($halamanList));
 
         $dariAdmin = Terjemahan::semua();
-        // Usulan terjemahan (dipakai bila tombol "usulan" dinyalakan). File: lang/usulan-ar.json
-        $usulan = json_decode(@file_get_contents(lang_path('usulan-ar.json')) ?: '{}', true) ?: [];
+        $usulan = $this->usulanArab();
 
         $baris = collect($halamanList[$kode]['teks'])->map(fn($file, $teks) => [
             'teks' => $teks,
@@ -564,7 +563,55 @@ class PengaturanController extends Controller
             'halamanKode' => $kode,
             'barisBahasa' => $baris,
             'jumlahTerjemah' => $baris->where('arab', '!=', '')->count(),
+            'semuaHalaman' => $this->ringkasUsulan($halamanList),
         ];
+    }
+
+    /** Usulan terjemahan (dipakai bila tombol "usulan" dinyalakan): [teks Indonesia => teks Arab]. File: lang/usulan-ar.json */
+    private function usulanArab(): array
+    {
+        $usulan = json_decode(@file_get_contents(lang_path('usulan-ar.json')) ?: '{}', true) ?: [];
+
+        return array_map(fn($arab) => trim((string) $arab), $usulan); // terjemahan disimpan tanpa spasi di ujung, usulannya disamakan
+    }
+
+    /**
+     * Keadaan usulan di SEMUA halaman, untuk tombol "Simpan semua usulan":
+     * belum = belum diterjemahkan [teks => usulan], beda = sudah tersimpan tetapi tidak sama dengan usulan [teks => [sekarang, usulan]].
+     */
+    private function ringkasUsulan(array $halamanList): array
+    {
+        $tersimpan = Terjemahan::semua();
+        $usulan = $this->usulanArab();
+        $teks = collect($halamanList)->flatMap(fn($h) => array_keys($h['teks']))->unique();
+        $punyaUsulan = $teks->filter(fn($t) => ($usulan[$t] ?? '') !== '');
+
+        return [
+            'total' => $teks->count(),
+            'terisi' => $teks->filter(fn($t) => ($tersimpan[$t] ?? '') !== '')->count(),
+            'belum' => $punyaUsulan->filter(fn($t) => ($tersimpan[$t] ?? '') === '')->mapWithKeys(fn($t) => [$t => $usulan[$t]])->all(),
+            'beda' => $punyaUsulan->filter(fn($t) => ! in_array($tersimpan[$t] ?? '', ['', $usulan[$t]], true))
+                ->mapWithKeys(fn($t) => [$t => ['sekarang' => $tersimpan[$t], 'usulan' => $usulan[$t]]])->all(),
+        ];
+    }
+
+    /**
+     * Tombol "Simpan semua usulan": isi semua tulisan yang belum diterjemahkan, di semua halaman sekaligus.
+     * Terjemahan yang sudah tersimpan tidak diubah, kecuali kotak "Ganti juga ..." dicentang.
+     */
+    public function simpanSemuaUsulan(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'halaman' => ['required', 'string', Rule::in(array_keys(TeksTampilan::HALAMAN))],
+        ]);
+
+        Terjemahan::lupakanCache(); // baca isi database yang sebenarnya, supaya terjemahan buatan admin tidak tertimpa
+        $ringkas = $this->ringkasUsulan(TeksTampilan::semua());
+        $daftar = $ringkas['belum'] + ($request->boolean('ganti') ? array_map(fn($b) => $b['usulan'], $ringkas['beda']) : []);
+        Terjemahan::simpanBanyak($daftar);
+
+        return redirect()->route('admin.pengaturan.index', ['tab' => 'bahasa', 'halaman' => $data['halaman']])
+            ->with('success', __('Usulan Arab disimpan di semua halaman. Jumlah: :n.', ['n' => count($daftar)]));
     }
 
     public function simpanBahasa(Request $request): RedirectResponse
@@ -584,7 +631,7 @@ class PengaturanController extends Controller
             }
             $arab = is_string($arab) ? $arab : null;
             if (mb_strlen((string) $arab) > 2000) {
-                return back()->withErrors(['terjemahan' => 'Terjemahan terlalu panjang (maks. 2000 huruf).']);
+                return back()->withErrors(['terjemahan' => __('Terjemahan terlalu panjang (maks. 2000 huruf).')]);
             }
             $daftar[$teks] = $arab;
         }
@@ -595,7 +642,7 @@ class PengaturanController extends Controller
         Terjemahan::lupakanCache();
 
         return redirect()->route('admin.pengaturan.index', ['tab' => 'bahasa', 'halaman' => $data['halaman']])
-            ->with('success', 'Terjemahan disimpan.');
+            ->with('success', __('Terjemahan disimpan.'));
     }
 
     private function keTab(string $tab, ?string $sukses = null, ?string $gagal = null): RedirectResponse

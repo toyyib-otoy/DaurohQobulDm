@@ -118,7 +118,7 @@ $warnaStatus = [PendaftaranSiswa::DITERIMA => 'bg-emerald-50 text-emerald-700', 
                         <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-700">{{ __('Umum') }}</span>
                         @unless ($u->dibaca_at)<span class="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ __('BARU') }}</span>@endunless
                     </div>
-                    <p class="text-xs text-slate-500">{{ $u->kontak }} · {{ $u->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y · H:i') }}</p>
+                    <p class="text-xs text-slate-500">{{ $u->kontak }} · {{ $u->created_at->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M Y · H:i') }}</p>
                 </div>
             </div>
             <p dir="auto" class="mt-3 text-sm text-slate-700 whitespace-pre-line break-words">{{ $u->isi }}</p>
@@ -199,7 +199,7 @@ $warnaStatus = [PendaftaranSiswa::DITERIMA => 'bg-emerald-50 text-emerald-700', 
             <select name="tujuan" v-model="tujuan" class="{{ $input }}">
                 @foreach ($tujuanList as $kode => $nama)
                 @php $n = $kode === 'semua' ? $jumlahTujuan->sum() : ($jumlahTujuan[$kode] ?? null); @endphp
-                <option value="{{ $kode }}" @selected(old('tujuan', 'satu') === $kode)>{{ $nama }}{{ $kode !== 'satu' ? ' (' . __(':jumlah peserta', ['jumlah' => $n ?? 0]) . ')' : '' }}</option>
+                <option value="{{ $kode }}" @selected(old('tujuan', 'satu') === $kode)>{{ __($nama) }}{{ $kode !== 'satu' ? ' (' . __(':jumlah peserta', ['jumlah' => $n ?? 0]) . ')' : '' }}</option>
                 @endforeach
             </select></label>
         <label class="block" v-show="tujuan === 'satu'"><span class="{{ $label }}">{{ __('Peserta *') }}</span>

@@ -61,14 +61,14 @@ class KurikulumController extends Controller
         $data = $this->validasi($request);
         Kitab::create($data);
 
-        return back()->with('success', "Kitab {$data['nama']} ditambahkan.");
+        return back()->with('success', __('Kitab :nama ditambahkan.', ['nama' => $data['nama']]));
     }
 
     public function update(Request $request, Kitab $kurikulum)
     {
         $kurikulum->update($this->validasi($request));
 
-        return back()->with('success', "Kitab {$kurikulum->nama} diperbarui.");
+        return back()->with('success', __('Kitab :nama diperbarui.', ['nama' => $kurikulum->nama]));
     }
 
     public function destroy(Kitab $kurikulum)
@@ -76,7 +76,8 @@ class KurikulumController extends Controller
         $jadwal = $kurikulum->jadwal()->count();
         $kurikulum->delete(); // jadwal yang memakai kitab ini menjadi "tanpa kitab"
 
-        return back()->with('success', "Kitab {$kurikulum->nama} dihapus." . ($jadwal ? " {$jadwal} jadwal yang memakainya perlu dipilihkan kitab lain." : ''));
+        return back()->with('success', __('Kitab :nama dihapus.', ['nama' => $kurikulum->nama])
+            . ($jadwal ? ' ' . __(':n jadwal yang memakainya perlu dipilihkan kitab lain.', ['n' => $jadwal]) : ''));
     }
 
     private function validasi(Request $request): array
@@ -91,9 +92,9 @@ class KurikulumController extends Controller
             'frekuensi' => ['required', 'integer', 'min:1', 'max:30'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
         ], [
-            'nama.required' => 'Nama kitab wajib diisi.',
-            'tahun_ajaran_id.required' => 'Pilih tahun ajaran.',
-            'frekuensi.required' => 'Frekuensi per minggu wajib diisi.',
+            'nama.required' => __('Nama kitab wajib diisi.'),
+            'tahun_ajaran_id.required' => __('Pilih tahun ajaran.'),
+            'frekuensi.required' => __('Frekuensi per minggu wajib diisi.'),
         ]);
 
         // Bulan ke harus ada di tahun ajaran yang dipilih

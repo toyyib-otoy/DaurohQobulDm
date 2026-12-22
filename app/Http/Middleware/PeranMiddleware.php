@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 class PeranMiddleware
 {
     /** Nama yang tampil di pesan */
-    private const NAMA_PERAN = [
+    public const NAMA_PERAN = [
         'admin'  => 'admin',
         'asatid' => 'asatid',
         'siswa'  => 'siswa',
@@ -27,7 +27,7 @@ class PeranMiddleware
         if ($user?->role === $peran) {
             // Siswa yang belum DITERIMA tidak boleh membuka dasbor siswa (kecuali Super Admin "Masuk sebagai")
             if ($peran === 'siswa' && ! \App\Support\MasukSebagai::aktif() && ! $user->pendaftaran?->bolehMasukDasbor()) {
-                $pesan = $user->pendaftaran?->alasanBelumBolehMasuk() ?? 'Akun siswa ini belum terhubung ke data pendaftaran.';
+                $pesan = $user->pendaftaran?->alasanBelumBolehMasuk() ?? __('Akun siswa ini belum terhubung ke data pendaftaran.');
                 auth()->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -40,19 +40,19 @@ class PeranMiddleware
 
         // Permintaan data (fetch/JSON) atau akun tanpa role yang dikenal: tetap 403
         if (! $user || $request->expectsJson() || ! isset(self::NAMA_PERAN[$user->role])) {
-            abort(403, 'Anda tidak memiliki akses ke halaman ini.');
+            abort(403, __('Anda tidak memiliki akses ke halaman ini.'));
         }
 
         $tujuan = $user->halamanAwal();
 
         // Jaga-jaga supaya tidak berputar-putar ke halaman yang sama
         if (rtrim($request->url(), '/') === rtrim($tujuan, '/')) {
-            abort(403, 'Anda tidak memiliki akses ke halaman ini.');
+            abort(403, __('Anda tidak memiliki akses ke halaman ini.'));
         }
 
         return redirect($tujuan)->with('error',
-            'Halaman tadi khusus ' . (self::NAMA_PERAN[$peran] ?? $peran) . '. '
-            . 'Anda sedang masuk sebagai ' . self::NAMA_PERAN[$user->role] . ' (' . $user->email . '). '
-            . 'Keluar dulu lalu masuk dengan akun yang sesuai.');
+            __('Halaman tadi khusus :peran. Anda sedang masuk sebagai :saya (:email). Keluar dulu lalu masuk dengan akun yang sesuai.', [
+                'peran' => __(self::NAMA_PERAN[$peran] ?? $peran), 'saya' => __(self::NAMA_PERAN[$user->role]), 'email' => $user->email,
+            ]));
     }
 }

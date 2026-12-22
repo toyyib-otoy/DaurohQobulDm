@@ -89,7 +89,7 @@ class AbsensiController extends Controller
         return response()->json([
             'peserta' => $peserta,
             'sudah_ada' => (bool) $absensi,
-            'hijriyah' => Absensi::hijriyah($data['tanggal']),
+            'hijriyah' => Absensi::hijriyahTampil($data['tanggal']),
         ]);
     }
 
@@ -102,7 +102,7 @@ class AbsensiController extends Controller
             'data.*.status' => ['required', Rule::in(array_keys(Absensi::STATUS))],
             'data.*.catatan' => ['nullable', 'string', 'max:500'],
         ], [
-            'data.*.status.required' => 'Masih ada peserta yang belum diberi keterangan.',
+            'data.*.status.required' => __('Masih ada peserta yang belum diberi keterangan.'),
         ]);
 
         // Hanya peserta yang memang ada di kelas itu
@@ -137,7 +137,7 @@ class AbsensiController extends Controller
             return $absensi;
         });
 
-        session()->flash('sukses', 'Absensi kelas berhasil disimpan.');
+        session()->flash('sukses', __('Absensi kelas berhasil disimpan.'));
 
         return response()->json(['redirect' => route('asatid.absensi.show', $absensi)]);
     }
@@ -161,7 +161,7 @@ class AbsensiController extends Controller
     {
         // Absensi kegiatan sekarang dibuat admin; asatid tinggal mengabsen kegiatan yang aktif
         return redirect()->route('asatid.absensi.kegiatan')
-            ->with('error', 'Absensi kegiatan sekarang dibuat oleh admin. Pilih kegiatan yang aktif di daftar.');
+            ->with('error', __('Absensi kegiatan sekarang dibuat oleh admin. Pilih kegiatan yang aktif di daftar.'));
 
         $data = $request->validate([
             'jenis_kegiatan_id' => ['required', Rule::exists('jenis_kegiatan', 'id')->where('is_active', true)],
@@ -192,7 +192,7 @@ class AbsensiController extends Controller
 
         if ($absensi->tutupKalauLewat()) {
             return redirect()->route('asatid.absensi.show', $absensi)
-                ->with('sukses', 'Waktu absensi sudah lewat batas alfa. Absensi ditutup otomatis, peserta yang belum tercatat dihitung Alfa.');
+                ->with('sukses', __('Waktu absensi sudah lewat batas alfa. Absensi ditutup otomatis, peserta yang belum tercatat dihitung Alfa.'));
         }
         if ($absensi->selesai_at) {
             return redirect()->route('asatid.absensi.show', $absensi);
@@ -237,7 +237,7 @@ class AbsensiController extends Controller
 
         $absensi->tutup();
 
-        return redirect()->route('asatid.absensi.show', $absensi)->with('sukses', 'Absensi kegiatan ditutup dan tersimpan.');
+        return redirect()->route('asatid.absensi.show', $absensi)->with('sukses', __('Absensi kegiatan ditutup dan tersimpan.'));
     }
 
     /* =====================================================================
@@ -263,7 +263,7 @@ class AbsensiController extends Controller
         $this->pastikanMilik($absensi);
         $absensi->delete();
 
-        return redirect()->route('asatid.absensi')->with('sukses', 'Absensi dihapus.');
+        return redirect()->route('asatid.absensi')->with('sukses', __('Absensi dihapus.'));
     }
 
     /* =====================================================================

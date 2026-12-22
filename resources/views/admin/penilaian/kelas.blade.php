@@ -2,7 +2,7 @@
     Admin > Penilaian > Kelas & Pelajaran (PenilaianController@kelas).
     Tiga halaman dalam satu menu: Nilai Harian · Ujian Lisan · Ujian, pindah lewat tombol di atas (seperti Master Data).
     - Nilai Harian: saringan + rekap per santri + semua nilai (isi di partials/nilai-harian.blade.php)
-    - Ujian Lisan: pengaturan + beri nilai + semua nilai (isi di partials/ujian-lisan.blade.php)
+    - Ujian Lisan: pengaturan + beri nilai + sudah / belum diuji (isi di partials/ujian-lisan.blade.php, siswa yang ikut di partials/ujian-lisan-peserta.blade.php)
     - Ujian: pengaturan ujian + ringkasan per kitab + rekap nilai dari asatid (isi di partials/ujian.blade.php, Vue lewat mixins)
     Vue: #halaman-penilaian-kelas (tab aktif + alamat ?tab=... ikut berubah).
 --}}
@@ -93,7 +93,7 @@ $bagian = [
             hapusNilai: @json(route('admin.penilaian.nilai-lisan.hapus', ['nilai' => '__ID__'])),
         };
         const HARI_INI = @json(now('Asia/Jakarta')->toDateString());
-        const ujianKosong = () => ({ id: null, bidang_ilmu_id: '', kitab_id: '', jumlah: 5, rata: 20, maks: [20, 20, 20, 20, 20], is_active: true });
+        const ujianKosong = () => ({ id: null, bidang_ilmu_id: '', kitab_id: '', jumlah: 5, rata: 20, maks: [20, 20, 20, 20, 20], is_active: true, semua: true, kelas_ids: [], siswa_ids: [] });
 
         // Kirim JSON; pesan galat validasi pertama ditampilkan
         async function kirim(url, method, body) {
@@ -112,7 +112,9 @@ $bagian = [
         const gagal = (e) => (window.notifikasi ? window.notifikasi.gagal(e.message) : alert(e.message));
 
         Vue.createApp({
-            mixins: [window.UJIAN_TULIS, window.UJIAN_SOAL], // tab Ujian: panel Nilai (partials/ujian) + panel Soal Ujian (partials/ujian-soal)
+            // tab Ujian: panel Nilai (partials/ujian), Soal Ujian (partials/ujian-soal), ujian lewat HP (partials/ujian-kirim)
+            // tab Ujian Lisan: siswa yang ikut + sudah / belum diuji (partials/ujian-lisan-peserta)
+            mixins: [window.UJIAN_TULIS, window.UJIAN_SOAL, window.UJIAN_HP, window.UJIAN_LISAN],
             data: () => ({
                 tab: @json($tab),
                 aspek: ASPEK,
@@ -130,8 +132,6 @@ $bagian = [
                 teksPertanyaan: @js(__('pertanyaan')),
                 teksPertanyaanKe: @js(__('Pertanyaan')),
                 teksMaks: @js(__('maks')),
-                saringFanLisan: '',
-                cariLisan: '',
                 modalAturLisan: false,
                 modalNilaiLisan: false,
                 formUjian: ujianKosong(),
@@ -155,14 +155,16 @@ $bagian = [
                     // cocokCari: nama Latin / nama Arab / nomor / kelas (lihat resources/js/app.js)
                     return this.siswaList.filter((s) => cocokCari(this.cariSantriLisan, s.siswa, s.arab, s.nomor, s.kelas)).slice(0, 50);
                 },
-                fanDiNilai() { return [...new Set(this.nilaiLisan.map((n) => n.fan).filter(Boolean))].sort(); },
                 nilaiLisanTersaring() {
-                    return this.nilaiLisan.filter((n) => (!this.saringFanLisan || n.fan === this.saringFanLisan)
-                        && cocokCari(this.cariLisan, n.siswa, n.arab, n.nomor, n.kitab, n.catatan));
+                    const s = this.liSaring;
+                    return this.nilaiLisan.filter((n) => (!s.ujian || this.liUjianNilai(n) === s.ujian)
+                        && (s.kelas === '' || (n.kelas_id || 0) === s.kelas)
+                        && cocokCari(s.cari, n.siswa, n.arab, n.nomor, n.fan, n.kitab, n.catatan));
                 },
+                // Rata-rata nilai; kalau nilai sempurnanya berbeda-beda, dihitung dalam persen
                 rataLisan() {
                     const d = this.nilaiLisanTersaring;
-                    return d.length ? d.reduce((n, x) => n + x.persen, 0) / d.length : 0;
+                    return d.length ? d.reduce((n, x) => n + (this.liMaksSama ? x.total : x.persen), 0) / d.length : 0;
                 },
                 // ===== Nilai Harian =====
                 nilaiTersaring() {
@@ -232,7 +234,7 @@ $bagian = [
                 /* ===== Ujian Lisan: pengaturan ===== */
                 judulUjian: (u) => [u.fan || '-', u.kitab].filter(Boolean).join(' · '),
                 ujianAktif(id) { return this.ujianLisanAktif.some((u) => u.id === id); },
-                tglPanjang: (t) => (t ? new Date(t + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '-'),
+                tglPanjang: (t) => (t ? new Date(t + 'T12:00:00').toLocaleDateString(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '-'),
                 bukaAturLisan() {
                     this.formUjianBaru();
                     this.modalAturLisan = true;
@@ -253,6 +255,7 @@ $bagian = [
                     this.formUjian = {
                         id: u.id, bidang_ilmu_id: u.bidang_ilmu_id || '', kitab_id: u.kitab_id || '',
                         jumlah: u.maks.length, rata: u.maks[0] || 1, maks: [...u.maks], is_active: u.is_active,
+                        semua: !u.kelas_ids && !u.siswa_ids, kelas_ids: [...(u.kelas_ids || [])], siswa_ids: [...(u.siswa_ids || [])],
                     };
                 },
                 async kirimUjian(isi) {
@@ -272,9 +275,11 @@ $bagian = [
                 async simpanUjian() {
                     const f = this.formUjian;
                     if (!f.maks.length) return gagal(new Error(@js(__('Isi jumlah pertanyaan.'))));
+                    if (!f.semua && !f.kelas_ids.length && !f.siswa_ids.length) return gagal(new Error(@js(__('Pilih minimal satu kelas atau satu siswa yang ikut ujian.'))));
                     const ok = await this.kirimUjian({
                         id: f.id, bidang_ilmu_id: Number(f.bidang_ilmu_id), kitab_id: f.kitab_id ? Number(f.kitab_id) : null,
                         nilai_pertanyaan: f.maks.map(Number), is_active: f.is_active,
+                        semua_siswa: f.semua, kelas_ids: f.kelas_ids, siswa_ids: f.siswa_ids,
                     });
                     if (ok) this.formUjianBaru();
                 },
@@ -293,18 +298,25 @@ $bagian = [
                 },
 
                 /* ===== Ujian Lisan: beri nilai (admin) ===== */
-                bukaNilaiLisan() {
-                    this.formLisan = { siswa_id: null, ujian_lisan_id: null, tanggal: HARI_INI, nilai: [], catatan: '' };
+                // Dari daftar "Belum diuji": siswa (dan ujiannya) langsung terisi
+                bukaNilaiLisan(siswaId = null, ujianId = null) {
+                    this.formLisan = { siswa_id: siswaId, ujian_lisan_id: ujianId, tanggal: HARI_INI, nilai: [], catatan: '' };
                     this.cariSantriLisan = '';
                     this.adaNilaiLama = false;
                     this.modalNilaiLisan = true;
+                    this.isiNilaiLama();
                 },
                 ubahNilaiLisan(n) {
                     this.formLisan = { siswa_id: n.siswa_id, ujian_lisan_id: n.ujian_id, tanggal: n.tanggal, nilai: [], catatan: '' };
                     this.modalNilaiLisan = true;
                     this.isiNilaiLama();
                 },
-                pilihSantriLisan(id) { this.formLisan.siswa_id = id; this.isiNilaiLama(); },
+                pilihSantriLisan(id) {
+                    this.formLisan.siswa_id = id;
+                    // Ujian yang tidak diikuti siswa ini tidak ikut terpilih
+                    if (!this.liUjianSantri.some((u) => u.id === this.formLisan.ujian_lisan_id)) this.formLisan.ujian_lisan_id = null;
+                    this.isiNilaiLama();
+                },
                 pilihUjianLisan(id) { this.formLisan.ujian_lisan_id = id; this.isiNilaiLama(); },
                 // Kalau santri + ujian + tanggal ini sudah dinilai, nilainya dimunculkan (tinggal diperbarui)
                 isiNilaiLama() {
@@ -342,6 +354,7 @@ $bagian = [
                     try {
                         const json = await kirim(RUTE_LISAN.hapusNilai.replace('__ID__', n.id), 'DELETE');
                         this.nilaiLisan = this.nilaiLisan.filter((x) => x.id !== n.id);
+                        this.ujianLisan.forEach((u) => { u.jumlah_nilai = this.nilaiLisan.filter((x) => x.ujian_id === u.id).length; });
                         window.notifikasi?.sukses(json.message);
                     } catch (e) { gagal(e); } finally { this.menghapus = null; }
                 },

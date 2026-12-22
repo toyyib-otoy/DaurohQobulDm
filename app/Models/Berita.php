@@ -248,7 +248,7 @@ class Berita extends Model
     /** Data untuk daftar Vue (admin & Berita Saya) */
     public function baris(): array
     {
-        $fmt = fn ($t) => $t?->copy()->timezone(self::ZONA)->locale('id')->translatedFormat('d M Y, H:i');
+        $fmt = fn ($t) => $t?->copy()->timezone(self::ZONA)->locale(app()->getLocale())->translatedFormat('d M Y, H:i');
 
         return [
             'id' => $this->id,

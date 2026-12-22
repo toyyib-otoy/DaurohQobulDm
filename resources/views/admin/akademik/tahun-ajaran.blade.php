@@ -13,8 +13,8 @@ use App\Models\Absensi;
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
 $input = 'mt-1 w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200 border-0 px-3 py-2.5 text-sm text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none';
 $label = 'block text-xs font-semibold text-slate-600';
-$hijri = fn ($tgl) => $tgl ? Absensi::hijriyah($tgl->toDateString()) : null;
-$tgl = fn ($t) => $t?->locale('id')->translatedFormat('d M Y');
+$hijri = fn ($tgl) => $tgl ? Absensi::hijriyahTampil($tgl->toDateString()) : null;
+$tgl = fn ($t) => $t?->locale(app()->getLocale())->translatedFormat('d M Y');
 $tombol = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ring-1 transition-colors';
 @endphp
 
@@ -204,7 +204,7 @@ $tombol = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-se
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const FMT_HIJRIYAH = new Intl.DateTimeFormat('id-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
+        const FMT_HIJRIYAH = new Intl.DateTimeFormat(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal(true)), { day: 'numeric', month: 'long', year: 'numeric' });
 
         Vue.createApp({
             data() {

@@ -162,12 +162,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->latest()->take(5)->get(['id', 'nama_lengkap', 'nomor_pendaftaran', 'created_at']) as $p) {
                 $items[] = static::item('pendaftar_baru',
-                    'Pendaftar baru: <b>' . \App\Support\TeksAman::e($p->nama_lengkap) . '</b>',
+                    __('Pendaftar baru: :nama', ['nama' => '<b>' . \App\Support\TeksAman::e($p->nama_lengkap) . '</b>']),
                     $p->nomor_pendaftaran,
                     route('admin.pendaftaran.show', $p->id),
                     $p->created_at, 'pendaftar_baru:' . $p->id);
             }
-            $items[] = static::lainnya('pendaftar_baru', $n, $q, 'dan :n pendaftar baru lainnya', Route::has('admin.pendaftaran.index') ? route('admin.pendaftaran.index') : null);
+            $items[] = static::lainnya('pendaftar_baru', $n, $q, __('dan :n pendaftar baru lainnya'), Route::has('admin.pendaftaran.index') ? route('admin.pendaftaran.index') : null);
         }
 
         // 1b. Pendaftar asatid baru: satu baris per pendaftar (5 terbaru)
@@ -176,12 +176,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->latest()->take(5)->get(['id', 'nama_lengkap', 'nomor_pendaftaran', 'created_at']) as $a) {
                 $items[] = static::item('asatid_baru',
-                    'Pendaftar asatid baru: <b>' . \App\Support\TeksAman::e($a->nama_lengkap) . '</b>',
+                    __('Pendaftar asatid baru: :nama', ['nama' => '<b>' . \App\Support\TeksAman::e($a->nama_lengkap) . '</b>']),
                     $a->nomor_pendaftaran,
                     route('admin.asatid.show', $a->id),
                     $a->created_at, 'asatid_baru:' . $a->id);
             }
-            $items[] = static::lainnya('asatid_baru', $n, $q, 'dan :n pendaftar asatid lainnya', Route::has('admin.asatid.index') ? route('admin.asatid.index') : null);
+            $items[] = static::lainnya('asatid_baru', $n, $q, __('dan :n pendaftar asatid lainnya'), Route::has('admin.asatid.index') ? route('admin.asatid.index') : null);
         }
 
         // 1c. Pendaftar admin baru: satu baris per pendaftar (5 terbaru)
@@ -190,12 +190,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->latest()->take(5)->get(['id', 'nama_lengkap', 'nomor_pendaftaran', 'created_at']) as $a) {
                 $items[] = static::item('admin_baru',
-                    'Pendaftar admin baru: <b>' . \App\Support\TeksAman::e($a->nama_lengkap) . '</b>',
+                    __('Pendaftar admin baru: :nama', ['nama' => '<b>' . \App\Support\TeksAman::e($a->nama_lengkap) . '</b>']),
                     $a->nomor_pendaftaran,
                     route('admin.data-admin.show', $a->id),
                     $a->created_at, 'admin_baru:' . $a->id);
             }
-            $items[] = static::lainnya('admin_baru', $n, $q, 'dan :n pendaftar admin lainnya', Route::has('admin.data-admin.index') ? route('admin.data-admin.index') : null);
+            $items[] = static::lainnya('admin_baru', $n, $q, __('dan :n pendaftar admin lainnya'), Route::has('admin.data-admin.index') ? route('admin.data-admin.index') : null);
         }
 
         // 2. Catatan dari peserta: satu baris per pendaftar (5 terbaru)
@@ -205,12 +205,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->latest()->take(5)->get(['id', 'nama_lengkap', 'catatan_peserta', 'created_at']) as $p) {
                 $items[] = static::item('catatan_peserta',
-                    '<b>' . \App\Support\TeksAman::e($p->nama_lengkap) . '</b> menulis catatan untuk admin',
-                    'Baca di detail siswa',
+                    __(':nama menulis catatan untuk admin', ['nama' => '<b>' . \App\Support\TeksAman::e($p->nama_lengkap) . '</b>']),
+                    __('Baca di detail siswa'),
                     route('admin.pendaftaran.show', $p->id),
                     $p->created_at, 'catatan_peserta:' . $p->id . ':' . crc32((string) $p->catatan_peserta));
             }
-            $items[] = static::lainnya('catatan_peserta', $n, $q, 'dan :n catatan peserta lainnya', Route::has('admin.pendaftaran.index') ? route('admin.pendaftaran.index') : null);
+            $items[] = static::lainnya('catatan_peserta', $n, $q, __('dan :n catatan peserta lainnya'), Route::has('admin.pendaftaran.index') ? route('admin.pendaftaran.index') : null);
         }
 
         // Pesan dari peserta (dasbor siswa) yang belum dibaca admin
@@ -219,12 +219,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->with('peserta:id,nama_lengkap')->latest()->take(5)->get() as $p) {
                 $items[] = static::item('pesan_peserta',
-                    '<b>' . \App\Support\TeksAman::e($p->peserta?->nama_lengkap ?? 'Peserta') . '</b> mengirim pesan: ' . \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($p->judul ?: $p->isi, 40)),
-                    'Buka Pesan Peserta',
+                    __(':nama mengirim pesan: :isi', ['nama' => '<b>' . \App\Support\TeksAman::e($p->peserta?->nama_lengkap ?? __('Peserta')) . '</b>', 'isi' => \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($p->judul ?: $p->isi, 40))]),
+                    __('Buka Pesan Peserta'),
                     route('admin.pesan-peserta.show', $p->pendaftaran_siswa_id),
                     $p->created_at, 'pesan_peserta:' . $p->id);
             }
-            $items[] = static::lainnya('pesan_peserta', $n, $q, 'dan :n pesan peserta lainnya', Route::has('admin.pesan-peserta.index') ? route('admin.pesan-peserta.index') : null);
+            $items[] = static::lainnya('pesan_peserta', $n, $q, __('dan :n pesan peserta lainnya'), Route::has('admin.pesan-peserta.index') ? route('admin.pesan-peserta.index') : null);
         }
 
         // Pesan dari asatid (dasbor asatid > Pesan untuk Admin) yang belum dibaca admin
@@ -234,12 +234,12 @@ class NotifikasiAdmin
             $nama = PendaftaranAsatid::whereIn('user_id', (clone $q)->select('user_id'))->pluck('nama_lengkap', 'user_id');
             foreach ((clone $q)->latest('id')->take(5)->get() as $p) {
                 $items[] = static::item('pesan_asatid',
-                    '<b>' . \App\Support\TeksAman::e($nama[$p->user_id] ?? 'Asatid') . '</b> mengirim pesan: ' . \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($p->judul ?: $p->isi, 40)),
-                    'Buka Kotak Pesan › Asatid',
+                    __(':nama mengirim pesan: :isi', ['nama' => '<b>' . \App\Support\TeksAman::e($nama[$p->user_id] ?? __('Asatid')) . '</b>', 'isi' => \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($p->judul ?: $p->isi, 40))]),
+                    __('Buka Kotak Pesan › Asatid'),
                     route('admin.pesan-peserta.asatid.show', $p->user_id),
                     $p->created_at, 'pesan_asatid:' . $p->id);
             }
-            $items[] = static::lainnya('pesan_asatid', $n, $q, 'dan :n pesan asatid lainnya', route('admin.pesan-peserta.index', ['asal' => 'asatid']));
+            $items[] = static::lainnya('pesan_asatid', $n, $q, __('dan :n pesan asatid lainnya'), route('admin.pesan-peserta.index', ['asal' => 'asatid']));
         }
 
         // Pesan pengunjung landing page (Hubungi Admin) yang belum dibaca
@@ -248,12 +248,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->latest('id')->take(5)->get() as $p) {
                 $items[] = static::item('pesan_umum',
-                    '<b>' . \App\Support\TeksAman::e($p->nama) . '</b> (pengunjung) mengirim pesan: ' . \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($p->isi, 40)),
-                    'Buka Kotak Pesan › Umum',
+                    __(':nama (pengunjung) mengirim pesan: :isi', ['nama' => '<b>' . \App\Support\TeksAman::e($p->nama) . '</b>', 'isi' => \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($p->isi, 40))]),
+                    __('Buka Kotak Pesan › Umum'),
                     route('admin.pesan-peserta.index', ['asal' => 'umum']),
                     $p->created_at, 'pesan_umum:' . $p->id);
             }
-            $items[] = static::lainnya('pesan_umum', $n, $q, 'dan :n pesan pengunjung lainnya', route('admin.pesan-peserta.index', ['asal' => 'umum']));
+            $items[] = static::lainnya('pesan_umum', $n, $q, __('dan :n pesan pengunjung lainnya'), route('admin.pesan-peserta.index', ['asal' => 'umum']));
         }
 
         // Berita asatid & siswa yang menunggu diperiksa (Landing Page > Berita > Kotak Masuk)
@@ -262,12 +262,12 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->latest('id')->take(5)->get() as $b) {
                 $items[] = static::item('berita_baru',
-                    '<b>' . \App\Support\TeksAman::e($b->penulis_nama) . '</b> (' . \App\Support\TeksAman::e(mb_strtolower(\App\Models\Berita::labelPeran($b->penulis_peran))) . ') mengirim berita: ' . \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($b->judul, 40)),
-                    'Buka Landing Page › Berita › Kotak Masuk',
+                    __(':nama (:peran) mengirim berita: :judul', ['nama' => '<b>' . \App\Support\TeksAman::e($b->penulis_nama) . '</b>', 'peran' => \App\Support\TeksAman::e(mb_strtolower(\App\Models\Berita::labelPeran($b->penulis_peran))), 'judul' => \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($b->judul, 40))]),
+                    __('Buka Landing Page › Berita › Kotak Masuk'),
                     route('admin.berita.index', ['tab' => 'menunggu']),
                     $b->created_at, 'berita_baru:' . $b->id);
             }
-            $items[] = static::lainnya('berita_baru', $n, $q, 'dan :n berita lainnya menunggu diperiksa', route('admin.berita.index', ['tab' => 'menunggu']));
+            $items[] = static::lainnya('berita_baru', $n, $q, __('dan :n berita lainnya menunggu diperiksa'), route('admin.berita.index', ['tab' => 'menunggu']));
         }
 
         // Foto (album) asatid & siswa yang menunggu diperiksa (Landing Page > Galeri Foto > Kotak Masuk)
@@ -276,13 +276,13 @@ class NotifikasiAdmin
             $total += $n = (clone $q)->count();
             foreach ((clone $q)->withCount('foto')->latest('id')->take(5)->get() as $a) {
                 $items[] = static::item('foto_baru',
-                    '<b>' . \App\Support\TeksAman::e($a->penulis_nama) . '</b> (' . \App\Support\TeksAman::e(mb_strtolower(\App\Models\Berita::labelPeran($a->penulis_peran))) . ') mengirim ' . (int) $a->foto_count . ' foto'
+                    __(':nama (:peran) mengirim :n foto', ['nama' => '<b>' . \App\Support\TeksAman::e($a->penulis_nama) . '</b>', 'peran' => \App\Support\TeksAman::e(mb_strtolower(\App\Models\Berita::labelPeran($a->penulis_peran))), 'n' => (int) $a->foto_count])
                         . ($a->keterangan ? ': ' . \App\Support\TeksAman::e(\Illuminate\Support\Str::limit($a->keterangan, 40)) : ''),
-                    'Buka Landing Page › Galeri Foto › Kotak Masuk',
+                    __('Buka Landing Page › Galeri Foto › Kotak Masuk'),
                     route('admin.galeri.index', ['tab' => 'masuk']),
                     $a->created_at, 'foto_baru:' . $a->id);
             }
-            $items[] = static::lainnya('foto_baru', $n, $q, 'dan :n kiriman foto lainnya menunggu diperiksa', route('admin.galeri.index', ['tab' => 'masuk']));
+            $items[] = static::lainnya('foto_baru', $n, $q, __('dan :n kiriman foto lainnya menunggu diperiksa'), route('admin.galeri.index', ['tab' => 'masuk']));
         }
 
         // Aktivitas asatid & siswa 24 jam terakhir (AktivitasPengguna): satu baris per aktivitas (5 terbaru per peran)
@@ -300,11 +300,11 @@ class NotifikasiAdmin
             $urlAktivitas = Route::has('admin.aktivitas.index') ? route('admin.aktivitas.index', ['peran' => $peran]) : null;
             foreach ($daftar as $a) {
                 $items[] = static::item('aktivitas_' . $peran,
-                    '<b>' . \App\Support\TeksAman::e($a->nama ?? $label) . '</b> ' . \App\Support\TeksAman::e($a->aksi),
-                    $label . ' · ' . $a->created_at->timezone('Asia/Jakarta')->format('H:i'),
+                    '<b>' . \App\Support\TeksAman::e($a->nama ?? __($label)) . '</b> ' . \App\Support\TeksAman::e($a->aksiTampil()),
+                    __($label) . ' · ' . $a->created_at->timezone('Asia/Jakarta')->format('H:i'),
                     $urlAktivitas, $a->created_at, 'aktivitas:' . $a->id);
             }
-            $items[] = static::lainnya('aktivitas_' . $peran, $n, $q, 'dan :n aktivitas ' . strtolower($label) . ' lainnya (24 jam)', $urlAktivitas);
+            $items[] = static::lainnya('aktivitas_' . $peran, $n, $q, $peran === 'asatid' ? __('dan :n aktivitas asatid lainnya (24 jam)') : __('dan :n aktivitas siswa lainnya (24 jam)'), $urlAktivitas);
         }
 
         // 3-5. Ringkasan per jenis (satu baris berisi jumlah)
@@ -315,15 +315,15 @@ class NotifikasiAdmin
                         $w->orWhere($kolom, false)->orWhereNull($kolom);
                     }
                 }),
-                ':n santri diterima, persyaratannya belum lengkap',
+                __(':n santri diterima, persyaratannya belum lengkap'),
             ],
             'belum_kelas' => [
                 fn ($q) => $q->whereNull('kelas_id'),
-                ':n santri diterima belum dapat kelas',
+                __(':n santri diterima belum dapat kelas'),
             ],
             'belum_kamar' => [
                 fn ($q) => $q->where(fn ($w) => $w->whereNull('kamar_id')->orWhereNull('nomor_kasur')),
-                ':n santri diterima belum dapat kamar/kasur',
+                __(':n santri diterima belum dapat kamar/kasur'),
             ],
         ];
         foreach ($ringkasan as $jenis => [$saring, $teks]) {
@@ -335,7 +335,7 @@ class NotifikasiAdmin
                 $total += $n;
                 // Persyaratan: langsung buka Data Santri yang tersaring "Belum lengkap"
                 $url = $jenis === 'syarat_belum_lengkap' && $urlSantri ? $urlSantri . '?syarat=kurang' : $urlSantri;
-                $items[] = static::item($jenis, str_replace(':n', '<b>' . $n . '</b>', $teks), 'Lihat data santri', $url, null, "{$jenis}:{$n}", $n);
+                $items[] = static::item($jenis, str_replace(':n', '<b>' . $n . '</b>', $teks), __('Lihat data santri'), $url, null, "{$jenis}:{$n}", $n);
             }
         }
 
@@ -348,8 +348,8 @@ class NotifikasiAdmin
             $total += $kamarPenuh->count();
             foreach ($kamarPenuh as $k) {
                 $items[] = static::item('kamar_penuh',
-                    'Kamar <b>' . \App\Support\TeksAman::e($k->nama) . '</b> sudah penuh',
-                    "{$k->santri_count}/{$k->kapasitas} santri",
+                    __('Kamar :nama sudah penuh', ['nama' => '<b>' . \App\Support\TeksAman::e($k->nama) . '</b>']),
+                    __(':isi/:kapasitas santri', ['isi' => $k->santri_count, 'kapasitas' => $k->kapasitas]),
                     $urlKamar, null, "kamar_penuh:{$k->id}:{$k->santri_count}");
             }
         }
@@ -384,7 +384,7 @@ class NotifikasiAdmin
             'teks' => $teksHtml, // sudah di-escape di atas (e()), aman ditampilkan dengan {!! !!}
             'keterangan' => $keterangan,
             'url' => $url,
-            'waktu' => $waktu?->locale('id')->diffForHumans(),
+            'waktu' => $waktu?->locale(app()->getLocale())->diffForHumans(),
             'ikon' => static::IKON[$j['ikon']],
             'warna' => static::WARNA[$j['warna']],
         ];

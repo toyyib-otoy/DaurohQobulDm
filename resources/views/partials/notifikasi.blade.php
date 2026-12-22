@@ -78,7 +78,8 @@
             const g = GAYA[jenis] || GAYA.info;
             const durasi = lama ?? g.lama;
             const w = wadah();
-            while (w.children.length >= MAKS) tutup(w.firstElementChild);
+            // Paling banyak MAKS kartu: yang terlama ditutup. (Kartu baru hilang 0,25 detik kemudian, jadi jangan ditunggu dengan while: halaman macet.)
+            [...w.children].filter((k) => !k.dataset.tutup).slice(0, 1 - MAKS).forEach(tutup);
 
             const kartu = document.createElement('div');
             kartu.className = 'notif-kartu pointer-events-auto overflow-hidden rounded-2xl bg-white/95 backdrop-blur-md ring-1 ring-slate-200/80 shadow-[0_20px_40px_-16px_rgba(11,51,44,0.35)]';

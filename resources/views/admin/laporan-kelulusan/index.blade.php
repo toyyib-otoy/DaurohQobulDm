@@ -247,7 +247,7 @@ $ikonWa = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d=
             if (!res.ok) throw new Error(json.errors ? Object.values(json.errors)[0][0] : (json.message || @js(__('Gagal menyimpan. Coba lagi.'))));
             return json;
         }
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
         const gagal = (pesan) => (window.notifikasi ? window.notifikasi.gagal(pesan) : alert(pesan));
         const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
         const PESAN = @json($pesan);

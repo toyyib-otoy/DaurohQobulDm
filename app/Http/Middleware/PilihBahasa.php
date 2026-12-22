@@ -13,6 +13,15 @@ class PilihBahasa
 {
     public const BAHASA = ['id' => 'Indonesia', 'ar' => 'العربية'];
 
+    /** Kode bahasa untuk tanggal yang disusun browser (Intl.DateTimeFormat). Arab: angka tetap 0-9. */
+    public static function kodeTanggal(bool $hijriyah = false): string
+    {
+        return match (app()->getLocale()) {
+            'ar' => $hijriyah ? 'ar-u-ca-islamic-umalqura-nu-latn' : 'ar-u-ca-gregory-nu-latn',
+            default => $hijriyah ? 'id-u-ca-islamic-umalqura' : 'id-ID',
+        };
+    }
+
     public function handle(Request $request, Closure $next)
     {
         $kode = $request->cookie('bahasa');

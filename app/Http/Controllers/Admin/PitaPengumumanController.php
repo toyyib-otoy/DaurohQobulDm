@@ -22,13 +22,13 @@ class PitaPengumumanController extends Controller
     {
         return view('admin.landing-pengumuman', [
             'daftar' => $this->daftar(),
-            'jenis' => PitaPengumuman::semuaJenis(),
+            'jenis' => PitaPengumuman::labelJenis(),
             'jenisBawaan' => array_keys(PitaPengumuman::JENIS),
-            'tujuan' => PitaPengumuman::TUJUAN,
+            'tujuan' => array_map(fn ($n) => __($n), PitaPengumuman::TUJUAN),
             'warna' => PitaPengumuman::WARNA,
             'tampilan' => PitaPengumuman::tampilan(),
-            'pilihanPosisi' => PitaPengumuman::POSISI,
-            'pilihanUkuran' => PitaPengumuman::UKURAN,
+            'pilihanPosisi' => array_map(fn ($n) => __($n), PitaPengumuman::POSISI),
+            'pilihanUkuran' => array_map(fn ($n) => __($n), PitaPengumuman::UKURAN),
         ]);
     }
 
@@ -42,7 +42,7 @@ class PitaPengumumanController extends Controller
         Pengaturan::simpanPusat('pita_posisi', $data['posisi']);
         Pengaturan::simpanPusat('pita_ukuran', $data['ukuran']);
 
-        return $this->balas('Tampilan pita disimpan.');
+        return $this->balas(__('Tampilan pita disimpan.'));
     }
 
     public function store(Request $request): JsonResponse
@@ -51,28 +51,28 @@ class PitaPengumumanController extends Controller
         $data['urutan'] = (int) PitaPengumuman::max('urutan') + 1;
         PitaPengumuman::create($data);
 
-        return $this->balas('Pengumuman ditambahkan.');
+        return $this->balas(__('Pengumuman ditambahkan.'));
     }
 
     public function update(Request $request, PitaPengumuman $pita): JsonResponse
     {
         $pita->update($this->validasi($request, $pita));
 
-        return $this->balas('Pengumuman diperbarui.');
+        return $this->balas(__('Pengumuman diperbarui.'));
     }
 
     public function toggle(PitaPengumuman $pita): JsonResponse
     {
         $pita->update(['is_active' => ! $pita->is_active]);
 
-        return $this->balas($pita->is_active ? 'Pengumuman dihidupkan.' : 'Pengumuman dimatikan.');
+        return $this->balas($pita->is_active ? __('Pengumuman dihidupkan.') : __('Pengumuman dimatikan.'));
     }
 
     public function destroy(PitaPengumuman $pita): JsonResponse
     {
         $pita->delete();
 
-        return $this->balas('Pengumuman dihapus.');
+        return $this->balas(__('Pengumuman dihapus.'));
     }
 
     /** Tambah jenis pengumuman baru (mis. "Ujian", "Libur") */
@@ -80,17 +80,17 @@ class PitaPengumumanController extends Controller
     {
         $nama = trim(preg_replace('/\s+/', ' ', (string) $request->input('nama')));
         $request->merge(['nama' => $nama]);
-        $request->validate(['nama' => ['required', 'string', 'max:20']], [], ['nama' => 'nama jenis']);
+        $request->validate(['nama' => ['required', 'string', 'max:20']], [], ['nama' => __('nama jenis')]);
 
         $semua = PitaPengumuman::semuaJenis();
         $sudahAda = collect($semua)->contains(fn ($n, $k) => mb_strtolower($n) === mb_strtolower($nama) || mb_strtolower($k) === mb_strtolower($nama));
         if ($sudahAda) {
-            return response()->json(['message' => "Jenis \"{$nama}\" sudah ada."], 422);
+            return response()->json(['message' => __('Jenis ":nama" sudah ada.', ['nama' => $nama])], 422);
         }
 
         PitaPengumuman::simpanJenisTambahan([...PitaPengumuman::jenisTambahan(), $nama]);
 
-        return response()->json(['pesan' => "Jenis \"{$nama}\" ditambahkan.", 'jenis' => PitaPengumuman::semuaJenis(), 'nama' => $nama]);
+        return response()->json(['pesan' => __('Jenis ":nama" ditambahkan.', ['nama' => $nama]), 'jenis' => PitaPengumuman::labelJenis(), 'nama' => $nama]);
     }
 
     /** Hapus jenis tambahan. Pengumuman yang sudah memakainya tetap menampilkan nama jenis itu. */
@@ -98,14 +98,14 @@ class PitaPengumumanController extends Controller
     {
         $nama = (string) $request->input('nama');
         if (array_key_exists($nama, PitaPengumuman::JENIS)) {
-            return response()->json(['message' => 'Jenis bawaan tidak bisa dihapus.'], 422);
+            return response()->json(['message' => __('Jenis bawaan tidak bisa dihapus.')], 422);
         }
         $dipakai = PitaPengumuman::where('jenis', $nama)->count();
         PitaPengumuman::simpanJenisTambahan(array_diff(PitaPengumuman::jenisTambahan(), [$nama]));
 
         return response()->json([
-            'pesan' => "Jenis \"{$nama}\" dihapus dari pilihan." . ($dipakai ? " ({$dipakai} pengumuman lama tetap memakai nama ini.)" : ''),
-            'jenis' => PitaPengumuman::semuaJenis(),
+            'pesan' => __('Jenis ":nama" dihapus dari pilihan.', ['nama' => $nama]) . ($dipakai ? ' ' . __('(:n pengumuman lama tetap memakai nama ini.)', ['n' => $dipakai]) : ''),
+            'jenis' => PitaPengumuman::labelJenis(),
         ]);
     }
 
@@ -117,7 +117,7 @@ class PitaPengumumanController extends Controller
             PitaPengumuman::whereKey($id)->update(['urutan' => $i + 1]);
         }
 
-        return $this->balas('Urutan disimpan.');
+        return $this->balas(__('Urutan disimpan.'));
     }
 
     private function validasi(Request $request, ?PitaPengumuman $pita = null): array
@@ -139,18 +139,18 @@ class PitaPengumumanController extends Controller
             'warna_hex' => ['nullable', 'required_if:warna,sendiri', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'is_active' => ['boolean'],
         ], [
-            'warna_hex.required_if' => 'Pilih warna sendiri dulu.',
-            'warna_hex.regex' => 'Kode warna tidak valid (contoh: #0f766e).',
-            'selesai_lokal.after' => 'Waktu selesai harus setelah waktu mulai.',
-            'tampil_sejak_lokal.before_or_equal' => '"Tampil sejak" tidak boleh setelah waktu mulai.',
-            'tombol_url.regex' => 'Alamat tombol harus diawali https://, / atau #.',
-            'tombol_teks.required_with' => 'Isi juga tulisan tombolnya.',
-            'tombol_url.required_with' => 'Isi juga alamat tujuan tombolnya.',
+            'warna_hex.required_if' => __('Pilih warna sendiri dulu.'),
+            'warna_hex.regex' => __('Kode warna tidak valid (contoh: #0f766e).'),
+            'selesai_lokal.after' => __('Waktu selesai harus setelah waktu mulai.'),
+            'tampil_sejak_lokal.before_or_equal' => __('"Tampil sejak" tidak boleh setelah waktu mulai.'),
+            'tombol_url.regex' => __('Alamat tombol harus diawali https://, / atau #.'),
+            'tombol_teks.required_with' => __('Isi juga tulisan tombolnya.'),
+            'tombol_url.required_with' => __('Isi juga alamat tujuan tombolnya.'),
         ], [
-            'judul' => 'judul',
-            'mulai_lokal' => 'waktu mulai',
-            'selesai_lokal' => 'waktu selesai',
-            'tampil_sejak_lokal' => 'tampil sejak',
+            'judul' => __('judul'),
+            'mulai_lokal' => __('waktu mulai'),
+            'selesai_lokal' => __('waktu selesai'),
+            'tampil_sejak_lokal' => __('tampil sejak'),
         ]);
 
         // Isian form dalam WIB -> simpan UTC

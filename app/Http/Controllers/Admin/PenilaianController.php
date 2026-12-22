@@ -92,7 +92,8 @@ class PenilaianController extends Controller
             'soalUjian'  => SoalUjian::with(['pembuat:id,name', 'pemeriksa:id,name'])->latest('id')->get()
                 ->tap(fn ($s) => NamaArab::untukUser($s->pluck('dibuat_oleh')))
                 ->map(fn (SoalUjian $s) => $s->baris())->values(),
-            'panelUjian' => $request->query('panel') === 'soal' ? 'soal' : 'nilai', // tab Ujian: panel Nilai | Soal Ujian
+            // tab Ujian: panel Nilai | Soal Ujian | Jawaban Siswa | Tugas Mengoreksi Soal
+            'panelUjian' => in_array($request->query('panel'), ['soal', 'jawaban', 'tugas'], true) ? $request->query('panel') : 'nilai',
             // Bulan ajaran untuk Pengaturan Ujian (centang bulan) & saringan bulan, urut tahun ajaran lalu urutan bulan
             'bulanUjian' => BulanAjaran::with('tahunAjaran:id,nama')->orderBy('tahun_ajaran_id')->orderBy('urutan')->get()
                 ->map(fn ($b) => ['id' => $b->id, 'nama' => $b->nama, 'ta' => $b->tahunAjaran?->nama, 'ta_id' => $b->tahun_ajaran_id, 'urutan' => (int) $b->urutan, 'aktif' => (bool) $b->is_active])->values(),
@@ -113,6 +114,12 @@ class PenilaianController extends Controller
             'nilai_pertanyaan'   => ['required', 'array', 'min:1', 'max:' . UjianLisan::MAKS_PERTANYAAN],
             'nilai_pertanyaan.*' => ['required', 'integer', 'min:1', 'max:' . UjianLisan::MAKS_NILAI],
             'is_active'          => ['boolean'],
+            // Siswa yang ikut: semua, atau kelas_ids dan / atau siswa_ids
+            'semua_siswa'        => ['sometimes', 'boolean'],
+            'kelas_ids'          => ['array'],
+            'kelas_ids.*'        => ['integer'],
+            'siswa_ids'          => ['array'],
+            'siswa_ids.*'        => ['integer'],
         ], [
             'bidang_ilmu_id.required'     => __('Pilih fan / kategori.'),
             'bidang_ilmu_id.exists'       => __('Fan / kategori tidak ditemukan.'),
@@ -130,7 +137,12 @@ class PenilaianController extends Controller
             'kitab_id'         => $data['kitab_id'] ?? null,
             'nilai_pertanyaan' => $data['nilai_pertanyaan'],
             'is_active'        => $data['is_active'] ?? true,
-        ])->save();
+        ]);
+        // Tidak ikut dikirim (tombol Aktif / Mati) = pesertanya tetap
+        if (array_key_exists('semua_siswa', $data)) {
+            $ujian->aturPeserta((bool) $data['semua_siswa'], $data['kelas_ids'] ?? [], $data['siswa_ids'] ?? []);
+        }
+        $ujian->save();
 
         return response()->json([
             'message' => $ujian->wasRecentlyCreated ? __('Ujian lisan ditambahkan.') : __('Pengaturan ujian lisan disimpan.'),

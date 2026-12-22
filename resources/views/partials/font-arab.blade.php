@@ -18,6 +18,8 @@
 
     /* 2. Menu turun (lonceng & profil): menempel ke kiri, bukan ke kanan */
     [dir="rtl"] .absolute.right-0 { right: auto; left: 0; }
+    /*    Di HP panel lonceng peserta & asatid ditarik ke tepi layar (-mr-14): tarikannya ikut pindah ke kiri */
+    @media (max-width: 639px) { [dir="rtl"] .absolute.right-0.-mr-14 { margin-right: 0; margin-left: -3.5rem; } }
 
     /* 3. "ml-auto" (dorong ke ujung): ujungnya sekarang di kiri */
     [dir="rtl"] .ml-auto { margin-left: 0; margin-right: auto; }

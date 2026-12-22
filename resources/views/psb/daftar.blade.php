@@ -24,7 +24,7 @@
 
             <div class="relative max-w-5xl mx-auto px-4 text-center">
                 <a href="/">
-                    <div class="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#eff5f0] ring-4 ring-white/10 shadow-xl shadow-black/30 flex items-center justify-center overflow-hidden" title="Kembali Ke beranda">
+                    <div class="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#eff5f0] ring-4 ring-white/10 shadow-xl shadow-black/30 flex items-center justify-center overflow-hidden" title="{{ __('Kembali ke beranda') }}">
                         <img src="{{ asset('images/Logo dar4.png') }}" alt="{{ __('Logo Dauroh Qobul') }}" class="w-full h-full object-contain">
                     </div>
                 </a>

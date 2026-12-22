@@ -47,7 +47,7 @@
                     <div class="rounded-2xl bg-[#f5f9f7] ring-1 ring-slate-100 p-3.5">
                         <label for="syarat_no_paspor" class="block text-sm font-semibold text-slate-700">{{ __('No Paspor') }}</label>
                         <input type="number" min="1" max="200" id="syarat_no_paspor" name="syarat_no_paspor"
-                            value="{{ old('syarat_no_paspor', $p->syarat_no_paspor) }}"
+                            value="{{ old('syarat_no_paspor', $p->syarat_no_paspor ?: '') }}"
                             class="mt-2 w-full bg-white border border-slate-200 rounded-xl py-2 px-4 text-sm focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20">
                         @error('syarat_no_paspor')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>

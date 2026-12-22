@@ -93,7 +93,7 @@ class DashboardController extends Controller
             'user' => $request->user(),
             'sesi' => SesiAplikasi::aktif(),
             'hariIni' => $hariIni,
-            'hijriyah' => Absensi::hijriyah($hariIni->toDateString()),
+            'hijriyah' => Absensi::hijriyahTampil($hariIni->toDateString()),
             'kalender' => KalenderPendidikan::ringkasDasbor($hariIni), // sedang berjalan + akan datang
             'angka' => [
                 'diterima' => (int) ($status[PendaftaranSiswa::DITERIMA] ?? 0),

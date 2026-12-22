@@ -47,7 +47,7 @@ class PendaftaranAdminController extends Controller
         session(['admin_daftar_sukses' => $admin->nomor_pendaftaran]);
 
         return response()->json([
-            'message'  => 'Pendaftaran berhasil.',
+            'message'  => __('Pendaftaran berhasil.'),
             'redirect' => route('pendaftaran-admin.sukses', $admin->nomor_pendaftaran),
         ]);
     }

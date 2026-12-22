@@ -21,7 +21,7 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
                     <h2 class="font-bold text-slate-800">{{ $p->judul ?: ($p->balasan_untuk_id ? __('Balasan admin') : __('Pesan dari admin')) }}</h2>
                     @if ($baru)<span class="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ __('BARU') }}</span>@endif
                 </div>
-                <p class="text-xs text-slate-400">{{ $p->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y · H:i') }}</p>
+                <p class="text-xs text-slate-400">{{ $p->created_at->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('l, d F Y · H:i') }}</p>
             </div>
         </div>
         @if ($p->dibalas)

@@ -110,8 +110,8 @@ class PendaftaranSiswa extends Model
     public function alasanBelumBolehMasuk(): string
     {
         return $this->status === self::DITOLAK
-            ? 'Mohon maaf, pendaftaran Anda tidak diterima, jadi akun siswa tidak bisa dipakai.'
-            : 'Pendaftaran Anda masih menunggu verifikasi admin. Akun siswa bisa dipakai setelah Anda dinyatakan DITERIMA (info dikirim lewat WhatsApp).';
+            ? __('Mohon maaf, pendaftaran Anda tidak diterima, jadi akun siswa tidak bisa dipakai.')
+            : __('Pendaftaran Anda masih menunggu verifikasi admin. Akun siswa bisa dipakai setelah Anda dinyatakan DITERIMA (info dikirim lewat WhatsApp).');
     }
 
     /**

@@ -4,6 +4,7 @@
     Admin membuka "Periksa", mengedit pertanyaan / jawaban / nilai (boleh tambah / hapus butir), menulis catatan,
     lalu "Setujui & kirim ke asatid" (status jadi Disetujui; asatid melihat versi koreksi ini).
     Kiriman asli asatid tetap disimpan (butir_asli), jadi butir yang diubah admin diberi tanda "diubah".
+    Soal yang sudah disetujui punya tombol "Kirim ke siswa" untuk ujian lewat HP (jendelanya di partials/ujian-kirim.blade.php).
     Data: utSoal (SoalUjian::baris, dari partials/ujian.blade.php).
     Vue: window.UJIAN_SOAL (bawah file ini), dipasang sebagai "mixins" di kelas.blade.php. Semua nama diawali "us".
 --}}
@@ -48,7 +49,12 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
                 <template v-if="s.diperiksa"> · {{ __('disetujui') }} <span v-text="s.diperiksa"></span></template>
             </p>
             <x-nama-arab vue="s.oleh_arab" kelas="text-xs text-slate-400" />
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
+            <p v-if="hpTerkirim[s.id]" class="mt-2 text-xs font-bold text-emerald-700" v-text="hpT('terkirim', { n: hpTerkirim[s.id] })"></p>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                <button v-if="s.status === 'disetujui'" type="button" @click="hpBukaKirim(s)" class="w-full sm:w-auto sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0b332c] text-white text-sm font-bold hover:bg-[#135347]">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+                    {{ __('Kirim ke siswa') }}
+                </button>
                 <button type="button" @click="usBuka(s)" class="flex-1 px-4 py-2.5 rounded-2xl text-sm font-bold"
                     :class="s.status === 'menunggu' ? 'bg-[#0b332c] text-white hover:bg-[#135347]' : 'bg-white ring-1 ring-slate-200 text-slate-700 hover:bg-slate-50'">
                     <template v-if="s.status === 'menunggu'">{{ __('Periksa') }}</template>
@@ -80,6 +86,7 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
             </div>
 
             <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500">{{ __('Garis miring = sama-sama benar. Kurung = boleh tidak ditulis siswa.') }} <bdi>واجب / فرض عين</bdi> · <bdi>خديجة (بنت خويلد)</bdi></p>
                 <div v-for="(b, i) in usEdit.butir" :key="b.kunci" class="rounded-2xl ring-1 p-4 space-y-2.5"
                     :class="usBeda(i) ? 'ring-sky-200 bg-sky-50/40' : 'ring-slate-200'">
                     <div class="flex items-center gap-2">

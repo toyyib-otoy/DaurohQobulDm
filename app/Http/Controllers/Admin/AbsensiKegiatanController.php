@@ -104,8 +104,8 @@ class AbsensiKegiatanController extends Controller
             JadwalKegiatan::buatHariIni(); // hari ini termasuk & belum lewat batas alfa -> langsung muncul
 
             return back()->with('success', $request->boolean('aktif')
-                ? 'Kegiatan berulang dibuat. Pada hari yang dipilih, absensinya otomatis muncul di dasbor semua asatid.'
-                : 'Kegiatan berulang dibuat dalam keadaan OFF. Nyalakan saklarnya agar mulai berjalan.');
+                ? __('Kegiatan berulang dibuat. Pada hari yang dipilih, absensinya otomatis muncul di dasbor semua asatid.')
+                : __('Kegiatan berulang dibuat dalam keadaan OFF. Nyalakan saklarnya agar mulai berjalan.'));
         }
 
         $data = $this->validasi($request);
@@ -119,44 +119,44 @@ class AbsensiKegiatanController extends Controller
         ]);
 
         return back()->with('success', $request->boolean('aktif')
-            ? 'Absensi kegiatan dibuat dan sudah tampil di dasbor semua asatid.'
-            : 'Absensi kegiatan dibuat. Tekan "Aktifkan" agar tampil di dasbor asatid.');
+            ? __('Absensi kegiatan dibuat dan sudah tampil di dasbor semua asatid.')
+            : __('Absensi kegiatan dibuat. Tekan "Aktifkan" agar tampil di dasbor asatid.'));
     }
 
     /** PUT /admin/absensi-kegiatan/{absensi} — ubah nama/waktu (selama belum ditutup) */
     public function update(Request $request, Absensi $absensi)
     {
         $this->pastikanDariAdmin($absensi);
-        abort_if($absensi->selesai_at, 422, 'Absensi kegiatan ini sudah ditutup.');
+        abort_if($absensi->selesai_at, 422, __('Absensi kegiatan ini sudah ditutup.'));
 
         $data = $this->validasi($request);
         $absensi->update($data + ['tanggal_hijriyah' => Absensi::hijriyah($data['tanggal'])]);
 
-        return back()->with('success', 'Absensi kegiatan diperbarui.');
+        return back()->with('success', __('Absensi kegiatan diperbarui.'));
     }
 
     /** POST /admin/absensi-kegiatan/{absensi}/aktif — Aktifkan / Nonaktifkan untuk asatid */
     public function aktif(Absensi $absensi)
     {
         $this->pastikanDariAdmin($absensi);
-        abort_if($absensi->selesai_at, 422, 'Absensi kegiatan ini sudah ditutup.');
+        abort_if($absensi->selesai_at, 422, __('Absensi kegiatan ini sudah ditutup.'));
 
         $absensi->update(['aktif' => ! $absensi->aktif]);
 
         return back()->with('success', $absensi->aktif
-            ? 'Diaktifkan: semua asatid sekarang bisa mengabsen kegiatan ini.'
-            : 'Dinonaktifkan: kegiatan ini disembunyikan dari dasbor asatid.');
+            ? __('Diaktifkan: semua asatid sekarang bisa mengabsen kegiatan ini.')
+            : __('Dinonaktifkan: kegiatan ini disembunyikan dari dasbor asatid.'));
     }
 
     /** POST /admin/absensi-kegiatan/{absensi}/tutup — selesai: peserta yang belum tercatat = Alfa */
     public function tutup(Absensi $absensi)
     {
         $this->pastikanDariAdmin($absensi);
-        abort_if($absensi->selesai_at, 422, 'Absensi kegiatan ini sudah ditutup.');
+        abort_if($absensi->selesai_at, 422, __('Absensi kegiatan ini sudah ditutup.'));
 
         $absensi->tutup();
 
-        return back()->with('success', 'Absensi kegiatan ditutup. Peserta yang belum tercatat dihitung Alfa.');
+        return back()->with('success', __('Absensi kegiatan ditutup. Peserta yang belum tercatat dihitung Alfa.'));
     }
 
     /** DELETE /admin/absensi-kegiatan/{absensi} */
@@ -165,7 +165,7 @@ class AbsensiKegiatanController extends Controller
         $this->pastikanDariAdmin($absensi);
         $absensi->delete();
 
-        return back()->with('success', 'Absensi kegiatan dihapus.');
+        return back()->with('success', __('Absensi kegiatan dihapus.'));
     }
 
     /* ---------------- Kegiatan berulang (seperti alarm) ---------------- */
@@ -176,7 +176,7 @@ class AbsensiKegiatanController extends Controller
         $jadwal->update($this->validasi($request, true));
         JadwalKegiatan::buatHariIni();
 
-        return back()->with('success', 'Kegiatan berulang diperbarui. Berlaku mulai absensi berikutnya.');
+        return back()->with('success', __('Kegiatan berulang diperbarui. Berlaku mulai absensi berikutnya.'));
     }
 
     /** POST /admin/absensi-kegiatan/jadwal/{jadwal}/nyala — saklar ON / OFF */
@@ -188,8 +188,8 @@ class AbsensiKegiatanController extends Controller
         }
 
         return back()->with('success', $jadwal->nyala
-            ? 'Kegiatan berulang dinyalakan (ON).'
-            : 'Kegiatan berulang dimatikan (OFF). Absensinya tidak dibuat lagi sampai dinyalakan.');
+            ? __('Kegiatan berulang dinyalakan (ON).')
+            : __('Kegiatan berulang dimatikan (OFF). Absensinya tidak dibuat lagi sampai dinyalakan.'));
     }
 
     /** DELETE /admin/absensi-kegiatan/jadwal/{jadwal} — absensi yang sudah dibuat tetap ada */
@@ -197,7 +197,7 @@ class AbsensiKegiatanController extends Controller
     {
         $jadwal->delete();
 
-        return back()->with('success', 'Kegiatan berulang dihapus. Absensi yang sudah dibuat sebelumnya tetap ada.');
+        return back()->with('success', __('Kegiatan berulang dihapus. Absensi yang sudah dibuat sebelumnya tetap ada.'));
     }
 
     /** $berulang = true: pilih hari (1=Senin..7=Ahad) sebagai ganti tanggal */
@@ -213,17 +213,17 @@ class AbsensiKegiatanController extends Controller
             'batas_alfa'        => ['required', 'date_format:H:i', 'after:batas_terlambat'],
             'metode'            => ['required', Rule::in(['qr', 'manual'])],
         ], [
-            'jenis_kegiatan_id.required' => 'Pilih nama kegiatan terlebih dahulu.',
-            'jenis_kegiatan_id.exists'   => 'Nama kegiatan tidak ditemukan / sudah nonaktif.',
-            'tanggal.required'           => 'Tanggal wajib diisi.',
-            'hari.required'              => 'Pilih minimal satu hari untuk kegiatan berulang.',
-            'hari.min'                   => 'Pilih minimal satu hari untuk kegiatan berulang.',
-            'jam_mulai.required'         => 'Jam mulai wajib diisi.',
-            'batas_terlambat.required'   => 'Batas terlambat wajib diisi.',
-            'batas_alfa.required'        => 'Batas alfa wajib diisi.',
-            'batas_terlambat.after_or_equal' => 'Batas terlambat tidak boleh sebelum jam mulai.',
-            'batas_alfa.after'           => 'Batas alfa harus setelah batas terlambat.',
-            '*.date_format'              => 'Format jam harus JJ:MM, mis. 20:00.',
+            'jenis_kegiatan_id.required' => __('Pilih nama kegiatan terlebih dahulu.'),
+            'jenis_kegiatan_id.exists'   => __('Nama kegiatan tidak ditemukan / sudah nonaktif.'),
+            'tanggal.required'           => __('Tanggal wajib diisi.'),
+            'hari.required'              => __('Pilih minimal satu hari untuk kegiatan berulang.'),
+            'hari.min'                   => __('Pilih minimal satu hari untuk kegiatan berulang.'),
+            'jam_mulai.required'         => __('Jam mulai wajib diisi.'),
+            'batas_terlambat.required'   => __('Batas terlambat wajib diisi.'),
+            'batas_alfa.required'        => __('Batas alfa wajib diisi.'),
+            'batas_terlambat.after_or_equal' => __('Batas terlambat tidak boleh sebelum jam mulai.'),
+            'batas_alfa.after'           => __('Batas alfa harus setelah batas terlambat.'),
+            '*.date_format'              => __('Format jam harus JJ:MM, mis. 20:00.'),
         ]);
 
         if ($berulang) {

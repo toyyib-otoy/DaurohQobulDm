@@ -5,6 +5,7 @@
             5) catatan untuk santri ini (boleh kosong) -> Simpan. Nilai + catatan masuk ke admin.
     Satu santri + ujian + tanggal = satu nilai: kalau sudah pernah dinilai, nilainya langsung muncul & tinggal diperbarui.
     Nilai langsung masuk ke Admin > Penilaian > Kelas & Pelajaran > Ujian Lisan. Di bawah: nilai terakhir yang diisi asatid ini.
+    Yang tampil hanya siswa yang ikut ujian lisan (diatur admin) atau yang sudah punya nilainya, dengan tanda "Sudah diuji" / "Belum diuji".
     Vue: #isi-ujian-lisan.
 --}}
 @extends('layouts.asatid')
@@ -55,6 +56,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
         </div>
         <template v-else>
             <input type="search" v-model="cari" placeholder="{{ __('Cari nama / nomor / kelas…') }}" class="mt-3 {{ $input }}">
+            <p v-if="siswaIkut.length < siswa.length" class="mt-2 text-xs text-slate-500">{{ __('Yang tampil hanya siswa yang ikut ujian lisan, sesuai pengaturan admin.') }}</p>
             <ul class="mt-2 max-h-80 overflow-y-auto divide-y divide-slate-100 -mx-1 px-1">
                 <li v-for="s in siswaTampil" :key="s.siswa_id">
                     <button type="button" @click="pilihSiswa(s.siswa_id)" class="w-full flex items-center gap-3 py-2.5 text-left">
@@ -64,6 +66,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
                             <span class="block font-semibold text-slate-800 truncate" v-text="s.siswa"></span>
                             <span class="block text-xs text-slate-400 truncate"><span v-text="s.nomor"></span><template v-if="s.kelas"> · <span v-text="s.kelas"></span></template></span>
                         </span>
+                        <span v-if="ujian.length" class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1" :class="tanda(s).warna" v-text="tanda(s).teks"></span>
                     </button>
                 </li>
                 <li v-if="!siswaTampil.length" class="py-6 text-center text-sm text-slate-400">{{ __('Santri tidak ditemukan.') }}</li>
@@ -75,13 +78,14 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
     <section v-if="form.siswa_id" class="{{ $kartu }} p-5">
         <h3 class="flex items-center gap-2 font-bold text-slate-800"><span class="{{ $nomor }}">2</span>{{ __('Pilih fan yang diujikan') }}</h3>
         <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button v-for="u in ujian" :key="u.id" type="button" @click="pilihUjian(u.id)"
+            <button v-for="u in ujianSantri" :key="u.id" type="button" @click="pilihUjian(u.id)"
                 class="w-full min-w-0 flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition-all"
                 :class="form.ujian_lisan_id === u.id ? 'bg-violet-50 ring-2 ring-violet-500' : 'bg-[#f8fbfa] ring-slate-200 hover:bg-white'">
                 <span class="flex-1 min-w-0">
                     <span class="block font-semibold text-slate-800 break-words" v-text="u.fan || '-'"></span>
                     <span v-if="u.kitab" class="block text-sm text-slate-600 break-words" v-text="u.kitab"></span>
                     <span v-if="u.kitab_arab" dir="rtl" class="block text-slate-500 break-words" v-text="u.kitab_arab"></span>
+                    <span v-if="sudahDiuji(u.id, form.siswa_id)" class="block text-xs font-bold text-emerald-700">✓ {{ __('Sudah diuji') }}</span>
                 </span>
                 <span class="shrink-0 text-right text-[11px] text-slate-400">
                     <span class="block" v-text="u.maks.length + ' ' + teksPertanyaan"></span>
@@ -106,8 +110,9 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
         <section class="{{ $kartu }} p-5">
             <h3 class="flex items-center gap-2 font-bold text-slate-800">
                 <span class="{{ $nomor }}">4</span>{{ __('Nilai tiap pertanyaan') }}
-                <span class="ml-auto rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-bold text-violet-700 ring-1 ring-violet-200" v-text="total + ' / ' + ujianDipilih.total_maks"></span>
+                <span class="ml-auto rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-bold text-violet-700 ring-1 ring-violet-200" v-text="total"></span>
             </h3>
+            <p class="mt-1 text-right text-xs text-slate-400" v-text="teksSempurna.replace(':maks', ujianDipilih.total_maks)"></p>
             <div class="mt-3 space-y-3">
                 <div v-for="(m, i) in ujianDipilih.maks" :key="i" class="rounded-2xl bg-[#f8fbfa] ring-1 ring-slate-200 p-3">
                     <div class="flex items-center gap-3">
@@ -143,7 +148,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
         {{-- Tombol simpan (menempel di bawah layar) --}}
         <div class="fixed inset-x-0 bottom-0 z-30 bg-white/90 backdrop-blur border-t border-slate-200 px-4 py-3">
             <div class="mx-auto max-w-6xl flex items-center gap-3">
-                <p class="flex-1 min-w-0 text-xs text-slate-500 truncate">{{ __('Total') }}: <b class="text-slate-800" v-text="total + ' / ' + ujianDipilih.total_maks"></b></p>
+                <p class="flex-1 min-w-0 text-xs text-slate-500 truncate">{{ __('Total') }}: <b class="text-base text-slate-800" v-text="total"></b> <span v-text="'(' + teksSempurna.replace(':maks', ujianDipilih.total_maks) + ')'"></span></p>
                 <button type="button" @click="simpan" :disabled="menyimpan"
                     class="shrink-0 px-5 py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-extrabold shadow-lg disabled:opacity-50">
                     <span v-if="menyimpan">{{ __('Menyimpan…') }}</span>
@@ -156,14 +161,19 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
     {{-- ===== Nilai yang sudah diisi asatid ini ===== --}}
     <section class="{{ $kartu }} p-5">
         <h3 class="font-bold text-slate-800">{{ __('Nilai yang Anda isi') }}</h3>
+        {{-- Nilai ditulis angkanya saja; nilai sempurnanya dijelaskan satu kali di sini --}}
+        <p v-if="riwayat.length" class="mt-1 text-xs text-slate-500" v-text="maksSama ? teksPerMaks.replaceAll(':maks', maksSama) : teksMaksBeda"></p>
         <ul class="mt-2 divide-y divide-slate-100">
             <li v-for="n in riwayat" :key="n.id" class="py-2.5 flex items-center gap-3">
                 <span class="flex-1 min-w-0">
                     <span class="block font-semibold text-slate-800 truncate" v-text="n.siswa"></span>
-                    <span class="block text-xs text-slate-400 truncate"><span v-text="n.fan || '-'"></span><template v-if="n.kitab"> · <span v-text="n.kitab"></span></template> · <span v-text="tglPendek(n.tanggal)"></span></span>
+                    <span class="block text-xs text-slate-400 truncate"><span v-text="n.fan || '-'"></span><template v-if="n.kitab"> · <span dir="auto" v-text="n.kitab"></span></template> · <span v-text="tglPendek(n.tanggal)"></span></span>
                     <span v-if="n.catatan" class="block mt-0.5 text-xs text-slate-600 whitespace-pre-line" dir="auto" v-text="n.catatan"></span>
                 </span>
-                <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1" :class="warna(n.persen)" v-text="n.total + '/' + n.total_maks"></span>
+                <span class="shrink-0 text-center">
+                    <span class="block min-w-[2.75rem] rounded-full px-2.5 py-1 text-sm font-extrabold ring-1" :class="warna(n.persen)" v-text="n.total"></span>
+                    <span v-if="!maksSama" class="mt-0.5 block text-[10px] text-slate-400" v-text="teksSempurnaKecil.replace(':maks', n.total_maks)"></span>
+                </span>
             </li>
             <li v-if="!riwayat.length" class="py-6 text-center text-sm text-slate-400">{{ __('Belum ada nilai ujian lisan dari Anda.') }}</li>
         </ul>
@@ -187,6 +197,10 @@ document.addEventListener('DOMContentLoaded', () => {
             teksPertanyaan: @js(__('pertanyaan')),
             teksPertanyaanKe: @js(__('Pertanyaan')),
             teksMaks: @js(__('maks')),
+            teksSempurna: @js(__('Nilai sempurna :maks')),
+            teksSempurnaKecil: @js(__('sempurna :maks')),
+            teksPerMaks: @js(__('Nilai sempurna :maks. Semua nilai di bawah ini per :maks.')),
+            teksMaksBeda: @js(__('Nilai sempurna tiap ujian tidak sama, jadi ditulis kecil di bawah nilainya.')),
             form: { siswa_id: null, ujian_lisan_id: null, tanggal: HARI_INI, nilai: [], catatan: '' },
             cari: '',
             lama: null,
@@ -198,19 +212,44 @@ document.addEventListener('DOMContentLoaded', () => {
             ujianDipilih() { return this.ujian.find((u) => u.id === this.form.ujian_lisan_id) || null; },
             siswaTampil() {
                 // cocokCari: nama Latin / nama Arab / nomor / kelas (lihat resources/js/app.js)
-                return this.siswa.filter((s) => cocokCari(this.cari, s.siswa, s.arab, s.nomor, s.kelas)).slice(0, 80);
+                return this.siswaIkut.filter((s) => cocokCari(this.cari, s.siswa, s.arab, s.nomor, s.kelas)).slice(0, 80);
+            },
+            // Siswa yang ikut minimal satu ujian aktif (atau sudah punya nilainya)
+            siswaIkut() { return this.siswa.filter((s) => !this.ujian.length || this.ujianUntuk(s).length); },
+            ujianSantri() { return this.santri ? this.ujianUntuk(this.santri) : []; },
+            // Nilai sempurna yang sama untuk semua nilai di bawah (berbeda-beda = null)
+            maksSama() {
+                const m = [...new Set(this.riwayat.map((n) => n.total_maks))];
+                return m.length === 1 ? m[0] : null;
             },
             total() { return this.form.nilai.reduce((n, v) => n + (Number(v) || 0), 0); },
         },
         methods: {
             inisial: (n) => (n || '?').trim().charAt(0).toUpperCase(),
-            tglPendek: (t) => (t ? new Date(t + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '–'),
+            tglPendek: (t) => (t ? new Date(t + 'T12:00:00').toLocaleDateString(@js(\App\Http\Middleware\PilihBahasa::kodeTanggal()), { day: 'numeric', month: 'short' }) : '–'),
             warna(p) {
                 if (p >= 80) return 'bg-emerald-50 text-emerald-700 ring-emerald-200';
                 if (p >= 60) return 'bg-amber-50 text-amber-700 ring-amber-200';
                 return 'bg-rose-50 text-rose-700 ring-rose-200';
             },
-            pilihSiswa(id) { this.form.siswa_id = id; this.cari = ''; this.isiNilaiLama(); },
+            // Peserta diatur admin: kelas_ids (seluruh kelas) + siswa_ids; keduanya kosong = semua siswa ikut
+            ikut(u, s) { return (!u.kelas_ids && !u.siswa_ids) || (u.kelas_ids || []).includes(s.kelas_id) || (u.siswa_ids || []).includes(s.siswa_id); },
+            sudahDiuji(ujianId, siswaId) { return this.sudah.some((n) => n.ujian_id === ujianId && n.siswa_id === siswaId); },
+            ujianUntuk(s) { return this.ujian.filter((u) => this.ikut(u, s) || this.sudahDiuji(u.id, s.siswa_id)); },
+            tanda(s) {
+                const ujian = this.ujianUntuk(s);
+                const n = ujian.filter((u) => this.sudahDiuji(u.id, s.siswa_id)).length;
+                if (!n) return { teks: @js(__('Belum diuji')), warna: 'bg-amber-50 text-amber-700 ring-amber-200' };
+                if (n === ujian.length) return { teks: @js(__('Sudah diuji')), warna: 'bg-emerald-50 text-emerald-700 ring-emerald-200' };
+                return { teks: @js(__(':n dari :total ujian')).replace(':n', n).replace(':total', ujian.length), warna: 'bg-sky-50 text-sky-700 ring-sky-200' };
+            },
+            pilihSiswa(id) {
+                this.form.siswa_id = id;
+                this.cari = '';
+                // Ujian sebelumnya tetap terpilih hanya kalau siswa ini juga mengikutinya
+                if (!this.ujianSantri.some((u) => u.id === this.form.ujian_lisan_id)) this.form.ujian_lisan_id = null;
+                this.isiNilaiLama();
+            },
             pilihUjian(id) { this.form.ujian_lisan_id = id; this.isiNilaiLama(); },
             // Santri + ujian + tanggal ini sudah dinilai? Nilainya dimunculkan, tinggal diperbarui
             isiNilaiLama() {

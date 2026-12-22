@@ -59,7 +59,7 @@ class AdminDataAdminController extends Controller
     {
         $a = $dataAdmin;
         if ($a->status === PendaftaranAdmin::DITERIMA) {
-            return back()->with('error', 'Pendaftar ini sudah diterima sebelumnya.');
+            return back()->with('error', __('Pendaftar ini sudah diterima sebelumnya.'));
         }
 
         $request->validate(['catatan_admin' => 'nullable|string|max:1000']);
@@ -70,7 +70,7 @@ class AdminDataAdminController extends Controller
         // Isi pesan diatur di Pengaturan > Pesan
         $pesan = PesanWa::buat('admin_terima', ['nama' => $a->nama_lengkap, 'catatan' => $a->catatan_admin, 'email' => $a->email]);
         if (! $pesan) {
-            return redirect()->route('admin.data-admin.show', $a)->with('success', 'Admin diterima. (Pesan WhatsApp dimatikan di Pengaturan › Pesan.)');
+            return redirect()->route('admin.data-admin.show', $a)->with('success', __('Admin diterima. (Pesan WhatsApp dimatikan di Pengaturan › Pesan.)'));
         }
 
         $terkirim = $wa->kirim($a->no_hp, $pesan);
@@ -78,15 +78,15 @@ class AdminDataAdminController extends Controller
         return redirect()->route('admin.data-admin.show', $a)->with(
             $terkirim ? 'success' : 'error',
             $terkirim
-                ? 'Admin diterima dan chat WhatsApp terkirim.'
-                : 'Admin diterima, tetapi chat WhatsApp GAGAL terkirim. Hubungi lewat ikon WhatsApp di halaman ini.'
+                ? __('Admin diterima dan chat WhatsApp terkirim.')
+                : __('Admin diterima, tetapi chat WhatsApp GAGAL terkirim. Hubungi lewat ikon WhatsApp di halaman ini.')
         );
     }
 
     public function tolak(Request $request, PendaftaranAdmin $dataAdmin, WhatsAppService $wa)
     {
         $request->validate(['catatan_admin' => 'required|string|max:500'], [
-            'catatan_admin.required' => 'Alasan penolakan wajib diisi.',
+            'catatan_admin.required' => __('Alasan penolakan wajib diisi.'),
         ]);
 
         $dataAdmin->tolak($request->catatan_admin);
@@ -95,7 +95,7 @@ class AdminDataAdminController extends Controller
             $wa->kirim($dataAdmin->no_hp, $pesan);
         }
 
-        return redirect()->route('admin.data-admin.index')->with('success', 'Pendaftar admin ditolak.');
+        return redirect()->route('admin.data-admin.index')->with('success', __('Pendaftar admin ditolak.'));
     }
 
     /** Buat link pendaftaran baru; link lama langsung tidak berlaku. */
@@ -103,7 +103,7 @@ class AdminDataAdminController extends Controller
     {
         PendaftaranAdmin::buatKodeLinkBaru();
 
-        return back()->with('success', 'Link pendaftaran admin baru sudah dibuat. Link lama tidak bisa dipakai lagi.');
+        return back()->with('success', __('Link pendaftaran admin baru sudah dibuat. Link lama tidak bisa dipakai lagi.'));
     }
 
     /** Hapus data admin beserta pas foto dan akun login-nya. Akun sendiri tidak bisa dihapus. */
@@ -200,7 +200,7 @@ class AdminDataAdminController extends Controller
     public function destroy(PendaftaranAdmin $dataAdmin)
     {
         if ($dataAdmin->user_id && (int) $dataAdmin->user_id === (int) Auth::id()) {
-            return back()->with('error', 'Anda tidak bisa menghapus akun Anda sendiri.');
+            return back()->with('error', __('Anda tidak bisa menghapus akun Anda sendiri.'));
         }
 
         $nama = $dataAdmin->nama_lengkap;
@@ -219,6 +219,6 @@ class AdminDataAdminController extends Controller
             Storage::disk('bersama')->delete($foto);
         }
 
-        return redirect()->route('admin.data-admin.index')->with('success', "Data {$nama} berhasil dihapus.");
+        return redirect()->route('admin.data-admin.index')->with('success', __('Data :nama berhasil dihapus.', ['nama' => $nama]));
     }
 }

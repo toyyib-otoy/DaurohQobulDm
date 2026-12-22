@@ -163,8 +163,8 @@ $meterList = [$meter(__('Penyimpanan (disk) server'), $server['disk'], 'bg-emera
         <label class="flex items-start gap-3 rounded-xl bg-white ring-1 ring-slate-200 p-3 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-rose-400">
             <input type="checkbox" name="kelompok[]" value="{{ $kode }}" @checked(in_array($kode, old('kelompok', []))) class="mt-0.5 rounded text-rose-500">
             <span class="min-w-0">
-                <span class="block text-sm font-semibold text-slate-800">{{ $k['label'] }}</span>
-                <span class="block text-[11px] text-slate-500">{{ $k['keterangan'] }}</span>
+                <span class="block text-sm font-semibold text-slate-800">{{ __($k['label']) }}</span>
+                <span class="block text-[11px] text-slate-500">{{ __($k['keterangan']) }}</span>
             </span>
         </label>
         @endforeach

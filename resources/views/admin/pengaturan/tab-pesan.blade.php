@@ -18,10 +18,10 @@ Dimuat dari admin/pengaturan/index.blade.php. Variabel gaya ($kartu, $input, $la
             <article id="{{ $p['kunci'] }}" class="rounded-2xl ring-1 ring-slate-200 overflow-hidden">
                 <div class="flex flex-wrap items-center gap-3 px-4 py-3 bg-[#f8fbfa] border-b border-slate-100">
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-bold text-slate-800">{{ $p['judul'] }}
+                        <p class="text-sm font-bold text-slate-800">{{ __($p['judul']) }}
                             @if ($p['diubah'])<span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">{{ __('DIUBAH') }}</span>@endif
                         </p>
-                        <p class="text-[11px] text-slate-500">{{ __('Kepada:') }} {{ $p['penerima'] }} · {{ $p['kapan'] }}</p>
+                        <p class="text-[11px] text-slate-500">{{ __('Kepada:') }} {{ __($p['penerima']) }} · {{ __($p['kapan']) }}</p>
                     </div>
                     {{-- Saklar kirim / tidak --}}
                     <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">

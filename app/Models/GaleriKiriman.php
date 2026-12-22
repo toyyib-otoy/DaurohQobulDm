@@ -90,7 +90,7 @@ class GaleriKiriman extends Model
     /** Judul singkat untuk bagikan / notifikasi */
     public function getJudulAttribute(): string
     {
-        return $this->keterangan ? Str::limit($this->keterangan, 80) : __('Album foto') . ' ' . $this->tanggal_tampil->locale('id')->translatedFormat('d M Y');
+        return $this->keterangan ? Str::limit($this->keterangan, 80) : __('Album foto') . ' ' . $this->tanggal_tampil->locale(app()->getLocale())->translatedFormat('d M Y');
     }
 
     /**
@@ -123,14 +123,14 @@ class GaleriKiriman extends Model
     /** Data untuk daftar Vue (admin & Kirim Foto) */
     public function baris(): array
     {
-        $fmt = fn ($t) => $t?->copy()->timezone(Berita::ZONA)->locale('id')->translatedFormat('d M Y, H:i');
+        $fmt = fn ($t) => $t?->copy()->timezone(Berita::ZONA)->locale(app()->getLocale())->translatedFormat('d M Y, H:i');
 
         return [
             'id' => $this->id,
             'url' => $this->url,
             'keterangan' => $this->keterangan,
             'tanggal' => $this->tanggal?->format('Y-m-d'),
-            'tanggal_teks' => $this->tanggal_tampil->locale('id')->translatedFormat('d M Y'),
+            'tanggal_teks' => $this->tanggal_tampil->locale(app()->getLocale())->translatedFormat('d M Y'),
             'penulis_nama' => $this->penulis_nama,
             'penulis_peran' => $this->penulis_peran,
             'penulis_label' => Berita::labelPeran($this->penulis_peran),

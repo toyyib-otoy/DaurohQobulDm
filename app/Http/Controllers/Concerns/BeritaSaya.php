@@ -38,7 +38,7 @@ trait BeritaSaya
         $data = TulisBerita::validasi($request);
         TulisBerita::simpan($request, $data, null, $this->penulisBerita() + ['status' => Berita::MENUNGGU]);
 
-        return $this->balasBerita('Berita terkirim ke admin. Berita akan tampil setelah diperiksa admin.');
+        return $this->balasBerita(__('Berita terkirim ke admin. Berita akan tampil setelah diperiksa admin.'));
     }
 
     /** Ubah tulisan sendiri yang belum tampil. Yang ditolak -> dikirim ulang (menunggu lagi). */
@@ -50,7 +50,7 @@ trait BeritaSaya
         $data = TulisBerita::validasi($request);
         TulisBerita::simpan($request, $data, $berita, ['status' => Berita::MENUNGGU, 'catatan_admin' => null]);
 
-        return $this->balasBerita('Perubahan berita terkirim ke admin.');
+        return $this->balasBerita(__('Perubahan berita terkirim ke admin.'));
     }
 
     public function hapusBerita(Berita $berita): JsonResponse
@@ -58,7 +58,7 @@ trait BeritaSaya
         $this->pastikanMilikSaya($berita);
         $berita->hapusSemua();
 
-        return $this->balasBerita('Berita dihapus.');
+        return $this->balasBerita(__('Berita dihapus.'));
     }
 
     private function pastikanMilikSaya(Berita $berita): void

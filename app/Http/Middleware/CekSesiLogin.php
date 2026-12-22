@@ -39,7 +39,7 @@ class CekSesiLogin
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect()->route('login')->with('error', 'Sesi dauroh sudah berganti. Silakan masuk kembali.');
+                return redirect()->route('login')->with('error', __('Sesi dauroh sudah berganti. Silakan masuk kembali.'));
             }
 
             $request->session()->put('sesi_login', $sesi->id);

@@ -86,7 +86,7 @@ $warnaStatus = [PendaftaranSiswa::DITERIMA => 'bg-emerald-50 text-emerald-700', 
             </button>
         </div>
         <div class="mt-4 rounded-2xl bg-white/10 ring-1 ring-white/10 px-4 py-3">
-            <p class="text-[11px] text-white/60">{{ $hariIni->locale('id')->translatedFormat('l, d F Y') }} · {{ $hijriyah }}</p>
+            <p class="text-[11px] text-white/60">{{ $hariIni->locale(app()->getLocale())->translatedFormat('l, d F Y') }} · {{ $hijriyah }}</p>
             <p class="mt-0.5 text-sm">
                 @if ($angka['menunggu'])
                 {{ __('Ada') }} <b class="text-amber-300">{{ __(':jumlah pendaftar', ['jumlah' => $angka['menunggu']]) }}</b> {{ __('menunggu verifikasi.') }}

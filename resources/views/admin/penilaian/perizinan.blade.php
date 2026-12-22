@@ -456,7 +456,7 @@ $saringan = [
             pindai: @json(route('admin.penilaian.perizinan.pindai')),
         };
         const CSRF = @json(csrf_token());
-        const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const BULAN = @json(\App\Models\BulanAjaran::bulanPendek());
         const STATUS = {
             sedang: @js(__('Sedang izin')),
             belum: @js(__('Belum mulai')),

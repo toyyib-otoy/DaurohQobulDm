@@ -61,13 +61,13 @@ class TulisBerita
         }
 
         return $request->validate($aturan, [
-            'judul.required' => 'Judul berita wajib diisi.',
-            'isi.required' => 'Isi berita wajib diisi.',
-            'foto.max' => 'Foto paling banyak ' . self::MAKS_FOTO . '.',
-            'foto.*.mimes' => 'Foto harus berupa gambar JPG, PNG, WEBP, atau GIF.',
-            'foto.*.file' => 'Ada foto yang gagal terkirim. Coba pilih ulang.',
+            'judul.required' => __('Judul berita wajib diisi.'),
+            'isi.required' => __('Isi berita wajib diisi.'),
+            'foto.max' => __('Foto paling banyak :n.', ['n' => self::MAKS_FOTO]),
+            'foto.*.mimes' => __('Foto harus berupa gambar JPG, PNG, WEBP, atau GIF.'),
+            'foto.*.file' => __('Ada foto yang gagal terkirim. Coba pilih ulang.'),
         ], [
-            'judul' => 'judul', 'ringkasan' => 'ringkasan', 'isi' => 'isi berita', 'lokasi' => 'lokasi',
+            'judul' => __('judul'), 'ringkasan' => __('ringkasan'), 'isi' => __('isi berita'), 'lokasi' => __('lokasi'),
         ]);
     }
 
@@ -100,7 +100,7 @@ class TulisBerita
 
         $sisaFoto = $berita ? $berita->foto()->whereNotIn('id', $data['hapus_foto'] ?? [])->count() : 0;
         if ($sisaFoto + count($request->file('foto', [])) > self::MAKS_FOTO) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['foto' => 'Foto paling banyak ' . self::MAKS_FOTO . '.']);
+            throw \Illuminate\Validation\ValidationException::withMessages(['foto' => __('Foto paling banyak :n.', ['n' => self::MAKS_FOTO])]);
         }
 
         $baru = [];

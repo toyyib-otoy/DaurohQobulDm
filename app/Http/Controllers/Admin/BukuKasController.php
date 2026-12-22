@@ -70,7 +70,7 @@ class BukuKasController extends Controller
 
         $t = KasTransaksi::create($data);
 
-        return $this->kembali($request)->with('success', 'Transaksi "' . $t->deskripsi . '" dicatat.');
+        return $this->kembali($request)->with('success', __('Transaksi ":nama" dicatat.', ['nama' => $t->deskripsi]));
     }
 
     public function update(Request $request, KasTransaksi $transaksi)
@@ -87,7 +87,7 @@ class BukuKasController extends Controller
 
         $transaksi->update($data);
 
-        return $this->kembali($request)->with('success', 'Transaksi "' . $transaksi->deskripsi . '" diperbarui.');
+        return $this->kembali($request)->with('success', __('Transaksi ":nama" diperbarui.', ['nama' => $transaksi->deskripsi]));
     }
 
     public function destroy(Request $request, KasTransaksi $transaksi)
@@ -97,7 +97,7 @@ class BukuKasController extends Controller
         }
         $transaksi->delete();
 
-        return $this->kembali($request)->with('success', 'Transaksi dihapus.');
+        return $this->kembali($request)->with('success', __('Transaksi dihapus.'));
     }
 
     // ===== Kelola Kategori =====
@@ -106,7 +106,7 @@ class BukuKasController extends Controller
     {
         $k = KasKategori::create($this->validasiKategori($request));
 
-        return $this->kembali($request)->with('success', "Kategori {$k->nama} ditambahkan.")->with('buka', 'kategori');
+        return $this->kembali($request)->with('success', __('Kategori :nama ditambahkan.', ['nama' => $k->nama]))->with('buka', 'kategori');
     }
 
     public function ubahKategori(Request $request, KasKategori $kategori)
@@ -114,23 +114,23 @@ class BukuKasController extends Controller
         $data = $this->validasiKategori($request, $kategori);
 
         if ($data['tipe'] !== $kategori->tipe && $kategori->transaksi()->exists()) {
-            return $this->kembali($request)->with('error', "Tipe kategori {$kategori->nama} tidak bisa diganti karena sudah dipakai transaksi.")->with('buka', 'kategori');
+            return $this->kembali($request)->with('error', __('Tipe kategori :nama tidak bisa diganti karena sudah dipakai transaksi.', ['nama' => $kategori->nama]))->with('buka', 'kategori');
         }
 
         $kategori->update($data);
 
-        return $this->kembali($request)->with('success', "Kategori {$kategori->nama} disimpan.")->with('buka', 'kategori');
+        return $this->kembali($request)->with('success', __('Kategori :nama disimpan.', ['nama' => $kategori->nama]))->with('buka', 'kategori');
     }
 
     public function hapusKategori(Request $request, KasKategori $kategori)
     {
         if ($n = $kategori->transaksi()->count()) {
-            return $this->kembali($request)->with('error', "Kategori {$kategori->nama} masih dipakai {$n} transaksi.")->with('buka', 'kategori');
+            return $this->kembali($request)->with('error', __('Kategori :nama masih dipakai :n transaksi.', ['nama' => $kategori->nama, 'n' => $n]))->with('buka', 'kategori');
         }
 
         $kategori->delete();
 
-        return $this->kembali($request)->with('success', "Kategori {$kategori->nama} dihapus.")->with('buka', 'kategori');
+        return $this->kembali($request)->with('success', __('Kategori :nama dihapus.', ['nama' => $kategori->nama]))->with('buka', 'kategori');
     }
 
     // ===== Bantuan =====
@@ -148,10 +148,10 @@ class BukuKasController extends Controller
             'jumlah'          => ['required', 'integer', 'min:1', 'max:999999999999'],
             'bukti'           => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
         ], [
-            'kas_kategori_id.exists' => 'Kategori tidak sesuai dengan tipe transaksi.',
-            'jumlah.min'             => 'Jumlah harus lebih dari 0.',
-            'bukti.mimes'            => 'Bukti harus berupa gambar (JPG/PNG/WEBP) atau PDF.',
-            'bukti.max'              => 'Ukuran bukti maksimal 4 MB.',
+            'kas_kategori_id.exists' => __('Kategori tidak sesuai dengan tipe transaksi.'),
+            'jumlah.min'             => __('Jumlah harus lebih dari 0.'),
+            'bukti.mimes'            => __('Bukti harus berupa gambar (JPG/PNG/WEBP) atau PDF.'),
+            'bukti.max'              => __('Ukuran bukti maksimal 4 MB.'),
         ]);
         unset($data['bukti']);
 
@@ -164,7 +164,7 @@ class BukuKasController extends Controller
             'nama' => ['required', 'string', 'max:60',
                 Rule::unique('kas_kategori', 'nama')->where('tipe', $request->tipe)->ignore($kategori?->id)],
             'tipe' => ['required', Rule::in(array_keys(KasTransaksi::TIPE))],
-        ], ['nama.unique' => 'Kategori dengan nama & tipe ini sudah ada.']);
+        ], ['nama.unique' => __('Kategori dengan nama & tipe ini sudah ada.')]);
     }
 
     /** Kembali ke halaman Buku Kas dengan filter yang sama seperti sebelumnya */
@@ -191,7 +191,7 @@ class BukuKasController extends Controller
         return [
             'id'              => $t->id,
             'tanggal'         => $t->tanggal->toDateString(),
-            'tanggal_label'   => $t->tanggal->locale('id')->translatedFormat('d F Y'),
+            'tanggal_label'   => $t->tanggal->locale(app()->getLocale())->translatedFormat('d F Y'),
             'tipe'            => $t->tipe,
             'kas_kategori_id' => $t->kas_kategori_id,
             'kategori'        => $t->kategori?->nama,
