@@ -207,14 +207,14 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
     @include('admin.penilaian.partials.ujian-soal')
 
     {{-- ===== Modal: Pengaturan Ujian ===== --}}
-    <div v-if="utModalAtur" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 p-4 sm:items-center" @mousedown.self="utModalAtur = false">
-        <div class="w-full max-w-2xl rounded-3xl bg-white shadow-xl">
+    <div v-if="utModalAtur" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 p-4" @mousedown.self="utModalAtur = false">
+        <div class="w-full max-w-2xl sm:my-auto max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white shadow-xl">
             <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
                 <h3 class="text-base font-extrabold text-slate-800">{{ __('Pengaturan Ujian') }}</h3>
                 <button type="button" @click="utModalAtur = false" class="w-8 h-8 rounded-xl text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="{{ __('Tutup') }}">{!! $tutupIkonUt !!}</button>
             </div>
 
-            <div class="p-6 space-y-6">
+            <div class="relative min-h-0 flex-1 overflow-y-auto p-6 space-y-6">
                 <div>
                     <p class="text-sm font-bold text-slate-700">{{ __('Daftar ujian') }}</p>
                     <ul class="mt-2 divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-100">
@@ -295,7 +295,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                                             :class="!utForm.gabung[f.id] ? 'bg-[#0b332c] text-white ring-[#0b332c]' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">{{ __('Per kitab') }}</button>
                                     </div>
                                     <p class="text-xs text-amber-800" :class="f.dipilih.length > 1 ? 'mt-2' : ''">
-                                        &rarr; <span v-text="utTeks.asatidMembuat.replace(':n', utKelompokFan(f).length)"></span>
+                                        &rarr; <span v-text="utTeks.asatidMembuat.replace(/:n/g, utKelompokFan(f).length) + ' '"></span>
                                         <b v-text="utKelompokFan(f).join(' · ')"></b>
                                     </p>
                                 </div>
@@ -380,9 +380,6 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
         const formKosong = () => ({ id: null, nama: '', bulan_ids: BULAN_AKTIF ? [BULAN_AKTIF] : [], bidang_ilmu_id: '', kitab_ids: [], nilai_maks: 100, gabung: {}, is_active: true });
         // gabung = {fan_id: true} -> fan itu satu soal & satu nilai untuk seluruh kitabnya; selain itu per kitab
         const UJIAN = @json($ujianTulis);
-        // Saringan bulan awal: bulan aktif kalau ada ujiannya, kalau tidak "Semua bulan"
-        const BULAN_AWAL = BULAN_AKTIF && UJIAN.some((u) => u.bulan_ids.includes(BULAN_AKTIF)) ? BULAN_AKTIF : '';
-        const UJIAN_AWAL = UJIAN.filter((u) => !BULAN_AWAL || u.bulan_ids.includes(BULAN_AWAL));
 
         return {
             data: () => ({
@@ -393,7 +390,8 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 utTeks: { aktif: @js(__('aktif')), mati: @js(__('mati')), aktifBesar: @js(__('Aktif')), matiBesar: @js(__('Mati')), ta: @js(__('TA')), kitab: @js(__('kitab')), menunggu: @js(__('menunggu')), kelompok: @js(__('Kelompok')), seluruhFan: @js(__('Seluruh fan')), asatidMembuat: @js(__('Asatid membuat :n soal & :n nilai:')), pilihSemua: @js(__('Pilih semua')), lepasSemua: @js(__('Lepas semua')), tanpaFan: @js(__('Tanpa fan')), fan: @js(__('Fan')) },
                 utPanel: @json($panelUjian),   // nilai | soal
                 utBulan: BULAN,
-                utSaring: { bulan: '', ujian: (UJIAN_AWAL.find((u) => u.is_active) || UJIAN_AWAL[0] || {}).id || '', kelas: '', cari: '' },
+                // Saringan awal: Semua bulan & Semua ujian (semua data tampil)
+                utSaring: { bulan: '', ujian: '', kelas: '', cari: '' },
                 utTampil: 'rekap',
                 utModalAtur: false,
                 utForm: formKosong(),
@@ -492,11 +490,10 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     url.searchParams.set('panel', p);
                     history.replaceState(null, '', url);
                 },
-                // Ganti saringan bulan: ujian terpilih ikut pindah ke ujian pertama di bulan itu
+                // Ganti saringan bulan: kalau ujian terpilih tidak ada di bulan itu, kembali ke "Semua ujian"
                 utPilihBulan(id) {
                     this.utSaring.bulan = id;
-                    const ada = this.utUjianBulan;
-                    if (!ada.some((u) => u.id === this.utSaring.ujian)) this.utSaring.ujian = (ada.find((u) => u.is_active) || ada[0] || {}).id || '';
+                    if (!this.utUjianBulan.some((u) => u.id === this.utSaring.ujian)) this.utSaring.ujian = '';
                 },
                 utBukaAtur() { this.utFormBaru(); this.utModalAtur = true; },
                 // Tombol "Ubah pengaturan" di kartu info: buka Pengaturan Ujian langsung pada ujian ini
@@ -560,7 +557,6 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     try {
                         const json = await kirim(RUTE.ujian, 'POST', isi);
                         this.utUjian = json.ujian;
-                        if (!this.utSaring.ujian && json.ujian.length) this.utSaring.ujian = json.ujian[0].id;
                         window.notifikasi?.sukses(json.message);
                         return true;
                     } catch (e) { gagal(e); return false; } finally { this.utMenyimpan = false; }
