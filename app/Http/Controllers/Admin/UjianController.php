@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\NilaiUjian;
 use App\Models\SoalUjian;
 use App\Models\Ujian;
+use App\Support\LembarUjian;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -181,6 +182,27 @@ class UjianController extends Controller
                 ? __('Soal disetujui dan dikirim ke :nama.', ['nama' => $soal->pembuat?->name ?? __('asatid')])
                 : __('Perubahan soal disimpan.'),
             'baris' => $soal->baris(),
+        ]);
+    }
+
+    /** GET /admin/penilaian/soal-ujian/{soal}/export?format=cetak|word — lembar soal untuk kertas, hanya soal yang disetujui */
+    public function eksporSoal(Request $request, SoalUjian $soal)
+    {
+        $data = $request->validate([
+            'format' => ['required', Rule::in(['cetak', 'word'])],
+            'nama'   => ['nullable', 'string', 'max:120'],   // nama pelajaran di kop
+            'tahun'  => ['nullable', 'string', 'max:20'],
+        ]);
+        abort_unless($soal->status === SoalUjian::DISETUJUI, 403, __('Soal ini belum disetujui.'));
+
+        $lembar = LembarUjian::data($soal, $data['nama'] ?? null, $data['tahun'] ?? null);
+        if ($data['format'] === 'cetak') {
+            return view('admin.export.lembar-ujian', $lembar);
+        }
+        $isi = LembarUjian::word($lembar);
+
+        return response()->streamDownload(fn () => print($isi), $lembar['namaFile'] . '.docx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         ]);
     }
 

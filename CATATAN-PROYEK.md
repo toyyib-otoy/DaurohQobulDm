@@ -352,6 +352,14 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 - **Usulan nilai** (`app/Support/PembandingJawaban.php`): membandingkan kata, bukan makna. Harakat, bentuk hamzah, "al-", angka, urutan daftar, dan salah ejaan kecil diabaikan; jawaban yang sama dengan yang sudah dinilai ustadz memakai nilai itu. Ragu = tidak memberi usulan. Cara menulis kunci: `واجب / فرض` = sama-sama benar, `خديجة (بنت خويلد)` = boleh tidak ditulis.
 - **Batasan:** halaman web tidak bisa mengunci HP; HP kedua atau layar terbagi tidak selalu terdeteksi, jadi ujian tetap perlu diawasi.
 
+### Soal ujian di kertas: Print / Word (2026-12-23)
+- **Letak:** Penilaian > Kelas & Pelajaran > Ujian > Soal Ujian, tombol **Print / Word** di kartu soal yang **Disetujui** (server juga menolak soal yang belum disetujui). Print terbuka di tab baru, Word langsung terunduh. Route `admin.penilaian.soal-ujian.export` (`?format=cetak|word&nama=&tahun=`, `Admin\UjianController@eksporSoal`); izinnya ikut menu Kelas & Pelajaran.
+- **Bentuk:** mengikuti file contoh dari admin: kertas F4 (210 x 330 mm), kop Darul Musthofa, tiap soal satu baris titik, kolom ن kosong. Kunci jawaban tidak ikut. Angka di tulisan Arab menjadi ١٢٣, di tulisan Latin tetap 123.
+- **Judul kop** "الاختبار في … في دورة القبول بدار المصطفى … هـ": nama pelajaran terisi otomatis, diutamakan yang bertulisan Arab (nama kitab, fan, lalu nama ujian); tahun dari bulan ajaran ujian itu, atau bulan yang aktif. Keduanya bisa diganti. Nama yang dipakai diingat per kitab di browser itu (localStorage `lembar-ujian:<kitab>`). Dikosongkan = titik-titik untuk ditulis tangan.
+- **File:** `app/Support/LembarUjian.php` (menyusun isi & file Word, tanpa paket tambahan), `admin/export/lembar-ujian.blade.php` (halaman Print), `resources/word/lembar-ujian.docx` (pola Word), `public/images/lembar-ujian/` (logo & basmalah). Jendelanya di `partials/ujian-soal.blade.php` (`usLembar`, `usBukaLembar`).
+- **Mengubah kop:** buka `resources/word/lembar-ujian.docx` di Word, ubah, lalu simpan; tanda `[[PELAJARAN]]` `[[TAHUN]]` `[[NO]]` `[[SOAL]]` harus tetap ada. Halaman Print tidak ikut berubah, jadi ubah juga di `lembar-ujian.blade.php`.
+- **Batasan:** komputer tanpa huruf Dubai & KFGQPC Uthman Taha Naskh memakai huruf pengganti. Garis kop 2 mm dari tepi kertas (seperti contoh), jadi sebagian printer bisa memotongnya.
+
 ---
 
 ## 4. Masalah yang sudah dibereskan

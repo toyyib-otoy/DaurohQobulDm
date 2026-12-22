@@ -192,6 +192,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'peran:admin'])->gro
         // Soal Ujian sekarang panel di tab Ujian; alamat lama diarahkan ke sana
         Route::get('soal-ujian', fn () => redirect()->route('admin.penilaian.kelas.index', ['tab' => 'ujian', 'panel' => 'soal']))->name('soal-ujian.index');
         Route::put('soal-ujian/{soal}', 'simpanSoal')->whereNumber('soal')->name('soal-ujian.simpan');
+        Route::get('soal-ujian/{soal}/export', 'eksporSoal')->whereNumber('soal')->name('soal-ujian.export'); // Print / Word (soal disetujui)
         Route::delete('soal-ujian/{soal}', 'hapusSoal')->whereNumber('soal')->name('soal-ujian.hapus');
     });
     // Ujian lewat HP: kirim soal ke siswa, jawaban siswa, tugas mengoreksi soal (semua JSON, dipakai panel di tab Ujian).

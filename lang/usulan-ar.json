@@ -4220,5 +4220,10 @@
     "Dicentang di: :kelas": "محدَّد في: :kelas",
     "Belum dijadwalkan: :kelas": "لم تُجدول بعد: :kelas",
     "Pilihan kitab yang belum disimpan akan hilang. Lanjutkan?": "سيضيع اختيار الكتب الذي لم يُحفظ. هل تريد المتابعة؟",
-    "Pengaturan :bulan disimpan untuk :n kelas.": "حُفظت إعدادات :bulan. عدد الفصول: :n."
+    "Pengaturan :bulan disimpan untuk :n kelas.": "حُفظت إعدادات :bulan. عدد الفصول: :n.",
+    "Print / Word": "طباعة / Word",
+    "Kunci jawaban tidak ikut dicetak.": "لا يُطبع الجواب النموذجي مع الأسئلة.",
+    "Nama pelajaran di kop": "اسم المادة في الترويسة",
+    "Kertas F4 (21 x 33 cm)": "ورق F4 (21 × 33 سم)",
+    "Soal ini belum disetujui.": "لم تُعتمد هذه الأسئلة بعد."
 }

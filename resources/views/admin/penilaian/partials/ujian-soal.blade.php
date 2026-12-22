@@ -4,7 +4,8 @@
     Admin membuka "Periksa", mengedit pertanyaan / jawaban / nilai (boleh tambah / hapus butir), menulis catatan,
     lalu "Setujui & kirim ke asatid" (status jadi Disetujui; asatid melihat versi koreksi ini).
     Kiriman asli asatid tetap disimpan (butir_asli), jadi butir yang diubah admin diberi tanda "diubah".
-    Soal yang sudah disetujui punya tombol "Kirim ke siswa" untuk ujian lewat HP (jendelanya di partials/ujian-kirim.blade.php).
+    Soal yang sudah disetujui punya tombol "Kirim ke siswa" untuk ujian lewat HP (jendelanya di partials/ujian-kirim.blade.php)
+    dan "Print / Word" untuk ujian di kertas (App\Support\LembarUjian).
     Data: utSoal (SoalUjian::baris, dari partials/ujian.blade.php).
     Vue: window.UJIAN_SOAL (bawah file ini), dipasang sebagai "mixins" di kelas.blade.php. Semua nama diawali "us".
 --}}
@@ -51,11 +52,12 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
             <x-nama-arab vue="s.oleh_arab" kelas="text-xs text-slate-400" />
             <p v-if="hpTerkirim[s.id]" class="mt-2 text-xs font-bold text-emerald-700" v-text="hpT('terkirim', { n: hpTerkirim[s.id] })"></p>
             <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <button v-if="s.status === 'disetujui'" type="button" @click="hpBukaKirim(s)" class="w-full sm:w-auto sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0b332c] text-white text-sm font-bold hover:bg-[#135347]">
+                <button v-if="s.status === 'disetujui'" type="button" @click="hpBukaKirim(s)" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0b332c] text-white text-sm font-bold hover:bg-[#135347]">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
                     {{ __('Kirim ke siswa') }}
                 </button>
-                <button type="button" @click="usBuka(s)" class="flex-1 px-4 py-2.5 rounded-2xl text-sm font-bold"
+                <button v-if="s.status === 'disetujui'" type="button" @click="usBukaLembar(s)" class="flex-1 px-2 py-2.5 rounded-2xl bg-white ring-1 ring-emerald-200 text-sm font-bold text-emerald-700 hover:bg-emerald-50">{{ __('Print / Word') }}</button>
+                <button type="button" @click="usBuka(s)" class="flex-1 px-2 py-2.5 rounded-2xl text-sm font-bold"
                     :class="s.status === 'menunggu' ? 'bg-[#0b332c] text-white hover:bg-[#135347]' : 'bg-white ring-1 ring-slate-200 text-slate-700 hover:bg-slate-50'">
                     <template v-if="s.status === 'menunggu'">{{ __('Periksa') }}</template>
                     <template v-else>{{ __('Lihat & ubah') }}</template>
@@ -68,6 +70,33 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
         </section>
     </div>
     <p v-if="!usSoalTampil.length" class="{{ $kartu }} py-12 text-center text-sm text-slate-400">{{ __('Belum ada soal di sini. Soal dikirim asatid lewat menu Penilaian > Buat Soal Ujian.') }}</p>
+
+    {{-- ===== Jendela: Print / Word (soal disetujui). Print dibuka di tab baru, Word langsung terunduh ===== --}}
+    <div v-if="usLembar" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 p-4" @mousedown.self="usLembar = null">
+        <form :action="usLembar.alamat" @submit="usIngatNama" class="w-full max-w-lg sm:my-auto rounded-3xl bg-white shadow-xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-base font-extrabold text-slate-800">{{ __('Print / Word') }}</h3>
+                    <p class="text-sm font-semibold text-amber-700" v-text="usLembar.soal.kitab"></p>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ __('Kunci jawaban tidak ikut dicetak.') }}</p>
+                </div>
+                <button type="button" @click="usLembar = null" class="w-8 h-8 shrink-0 rounded-xl text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="{{ __('Tutup') }}">{!! $tutupIkonUt !!}</button>
+            </div>
+            <label class="block"><span class="text-xs font-semibold text-slate-500">{{ __('Nama pelajaran di kop') }}</span>
+                <input name="nama" v-model="usLembar.nama" maxlength="120" dir="auto" class="mt-1 {{ $inputUs }}"></label>
+            <div v-if="usLembar.pilihan.length > 1" class="flex flex-wrap gap-1.5">
+                <button v-for="p in usLembar.pilihan" :key="p" type="button" @click="usLembar.nama = p" class="px-3 py-1.5 rounded-xl text-xs font-bold ring-1"
+                    :class="usLembar.nama === p ? 'bg-[#0b332c] text-white ring-[#0b332c]' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'" v-text="p"></button>
+            </div>
+            <label class="block"><span class="text-xs font-semibold text-slate-500">{{ __('Tahun ajaran') }}</span>
+                <input name="tahun" v-model="usLembar.tahun" maxlength="20" class="mt-1 {{ $inputUs }}"></label>
+            <p dir="rtl" class="rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-3 text-center font-bold text-slate-800 [word-spacing:0.2em]">الاختبار <u>في <span v-text="usLembar.nama || '. . . . . .'"></span></u> في دورة القبول بدار المصطفى <span v-text="usLembar.tahun || '. . . .'"></span> هـ</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button name="format" value="cetak" formtarget="_blank" class="rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">{{ __('Print') }}</button>
+                <button name="format" value="word" class="rounded-xl bg-sky-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Word</button>
+            </div>
+        </form>
+    </div>
 
     {{-- ===== Modal: Periksa soal ===== --}}
     <div v-if="usEdit" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 p-4" @mousedown.self="usTutup">
@@ -146,6 +175,7 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
         const RUTE = {
             simpan: @json(route('admin.penilaian.soal-ujian.simpan', ['soal' => '__ID__'])),
             hapus: @json(route('admin.penilaian.soal-ujian.hapus', ['soal' => '__ID__'])),
+            export: @json(route('admin.penilaian.soal-ujian.export', ['soal' => '__ID__'])),
         };
         const kecil = (t) => (t || '').toString().toLowerCase();
         let kunci = 0;
@@ -172,6 +202,7 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
                 usStatus: 'menunggu',
                 usCari: '',
                 usEdit: null,      // { soal, asli, butir: [...salinan], catatan_admin }
+                usLembar: null,    // jendela Print / Word: { soal, alamat, pilihan, nama, tahun }
                 usMenyimpan: false,
                 usMenghapus: null,
             }),
@@ -204,6 +235,24 @@ $inputUs = 'w-full rounded-xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-
                     };
                 },
                 usTutup() { this.usEdit = null; },
+                // Jendela Print / Word: nama & tahun di kop sudah terisi, tetap bisa diubah
+                usBukaLembar(s) {
+                    const ujian = this.utUjian.find((u) => u.id === s.ujian_id);
+                    const bulan = this.utBulan.find((b) => ujian?.bulan_ids.includes(b.id)) || this.utBulan.find((b) => b.aktif);
+                    const kitab = [...new Set((s.kitab || '').split(' + '))].join(' و');
+                    const pilihan = [...new Set([kitab, s.fan, s.nama_ujian].filter(Boolean))];
+                    let ingat = null;
+                    try { ingat = localStorage.getItem('lembar-ujian:' + s.kitab); } catch (e) {}
+                    this.usLembar = {
+                        soal: s,
+                        alamat: RUTE.export.replace('__ID__', s.id),
+                        pilihan,
+                        nama: ingat || pilihan.find((t) => /[\u0621-\u064A]/.test(t) && !/[a-z]/i.test(t)) || pilihan[0] || '',   // utamakan yang bertulisan Arab
+                        tahun: bulan?.ta || '',
+                    };
+                },
+                // Nama yang dipakai diingat per kitab di perangkat ini, jadi cukup diketik sekali
+                usIngatNama() { try { localStorage.setItem('lembar-ujian:' + this.usLembar.soal.kitab, this.usLembar.nama); } catch (e) {} },
                 usAsli(i) { return this.usEdit.asli[i] || null; },
                 usBeda(i) {
                     const a = this.usEdit.asli[i];
