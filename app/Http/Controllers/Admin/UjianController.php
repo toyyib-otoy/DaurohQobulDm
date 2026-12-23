@@ -192,10 +192,12 @@ class UjianController extends Controller
             'format' => ['required', Rule::in(['cetak', 'word'])],
             'nama'   => ['nullable', 'string', 'max:120'],   // nama pelajaran di kop
             'tahun'  => ['nullable', 'string', 'max:20'],
+            'warna1' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],   // baris judul tabel
+            'warna2' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],   // kotak nomor & soal
         ]);
         abort_unless($soal->status === SoalUjian::DISETUJUI, 403, __('Soal ini belum disetujui.'));
 
-        $lembar = LembarUjian::data($soal, $data['nama'] ?? null, $data['tahun'] ?? null);
+        $lembar = LembarUjian::data($soal, $data['nama'] ?? null, $data['tahun'] ?? null, [$data['warna1'] ?? null, $data['warna2'] ?? null]);
         if ($data['format'] === 'cetak') {
             return view('admin.export.lembar-ujian', $lembar);
         }

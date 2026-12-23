@@ -19,6 +19,11 @@ use ZipArchive;
  */
 class LembarUjian
 {
+    /** Warna bawaan tabel soal: [pertama = baris judul, kedua = kotak nomor & soal]. Dipilih admin di jendela Print / Word. */
+    public const WARNA = ['#8eaadb', '#d9e2f3'];
+
+    private const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
     /** Tulisan Arab: huruf, harakat, angka, dan tanda bacanya */
     private const ARAB = '\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}';
 
@@ -28,8 +33,9 @@ class LembarUjian
     /**
      * Isi lembar: judul kop + pertanyaan. Dipakai Print dan Word.
      * Nama pelajaran / tahun yang dikosongkan menjadi titik-titik, supaya bisa ditulis tangan.
+     * $warna = [pertama, kedua], mis. ['#a8d08d', '#e2efd9']; yang kosong memakai warna bawaan.
      */
-    public static function data(SoalUjian $soal, ?string $pelajaran, ?string $tahun): array
+    public static function data(SoalUjian $soal, ?string $pelajaran, ?string $tahun, array $warna = []): array
     {
         $pelajaran = self::bersih($pelajaran);
         $tahun = self::bersih($tahun);
@@ -42,7 +48,16 @@ class LembarUjian
                 'no'    => self::angkaArab($i + 1) . '.',
                 'baris' => self::baris($b['pertanyaan'] ?? ''),
             ])->all(),
+            'warna'     => array_map(fn ($pilihan, $bawaan) => self::warna($pilihan ?: $bawaan), $warna, self::WARNA),
         ];
+    }
+
+    /** Warna kotak + warna tulisan di atasnya: hitam, atau putih kalau warnanya gelap (supaya tetap terbaca) */
+    private static function warna(string $kode): array
+    {
+        [$r, $g, $b] = array_map(fn ($h) => (hexdec($h) / 255) ** 2.2, str_split(substr($kode, 1), 2));
+
+        return ['kotak' => $kode, 'tulisan' => 0.2126 * $r + 0.7152 * $g + 0.0722 * $b < 0.18 ? '#ffffff' : '#000000'];
     }
 
     /** Buang spasi tepi, tab, dan karakter kendali (file Word rusak kalau ada karakter kendali) */
@@ -95,13 +110,14 @@ class LembarUjian
     private static function isiTemplate(DOMDocument $dok, array $data): void
     {
         $cari = new DOMXPath($dok);
-        $cari->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $cari->registerNamespace('w', self::W);
         self::isiTanda($cari, 'PELAJARAN', $data['pelajaran'], $dok);
         self::isiTanda($cari, 'TAHUN', $data['tahun'], $dok);
 
         // Pola satu soal = baris [[SOAL]] + baris titik di bawahnya; digandakan sebanyak soal, lalu polanya dibuang
         $pola = $cari->query("//w:tr[.//w:t[contains(., '[[SOAL]]')]]")->item(0) ?? self::tandaHilang('SOAL');
         $titik = $cari->query('following-sibling::w:tr[1]', $pola)->item(0);
+        self::warnaiTabel($cari, $pola->parentNode, $data['warna']);
         foreach ($data['butir'] as $b) {
             $baru = $pola->parentNode->insertBefore($pola->cloneNode(true), $pola);
             $pola->parentNode->insertBefore($titik->cloneNode(true), $pola);
@@ -143,6 +159,25 @@ class LembarUjian
             $isiBaru->setAttribute('xml:space', 'preserve');
         }
         $run->parentNode->removeChild($run);
+    }
+
+    /** Kotak yang berwarna di tabel soal: baris judul memakai warna pertama, sisanya warna kedua */
+    private static function warnaiTabel(DOMXPath $cari, DOMNode $tabel, array $warna): void
+    {
+        foreach ($cari->query(".//w:tc/w:tcPr/w:shd[@w:fill != 'auto']", $tabel) as $shd) {
+            $w = $warna[$cari->query('ancestor::w:tr[1]/w:trPr/w:tblHeader', $shd)->length ? 0 : 1];
+            $shd->setAttributeNS(self::W, 'w:fill', substr($w['kotak'], 1));
+            foreach (['themeFill', 'themeFillTint', 'themeFillShade'] as $tema) {
+                $shd->removeAttributeNS(self::W, $tema); // kalau tertinggal, Word tetap memakai biru dari temanya
+            }
+            if ($w['tulisan'] === '#ffffff') {
+                foreach ($cari->query('ancestor::w:tc[1]//w:rPr', $shd) as $huruf) {
+                    self::buang($cari, 'w:color', $huruf);
+                    $putih = $huruf->insertBefore($huruf->ownerDocument->createElementNS(self::W, 'w:color'), $cari->query('w:sz', $huruf)->item(0));
+                    $putih->setAttributeNS(self::W, 'w:val', 'FFFFFF');
+                }
+            }
+        }
     }
 
     private static function buang(DOMXPath $cari, string $jalur, DOMNode $di): void

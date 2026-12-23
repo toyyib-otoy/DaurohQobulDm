@@ -2,7 +2,7 @@
     Lembar soal ujian untuk dicetak (tombol Print di Penilaian > Kelas & Pelajaran > Ujian > Soal Ujian).
     Letak, ukuran, dan warnanya sama dengan file Word-nya (resources/word/lembar-ujian.docx), kertas F4.
     CSS ditulis di sini, bukan Tailwind, karena semua ukurannya milimeter di kertas. Tailwind + Vue hanya untuk bilah tombol.
-    Data dari App\Support\LembarUjian::data: $namaFile, $pelajaran, $tahun, $butir.
+    Data dari App\Support\LembarUjian::data: $namaFile, $pelajaran, $tahun, $butir, $warna (pertama & kedua).
 --}}
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
@@ -35,9 +35,9 @@
         .soal { width: 190.2mm; margin: 0 auto; table-layout: fixed; border-collapse: collapse; }
         .soal th, .soal td { border: .5pt solid #000; }
         .soal .jarak td { height: 7.8mm; border: 0; }
-        .soal th { height: 7.4mm; background: #8eaadb; }
+        .soal th { height: 7.4mm; background: {{ $warna[0]['kotak'] }}; color: {{ $warna[0]['tulisan'] }}; }
         .soal td { height: 9.15mm; }
-        .soal .biru { background: #d9e2f3; }
+        .soal .warna2 { background: {{ $warna[1]['kotak'] }}; color: {{ $warna[1]['tulisan'] }}; }
         .soal tbody { break-inside: avoid; }
         .soal p { font: bold 12pt/1.685 'KFGQPC Uthman Taha Naskh', 'Amiri Kitab', 'Times New Roman', serif; }
         .soal p[dir=ltr] { font-family: 'Naskh Arab', 'Amiri Kitab', 'Times New Roman', serif; }
@@ -89,13 +89,13 @@
             @foreach ($butir as $b)
             <tbody>
                 <tr>
-                    <td rowspan="2" class="biru">{{ $b['no'] }}</td>
-                    <td class="biru">
+                    <td rowspan="2" class="warna2">{{ $b['no'] }}</td>
+                    <td class="warna2">
                         @foreach ($b['baris'] as $baris)
                         <p dir="{{ $baris['arab'] ? 'rtl' : 'ltr' }}">{{ $baris['teks'] }}</p>
                         @endforeach
                     </td>
-                    <td rowspan="2" class="biru"></td>
+                    <td rowspan="2" class="warna2"></td>
                 </tr>
                 <tr><td><p class="titik">{{ str_repeat('. ', 102) }}</p></td></tr>
             </tbody>
