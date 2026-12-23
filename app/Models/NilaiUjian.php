@@ -95,6 +95,8 @@ class NilaiUjian extends Model
         if (! $kelompok) {
             throw ValidationException::withMessages(['kitab_ids' => __('Pilihan kitab tidak sesuai pengaturan ujian dari admin.')]);
         }
+        // Ustadz hanya boleh menilai kitab + halaqoh yang terjadwal untuknya: bulan ini, bulan sebelumnya, atau bulan ujiannya (admin selalu boleh)
+        JadwalMengajar::pastikanMengajar($data['kelas_id'], $kelompok['kitab_ids'], JadwalMengajar::bulanUjian($ujian->bulan->pluck('id')));
         $maks = (int) $ujian->nilai_maks;
 
         // Hanya santri halaqoh itu yang boleh dinilai di sini

@@ -5,6 +5,7 @@
             3) tanggal ujian (otomatis hari ini WIB)  4) tulis nilai tiap santri (satu angka 0..nilai maksimal) -> Simpan.
     Satu santri + ujian + kelompok = satu nilai: yang sudah dinilai langsung muncul & tinggal diperbarui.
     Kotak yang dikosongkan tidak disimpan. Nilai langsung masuk ke Admin > Penilaian > Kelas & Pelajaran > Ujian.
+    Ustadz hanya melihat ujian, kitab & halaqoh yang terjadwal untuknya (kelas_ids di tiap kelompok); admin melihat semuanya.
     Vue: #nilai-ujian.
     Dipakai juga oleh admin (Admin\IsiNilaiController@ujian): $tataLetak, $rute, $bungkus, $batangBawah, $kembaliAdmin.
 --}}
@@ -48,7 +49,13 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
     </section>
 
     @if (! count($ujian))
-    <p class="p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">{{ __('Belum ada ujian yang aktif. Minta admin mengaturnya di Penilaian') }} &rsaquo; {{ __('Kelas & Pelajaran') }} &rsaquo; {{ __('Ujian') }}.</p>
+    <p class="p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">
+        @if ($bukanTugas ?? false)
+        {{ __('Tidak ada ujian untuk kitab dan halaqoh yang Anda ajar. Kalau seharusnya ada, minta admin memeriksa Jadwal Mengajar.') }}
+        @else
+        {{ __('Belum ada ujian yang aktif. Minta admin mengaturnya di Penilaian') }} &rsaquo; {{ __('Kelas & Pelajaran') }} &rsaquo; {{ __('Ujian') }}.
+        @endif
+    </p>
     @endif
 
     {{-- ===== 1. Ujian & kitab ===== --}}
@@ -72,7 +79,7 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
     <section class="{{ $kartu }} p-5">
         <h3 class="flex items-center gap-2 font-bold text-slate-800"><span class="{{ $nomor }}">2</span>{{ __('Halaqoh') }}</h3>
         <div class="mt-3 flex flex-wrap gap-2">
-            <button v-for="k in kelas" :key="k.id" type="button" @click="pilihKelas(k.id)"
+            <button v-for="k in kelasPilihan" :key="k.id" type="button" @click="pilihKelas(k.id)"
                 class="px-3.5 py-2 rounded-2xl text-sm font-semibold ring-1 transition"
                 :class="form.kelas_id === k.id ? 'bg-orange-500 text-white ring-orange-500' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
                 <span v-text="k.nama"></span> <span class="opacity-70 text-xs" v-text="'(' + k.santri_count + ')'"></span>
@@ -158,6 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
         computed: {
             ujianDipilih() { return this.ujian.find((u) => u.id === this.form.ujian_id) || null; },
             siap() { return !!(this.ujianDipilih && this.form.kitab_ids.length && this.form.kelas_id); },
+            // Halaqoh untuk kitab yang dipilih. Ustadz: hanya yang terjadwal untuknya (kelas_ids); admin: semua halaqoh
+            kelasPilihan() {
+                const g = (this.ujianDipilih ? this.ujianDipilih.kelompok : []).find((x) => x.kunci === this.form.kelompok);
+                return g && g.kelas_ids ? this.kelas.filter((k) => g.kelas_ids.includes(k.id)) : this.kelas;
+            },
             pesertaTampil() {
                 return this.peserta.filter((s) => cocokCari(this.cari, s.nama, s.arab, s.nomor)); // lihat resources/js/app.js
             },
@@ -174,6 +186,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.form.ujian_id = ujianId;
                 this.form.kitab_ids = [...g.kitab_ids];
                 this.form.kelompok = g.kunci;
+                // Halaqoh yang tadi dipilih bukan jadwalnya untuk kitab ini: pilih halaqoh lagi
+                if (!this.kelasPilihan.some((k) => k.id === this.form.kelas_id)) {
+                    this.form.kelas_id = null;
+                    this.peserta = [];
+                    this.isian = {};
+                }
                 this.muat();
             },
             pilihKelas(id) {
@@ -189,8 +207,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const q = new URLSearchParams({ ujian_id: this.form.ujian_id, kelas_id: this.form.kelas_id });
                     this.form.kitab_ids.forEach((id) => q.append('kitab_ids[]', id));
                     const res = await fetch(RUTE.peserta + '?' + q, { headers: { Accept: 'application/json' } });
-                    if (!res.ok) throw new Error(@js(__('Gagal memuat santri. Coba lagi.')));
-                    this.peserta = (await res.json()).peserta;
+                    const json = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(json.message || @js(__('Gagal memuat santri. Coba lagi.')));
+                    this.peserta = json.peserta;
                     this.isian = Object.fromEntries(this.peserta.map((s) => [s.id, s.nilai === null ? '' : s.nilai]));
                 } catch (e) {
                     this.galat = e.message;

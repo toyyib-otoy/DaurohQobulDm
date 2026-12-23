@@ -7,6 +7,7 @@
     nilai kemarin langsung muncul dan tinggal diteruskan (bukan nilai baru tiap hari).
     Kitab yang tampil hanya yang dipilih admin untuk kelas & bulan itu (Nilai Harian > Pengaturan, App\Models\KitabDinilai);
     server menolak kitab yang lain. $tugas = kitab itu + kemajuannya, milik = akun ini terjadwal di Jadwal Mengajar ("Yang harus Anda nilai").
+    Ustadz hanya melihat kelas & kitab yang terjadwal untuknya; admin melihat semuanya.
     Bisa dibuka dari tombol "Nilai Harian" di absensi kelas: ?kelas_id=&siswa_id=&kitab_id=&tanggal=
     Vue: #isi-nilai-harian.
     Dipakai juga oleh admin (Admin\IsiNilaiController@harian): $tataLetak, $rute, $bungkus, $batangBawah, $kembaliAdmin.
@@ -49,6 +50,9 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
 
     {{-- ================= TAHAP PILIH (kelas, kitab, santri) ================= --}}
     <template v-if="!santri">
+        @if ($bukanTugas ?? false)
+        <p v-if="!form.kelas_id" class="p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">{{ __('Anda tidak terjadwal mengajar kitab ini di kelas ini, jadi nilainya tidak bisa dibuka atau diubah. Kalau jadwalnya keliru, hubungi admin.') }}</p>
+        @endif
         {{-- ===== Tugas akun ini: ketuk untuk langsung membuka kelas & kitabnya ===== --}}
         <section v-if="tugasSaya.length" class="{{ $kartu }} p-5">
             <h3 class="font-bold text-slate-800">{{ __('Yang harus Anda nilai') }}</h3>
@@ -78,7 +82,15 @@ $nomor = 'w-6 h-6 rounded-full bg-[#0b332c] text-white text-xs flex items-center
                     <span class="ml-1 text-xs opacity-60" v-text="'(' + k.santri_count + ')'"></span>
                 </button>
             </div>
-            <p v-else class="mt-3 p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">{{ __('Belum ada kelas. Minta admin mengisinya di Master Data') }} &rsaquo; {{ __('Kelas.') }}</p>
+            <p v-else class="mt-3 p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-900">
+                @if (isset($kembaliAdmin))
+                {{ __('Belum ada kelas. Minta admin mengisinya di Master Data') }} &rsaquo; {{ __('Kelas.') }}
+                @elseif (! $bulan)
+                {{ __('Belum ada bulan ajaran aktif. Minta admin mengaktifkannya di Tahun & Bulan Ajaran.') }}
+                @else
+                {{ __('Admin belum memasukkan Anda ke Jadwal Mengajar bulan ini. Setelah diatur, kelas dan kitab yang Anda ampu akan tampil di sini.') }}
+                @endif
+            </p>
         </section>
 
         {{-- ===== 2. Fan / kategori (Bidang Ilmu) — menyaring daftar kitab ===== --}}

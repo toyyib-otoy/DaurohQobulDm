@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Asatid;
 
 use App\Http\Controllers\Controller;
+use App\Models\JadwalMengajar;
 use App\Models\Kelas;
 use App\Models\NilaiUjian;
 use App\Models\PendaftaranAsatid;
@@ -26,6 +27,8 @@ use Illuminate\Validation\ValidationException;
  * - Nilai Ujian: pilih ujian & kelompok kitab (sama dengan kelompok soal dari admin) -> halaqoh -> tanggal
  *                -> tulis nilai tiap santri (satu angka) -> simpan.
  *                Satu santri + ujian + kelompok = satu nilai (diisi lagi = diperbarui). Langsung masuk ke admin.
+ *                Ustadz hanya melihat & menilai kitab + halaqoh yang terjadwal untuknya di bulan ini, bulan sebelumnya, atau bulan ujiannya
+ *                (Jadwal Mengajar, lihat JadwalMengajar::bulanUjian).
  */
 class UjianController extends Controller
 {
@@ -121,9 +124,21 @@ class UjianController extends Controller
     /** GET /asatid/penilaian/ujian/nilai */
     public function nilai()
     {
+        $semua = collect(Ujian::daftar(true));
+        // kelas_ids = halaqoh yang terjadwal untuk ustadz ini. Kitab & ujian tanpa halaqoh tidak ditampilkan
+        $ujian = $semua->map(function ($u) {
+            $bulan = JadwalMengajar::bulanUjian($u['bulan_ids']);
+            $u['kelompok'] = collect($u['kelompok'])
+                ->map(fn ($g) => $g + ['kelas_ids' => JadwalMengajar::kelasDiajar(Auth::id(), $g['kitab_ids'], $bulan)])
+                ->filter(fn ($g) => $g['kelas_ids'])->values()->all();
+
+            return $u;
+        })->filter(fn ($u) => $u['kelompok'])->values();
+
         return $this->tampil('asatid.penilaian.ujian-nilai', [
-            'ujian'     => Ujian::daftar(true),
-            'kelasList' => $this->daftarKelas(),
+            'ujian'     => $ujian,
+            'bukanTugas' => $semua->isNotEmpty(), // kalau $ujian kosong: ujiannya ada, tetapi bukan untuk ustadz ini
+            'kelasList' => $this->daftarKelas()->whereIn('id', $ujian->pluck('kelompok.*.kelas_ids')->flatten())->values(),
             'hariIni'   => now('Asia/Jakarta')->toDateString(),
             'jumlahSaya' => NilaiUjian::where('dinilai_oleh', Auth::id())->count(),
         ]);
@@ -138,6 +153,7 @@ class UjianController extends Controller
             'kitab_ids.*' => ['integer'],
             'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
         ]);
+        JadwalMengajar::pastikanMengajar($data['kelas_id'], $data['kitab_ids'], JadwalMengajar::bulanUjian(Ujian::find($data['ujian_id'])->bulan->pluck('id')));
 
         $nilai = NilaiUjian::with('penilai:id,name')->where('ujian_id', $data['ujian_id'])->where('kelompok', Ujian::kunci($data['kitab_ids']))
             ->get()->keyBy('pendaftaran_siswa_id');

@@ -198,8 +198,8 @@ $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rg
                         </div>
 
                         <!-- Nilai Harian & Catatan santri ini (menu Penilaian), dibuka di tab baru supaya absensi tidak hilang -->
-                        <div class="mt-5 grid grid-cols-2 gap-2">
-                            <a :href="linkNilai(sekarang)" target="_blank" rel="noopener"
+                        <div class="mt-5 grid gap-2" :class="bolehMenilai ? 'grid-cols-2' : 'grid-cols-1'">
+                            <a v-if="bolehMenilai" :href="linkNilai(sekarang)" target="_blank" rel="noopener"
                                 class="flex items-center justify-center gap-2 rounded-2xl bg-sky-50 hover:bg-sky-100 ring-1 ring-sky-200 px-3 py-3 text-sm font-bold text-sky-700 transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
                                 {{ __('Nilai Harian') }}
@@ -356,6 +356,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Kitab yang terjadwal di kelas yang dipilih ditaruh paling atas
             kitabUrut() { return [...this.kitabList].sort((a, b) => this.dijadwal(b.id) - this.dijadwal(a.id)); },
             sekarang() { return this.peserta[this.idx] || {}; },
+            // Tombol Nilai Harian hanya muncul kalau kitab ini terjadwal untuk ustadz ini di kelas ini (server juga menolak yang lain)
+            bolehMenilai() { return this.jadwalGuru.some((j) => j.kelas_id === this.form.kelas_id && j.kitab_id === this.form.kitab_id); },
             hitung() {
                 const h = {};
                 STATUS.forEach((s) => { h[s.kunci] = this.peserta.filter((p) => p.status === s.kunci).length; });

@@ -4228,5 +4228,7 @@
     "Soal ini belum disetujui.": "لم تُعتمد هذه الأسئلة بعد.",
     "Warna pertama": "اللون الأول",
     "Warna kedua": "اللون الثاني",
-    "Tanpa warna": "بلا لون"
+    "Tanpa warna": "بلا لون",
+    "Anda tidak terjadwal mengajar kitab ini di kelas ini, jadi nilainya tidak bisa dibuka atau diubah. Kalau jadwalnya keliru, hubungi admin.": "لست مُدرَجًا في جدول التدريس لهذا الكتاب في هذا الفصل، لذلك لا يمكنك فتح درجاته أو تعديلها. إذا كان الجدول غير صحيح فتواصل مع المشرف.",
+    "Tidak ada ujian untuk kitab dan halaqoh yang Anda ajar. Kalau seharusnya ada, minta admin memeriksa Jadwal Mengajar.": "لا يوجد امتحان للكتب والحلقات التي تدرّسها. إذا كان ينبغي أن يوجد امتحان فاطلب من المشرف مراجعة جدول التدريس."
 }

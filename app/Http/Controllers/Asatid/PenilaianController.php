@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Asatid;
 use App\Http\Controllers\Controller;
 use App\Models\BulanAjaran;
 use App\Models\CatatanSiswa;
+use App\Models\JadwalMengajar;
 use App\Models\Kelas;
 use App\Models\KitabDinilai;
 use App\Models\NilaiHarian;
@@ -25,7 +26,8 @@ use Illuminate\Validation\Rule;
  * - Menu: Nilai Harian, Ujian Lisan, Ujian (alur menyusul), Catatan
  * - Nilai Harian: pilih kelas -> kitab -> santri -> isi 6 penilaian (batasnya di NilaiHarian::ASPEK).
  *   Satu santri + kitab + BULAN AJARAN AKTIF = satu nilai, diteruskan setiap hari (bukan nilai baru tiap hari).
- *   Kitabnya hanya yang dipilih admin untuk kelas & bulan itu (Nilai Harian > Pengaturan, lihat App\Models\KitabDinilai).
+ *   Kitabnya hanya yang dipilih admin untuk kelas & bulan itu (Nilai Harian > Pengaturan, lihat App\Models\KitabDinilai)
+ *   dan terjadwal untuk ustadz itu (Jadwal Mengajar). Yang lain tidak tampil dan ditolak (JadwalMengajar::pastikanMengajar).
  *   Masuk ke Admin > Penilaian > Kelas & Pelajaran.
  * - Ujian Lisan: pilih santri -> fan yang diujikan (ujian aktif dari pengaturan admin) -> tanggal -> nilai tiap pertanyaan.
  *   Satu santri + ujian + tanggal = satu nilai (dinilai lagi = diperbarui). Masuk ke Admin > Penilaian > Kelas & Pelajaran > Ujian Lisan.
@@ -109,16 +111,22 @@ class PenilaianController extends Controller
     public function harian(Request $request)
     {
         $bulan = BulanAjaran::aktif();
+        $jadwal = DaftarKitab::jadwalGuru(Auth::id()); // jadwal ustadz ini di bulan aktif
+        $awal = $request->only(['kelas_id', 'siswa_id', 'kitab_id', 'bidang_ilmu_id', 'tanggal']);
+        // Tautan ke kelas / kitab yang bukan jadwalnya: pilihannya dikosongkan, pesannya tampil di halaman
+        $bukanTugas = isset($awal['kelas_id']) && ! $jadwal->contains(fn ($j) => $j->kelas_id == $awal['kelas_id']
+            && (! isset($awal['kitab_id']) || $j->kitab_id == $awal['kitab_id']));
 
         return $this->tampil('asatid.penilaian.harian', [
-            'kelasList' => Kelas::where('is_active', true)->ordered()
+            'kelasList' => Kelas::where('is_active', true)->whereIn('id', $jadwal->pluck('kelas_id'))->ordered()
                 ->withCount(['santri' => fn ($q) => $q->where('status', PendaftaranSiswa::DITERIMA)])->get(['id', 'nama', 'kode']),
             'kitabList' => DaftarKitab::pilihan(),
-            'tugas'     => KitabDinilai::untukPengisi($bulan, Auth::id()), // kitab yang harus dinilai (diatur admin) + kemajuannya
+            'tugas'     => KitabDinilai::untukPengisi($bulan, Auth::id())->where('milik', true)->values(), // hanya kitab yang terjadwal untuknya + kemajuannya
             'terjadwal' => DaftarKitab::terjadwal(), // kitab yang terjadwal di tiap kelas (ditaruh paling atas)
             'aspek'     => NilaiHarian::daftarAspek(),
             'bulan'     => $bulan,
-            'awal'      => $request->only(['kelas_id', 'siswa_id', 'kitab_id', 'bidang_ilmu_id', 'tanggal']),
+            'awal'      => $bukanTugas ? [] : $awal,
+            'bukanTugas' => $bukanTugas,
         ]);
     }
 
@@ -264,9 +272,11 @@ class PenilaianController extends Controller
         ], 422));
     }
 
-    /** Nilai Harian: kitab di luar pengaturan admin untuk kelas & bulan itu ditolak */
+    /** Nilai Harian: ustadz yang tidak terjadwal, dan kitab di luar pengaturan admin untuk kelas & bulan itu, ditolak */
     private function pastikanDinilai(BulanAjaran $bulan, array $data): void
     {
+        JadwalMengajar::pastikanMengajar($data['kelas_id'], [$data['kitab_id']], [$bulan->id]);
+
         $boleh = KitabDinilai::berlaku($bulan)->where('kelas_id', $data['kelas_id'])->where('kitab_id', $data['kitab_id'])->exists();
         abort_unless($boleh, response()->json([
             'message' => __('Kitab ini tidak termasuk yang dinilai di kelas ini untuk bulan ini. Minta admin menambahkannya di Nilai Harian › Pengaturan.'),
