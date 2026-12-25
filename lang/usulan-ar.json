@@ -4260,5 +4260,8 @@
     "Tidak ada nilai yang ditunggu.": "لا توجد درجات منتظرة.",
     ":nama tidak wajib mengumpulkan nilai ini.": "لا يلزم :nama تسليم هذه الدرجات.",
     ":nama wajib mengumpulkan nilai ini lagi.": "يلزم :nama تسليم هذه الدرجات من جديد.",
-    "Pelajaran ini sudah tidak ada di ujian itu. Muat ulang halamannya.": "لم تعد هذه المادة ضمن ذلك الاختبار. أعد تحميل الصفحة."
+    "Pelajaran ini sudah tidak ada di ujian itu. Muat ulang halamannya.": "لم تعد هذه المادة ضمن ذلك الاختبار. أعد تحميل الصفحة.",
+    "Tidak wajib di halaqoh ini": "غير ملزم في هذه الحلقة",
+    ":nama tidak wajib mengumpulkan nilai :halaqoh.": "لا يلزم :nama تسليم درجات :halaqoh.",
+    ":nama wajib mengumpulkan nilai :halaqoh lagi.": "يلزم :nama تسليم درجات :halaqoh من جديد."
 }

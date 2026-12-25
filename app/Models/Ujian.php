@@ -38,7 +38,7 @@ class Ujian extends Model
     protected $casts = [
         'is_active'     => 'boolean',
         'kelompok_soal' => 'array',
-        'tidak_wajib'   => 'array',   // {kunci kelompok: [id akun ustadz]} yang dibebaskan admin dari mengumpulkan nilai (tombol X di kartu ujian)
+        'tidak_wajib'   => 'array',   // {kunci kelompok: [5, "6-2"]} yang dibebaskan admin (tombol X): 5 = akun 5 di semua halaqoh, "6-2" = akun 6 di halaqoh (kelas) 2 saja
     ];
 
     public function bidangIlmu(): BelongsTo

@@ -366,8 +366,9 @@ Kalau awal barisnya `PS D:\laragon\...`, berarti perintah berjalan di **laptop**
 ### Ujian: tombol X untuk ustadz yang tidak wajib mengumpulkan nilai (2026-12-26)
 - **Letak:** Penilaian → Kelas & Pelajaran → Ujian → panel Nilai, di kartu pelajaran, di samping nama "Belum mengumpulkan". X = ustadz itu tidak wajib mengumpulkan nilai pelajaran itu di ujian itu (semua halaqohnya). Namanya pindah ke "Tidak wajib"; diklik = wajib lagi.
 - **Hitungan:** santri yang semua ustadznya dibebaskan tidak dihitung "Belum dinilai". Nilai yang sudah masuk, Jadwal Mengajar, dan hak ustadz mengisi nilai tidak berubah.
-- **Data:** kolom `ujian.tidak_wajib` = `{kunci kelompok: [id akun]}` (migrasi `2026_12_26_110000`). Kalau pembagian kitab ujian itu digabung / dipisah, kuncinya berubah, jadi X perlu ditekan lagi.
-- **File:** `partials/ujian.blade.php` (`utAturWajib`), `Admin/UjianController@aturWajib`, `JadwalMengajar::pengumpulUjian` (`ustadz` = wajib, `bebas` = tidak wajib).
+- **Per halaqoh:** di daftar "Belum mengumpulkan" di bawah kartu, tiap baris halaqoh punya X sendiri = tidak wajib di halaqoh itu saja. Di kartu tertulis "Tidak wajib: Nama (Halaqoh)"; diklik = wajib lagi.
+- **Data:** kolom `ujian.tidak_wajib` = `{kunci kelompok: [5, "6-2"]}`: `5` = akun 5 di semua halaqoh, `"6-2"` = akun 6 di kelas 2 saja (migrasi `2026_12_26_110000`). Kalau pembagian kitab ujian itu digabung / dipisah, kuncinya berubah, jadi X perlu ditekan lagi.
+- **File:** `partials/ujian.blade.php` (`utAturWajib`), `Admin/UjianController@aturWajib`, `JadwalMengajar::pengumpulUjian` (`ustadz` = wajib, `bebas` = tidak wajib, `sebagian` = bebas di halaqoh itu saja).
 
 ### Asatid: Ujian Akhir (2026-12-26)
 - **Susunan menu** di Asatid → Penilaian: **Ujian Akhir** (dulu "Nilai Ujian") → **Ujian Manual** atau **Ujian lewat HP**. Ujian Manual langsung membuka **Isi Nilai Manual**. Ujian lewat HP membuka **Tugas Mengoreksi Soal**.

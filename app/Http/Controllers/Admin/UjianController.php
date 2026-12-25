@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\JadwalMengajar;
+use App\Models\Kelas;
 use App\Models\NilaiUjian;
 use App\Models\SoalUjian;
 use App\Models\Ujian;
@@ -125,33 +126,45 @@ class UjianController extends Controller
     }
 
     /**
-     * PUT /admin/penilaian/ujian/{ujian}/wajib — tombol X di kartu ujian: ustadz ini tidak wajib (atau wajib lagi)
-     * mengumpulkan nilai satu pelajaran (kelompok) di ujian ini. Nilai yang sudah masuk & Jadwal Mengajar tidak berubah.
+     * PUT /admin/penilaian/ujian/{ujian}/wajib — tombol X: ustadz ini tidak wajib (atau wajib lagi) mengumpulkan nilai
+     * satu pelajaran (kelompok) di ujian ini. kelas_id diisi = halaqoh itu saja, kosong = semua halaqohnya. Nilai yang sudah masuk & Jadwal Mengajar tidak berubah.
      */
     public function aturWajib(Request $request, Ujian $ujian): JsonResponse
     {
         $data = $request->validate([
             'kelompok' => ['required', 'string', Rule::in(array_column($ujian->load(Ujian::MUAT)->kelompok(), 'kunci'))],
             'user_id'  => ['required', 'integer', Rule::exists('users', 'id')],
+            'kelas_id' => ['nullable', 'integer', Rule::exists('kelas', 'id')],
             'wajib'    => ['required', 'boolean'],
         ], [
             'kelompok.in' => __('Pelajaran ini sudah tidak ada di ujian itu. Muat ulang halamannya.'),
         ]);
 
-        DB::transaction(function () use ($data, $ujian) {
+        $userId = (int) $data['user_id'];
+        $kelas = empty($data['kelas_id']) ? null : Kelas::find($data['kelas_id']);
+        $tanda = $kelas ? $userId . '-' . $kelas->id : $userId;   // satu halaqoh, atau semua halaqoh
+
+        DB::transaction(function () use ($data, $ujian, $userId, $kelas, $tanda) {
             $kini = Ujian::lockForUpdate()->findOrFail($ujian->id);
             $semua = $kini->tidak_wajib ?? [];
-            $bebas = array_values(array_diff($semua[$data['kelompok']] ?? [], [(int) $data['user_id']]));
+            // Semua halaqoh: tanda per halaqoh milik ustadz itu ikut dibuang
+            $bebas = array_values(array_filter($semua[$data['kelompok']] ?? [], fn ($t) => (string) $t !== (string) $tanda
+                && ($kelas || ! str_starts_with((string) $t, $userId . '-'))));
             if (! $data['wajib']) {
-                $bebas[] = (int) $data['user_id'];
+                $bebas[] = $tanda;
             }
             $semua[$data['kelompok']] = $bebas;
             $kini->update(['tidak_wajib' => array_filter($semua) ?: null]);
         });
-        $nama = User::find($data['user_id'])->name;
+        $isi = ['nama' => User::find($userId)->name, 'halaqoh' => $kelas?->nama];
 
         return response()->json([
-            'message'   => $data['wajib'] ? __(':nama wajib mengumpulkan nilai ini lagi.', ['nama' => $nama]) : __(':nama tidak wajib mengumpulkan nilai ini.', ['nama' => $nama]),
+            'message'   => match (true) {
+                $kelas && $data['wajib'] => __(':nama wajib mengumpulkan nilai :halaqoh lagi.', $isi),
+                (bool) $kelas            => __(':nama tidak wajib mengumpulkan nilai :halaqoh.', $isi),
+                (bool) $data['wajib']    => __(':nama wajib mengumpulkan nilai ini lagi.', $isi),
+                default                  => __(':nama tidak wajib mengumpulkan nilai ini.', $isi),
+            },
             'pengumpul' => JadwalMengajar::pengumpulUjian(Ujian::daftar()),
         ]);
     }

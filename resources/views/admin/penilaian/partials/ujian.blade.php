@@ -9,7 +9,8 @@
     - Empat panel (alamat ?panel=nilai|soal|jawaban|tugas):
       1) Nilai                : daftar Belum mengumpulkan (per ustadz), Semua nilai (ubah / hapus), Rekap per santri. Nilai diisi asatid atau dari ujian lewat HP.
                                 Siapa yang harus mengumpulkan nilai = ustadz di Jadwal Mengajar (JadwalMengajar::pengumpulUjian),
-                                kecuali yang dibebaskan admin dengan tombol X di kartu pelajaran (Ujian.tidak_wajib).
+                                kecuali yang dibebaskan admin dengan tombol X (Ujian.tidak_wajib): di kartu pelajaran = semua halaqohnya,
+                                di daftar Belum mengumpulkan = halaqoh itu saja.
       2) Soal Ujian           : soal kiriman asatid, diperiksa / diedit lalu disetujui admin, lalu dikirim ke siswa (partials/ujian-soal.blade.php).
       3) Jawaban Siswa        : jawaban ujian lewat HP per kelas & ujian, dikirim ke ustadz (partials/ujian-jawaban.blade.php).
       4) Tugas Mengoreksi Soal: kemajuan koreksi ustadz (partials/ujian-tugas.blade.php).
@@ -150,9 +151,9 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     {{-- Dibebaskan admin dengan tombol X. Diklik = wajib lagi --}}
                     <p v-if="k.bebas.length" class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
                         <span class="text-slate-500">{{ __('Tidak wajib') }}:</span>
-                        <button v-for="id in k.bebas" :key="id" type="button" @click="utAturWajib(k, id, true)" :disabled="utMenyimpan" title="{{ __('Wajibkan lagi') }}" :aria-label="utTeks.wajibkan + ': ' + utNamaUstadz(id)"
+                        <button v-for="b in k.daftarBebas" :key="b.kunci" type="button" @click="utAturWajib(k, b.id, true, b.kelas_id)" :disabled="utMenyimpan" title="{{ __('Wajibkan lagi') }}" :aria-label="utTeks.wajibkan + ': ' + b.nama"
                             class="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200 disabled:opacity-40">
-                            <bdi class="min-w-0 break-words" v-text="utNamaUstadz(id)"></bdi>
+                            <bdi class="min-w-0 break-words" v-text="b.nama"></bdi>
                             <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
                         </button>
                     </p>
@@ -288,6 +289,10 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                                     <p v-if="utLewatHp(t)" class="mt-1 text-xs font-semibold text-sky-700" v-text="utLewatHp(t)"></p>
                                 </div>
                                 <span class="shrink-0 text-sm font-bold text-amber-700 tabular-nums" v-text="utT('dari', { n: t.sudah, total: t.total })"></span>
+                                {{-- X = ustadz ini tidak wajib mengumpulkan nilai halaqoh ini. Dikembalikan dari "Tidak wajib" di kartu pelajarannya --}}
+                                <button v-if="a.id" type="button" @click="utAturWajib(t, a.id, false, t.kelas_id)" :disabled="utMenyimpan" title="{{ __('Tidak wajib di halaqoh ini') }}"
+                                    :aria-label="utTeks.bebaskanHalaqoh + ': ' + [a.nama, t.kelompok.nama, t.kelas].join(', ')"
+                                    class="-mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-500 ring-1 ring-rose-200 hover:bg-rose-200 hover:text-rose-800 disabled:opacity-40">{!! $tutupIkonUt !!}</button>
                             </div>
                             <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                                 <span class="text-slate-500">{{ __('Belum dinilai') }}:</span>
@@ -579,7 +584,8 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     dariSantri: @js(__('dari :total santri sudah dinilai')),
                     ustadzBelum: @js(__(':n ustadz belum mengumpulkan')),
                     belumKumpul: @js(__('Belum mengumpulkan')),
-                    // Tombol X di kartu pelajaran: ustadz yang tidak wajib mengumpulkan nilai
+                    // Tombol X: ustadz yang tidak wajib mengumpulkan nilai (di kartu = semua halaqoh, di daftar = halaqoh itu saja)
+                    bebaskanHalaqoh: @js(__('Tidak wajib di halaqoh ini')),
                     bebaskan: @js(__('Tidak wajib mengumpulkan')), wajibkan: @js(__('Wajibkan lagi')), tidakWajib: @js(__('Tidak wajib')),
                     tidakDitunggu: @js(__('Tidak ada nilai yang ditunggu.')),
                     belumDijadwalkan: @js(__('Belum dijadwalkan')),
@@ -669,10 +675,10 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                         masuk.forEach((n) => { tempat[n.id] = ikut.has(kini.get(n.siswa_id)) ? kini.get(n.siswa_id) : n.kelas_id || 0; });
                         kelas.filter((k) => ikut.has(k.id)).forEach((k) => {
                             const angka = masuk.filter((n) => tempat[n.id] === k.id).map((n) => n.nilai);
-                            const { ustadz, bebas } = terjadwal[k.id] || { ustadz: [], bebas: [] };
+                            const { ustadz, bebas, sebagian } = terjadwal[k.id] || { ustadz: [], bebas: [], sebagian: [] };
                             // Semua ustadznya dibebaskan admin (tombol X) = nilainya tidak ditunggu
                             const belum = k.is_active && (ustadz.length || !bebas.length) ? (santri[k.id] || []).filter((s) => !dinilai.has(s.siswa_id)) : [];
-                            if (angka.length + belum.length + bebas.length) tugas.push({ kunci: kartu + '|' + k.id, kartu, ujian: u, kelompok: g, kelas_id: k.id, kelas: k.nama, ustadz, bebas, angka, belum, sudah: angka.length, total: angka.length + belum.length });
+                            if (angka.length + belum.length + bebas.length) tugas.push({ kunci: kartu + '|' + k.id, kartu, ujian: u, kelompok: g, kelas_id: k.id, kelas: k.nama, ustadz, bebas, sebagian, angka, belum, sudah: angka.length, total: angka.length + belum.length });
                         });
                     }));
                     return { tugas, tempat, terjadwal: new Set(Object.keys(jadwal)) };
@@ -719,7 +725,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     return this.utUjianTampil.flatMap((u) => u.kelompok.map((g) => {
                         const kunci = u.id + '|' + g.kunci;
                         const tugas = this.utTugasBulan.filter((t) => t.kartu === kunci && (kelas === '' || t.kelas_id === kelas));
-                        return { kunci, ujian: u, kelompok: g, fan: g.fan, nama: g.nama, tugas: tugas.filter((t) => t.total), terjadwal: this.utHitungan.terjadwal.has(kunci), nilai: tugas.flatMap((t) => t.angka), ...this.utJumlah(tugas) };
+                        return { kunci, ujian: u, kelompok: g, fan: g.fan, nama: g.nama, tugas: tugas.filter((t) => t.total), daftarBebas: this.utDaftarBebas(tugas), terjadwal: this.utHitungan.terjadwal.has(kunci), nilai: tugas.flatMap((t) => t.angka), ...this.utJumlah(tugas) };
                     })).filter((k) => kelas === '' || k.total || k.bebas.length).sort((a, b) => urut(a) - urut(b));
                 },
                 utKartuTampil() { return this.utKartu.filter((k, i) => this.utSemuaKartu || i < 6 || this.utKartuDipilih(k)); },
@@ -845,6 +851,15 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     const belum = tugas.filter((t) => t.belum.length);
                     return { sudah, total, persen: total ? Math.floor(sudah / total * 100) : 0, ustadz: [...new Set(belum.flatMap((t) => t.ustadz))], bebas: [...new Set(tugas.flatMap((t) => t.bebas))], tanpaUstadz: belum.some((t) => !t.ustadz.length) };
                 },
+                // Baris "Tidak wajib" di kartu: yang bebas di semua halaqoh cukup namanya, yang sebagian ditulis halaqohnya
+                utDaftarBebas(tugas) {
+                    const per = {};
+                    tugas.forEach((t) => t.bebas.forEach((id) => {
+                        const satu = t.sebagian.includes(id), kunci = satu ? id + '-' + t.kelas_id : String(id);
+                        per[kunci] ||= { kunci, id, kelas_id: satu ? t.kelas_id : null, nama: this.utNamaUstadz(id) + (satu ? ' (' + t.kelas + ')' : '') };
+                    }));
+                    return Object.values(per);
+                },
                 utStatus(h) {
                     if (!h.total) return { teks: h.kosong ? this.nhTeks.asatid.kosong : (h.bebas.length ? this.utTeks.tidakWajib : this.utTeks.belumDijadwalkan), warna: 'text-slate-500' };
                     if (h.sudah === h.total) return { teks: this.nhTeks.asatid.lengkap, warna: 'text-emerald-700' };
@@ -950,12 +965,12 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                         nilai_maks: f.nilai_maks, is_active: f.is_active, ...this.utCaraSimpan(ids),
                     })) this.utFormBaru();
                 },
-                // Tombol X di kartu pelajaran: ustadz ini tidak wajib mengumpulkan nilainya (wajib = true: wajib lagi)
-                async utAturWajib(k, id, wajib) {
+                // Tombol X: ustadz ini tidak wajib mengumpulkan nilainya (wajib = true: wajib lagi). kelasId diisi = halaqoh itu saja. k = kartu atau tugas
+                async utAturWajib(k, id, wajib, kelasId = null) {
                     if (this.utMenyimpan) return;
                     this.utMenyimpan = true;
                     try {
-                        const json = await kirim(RUTE.wajib.replace('__ID__', k.ujian.id), 'PUT', { kelompok: k.kelompok.kunci, user_id: id, wajib });
+                        const json = await kirim(RUTE.wajib.replace('__ID__', k.ujian.id), 'PUT', { kelompok: k.kelompok.kunci, user_id: id, kelas_id: kelasId, wajib });
                         this.utPengumpul = json.pengumpul;
                         this.utRapikanSaring();
                         window.notifikasi?.sukses(json.message);
