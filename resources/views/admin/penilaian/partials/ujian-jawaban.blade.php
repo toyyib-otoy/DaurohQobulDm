@@ -7,7 +7,7 @@
     Vue: window.UJIAN_HP (partials/ujian-kirim.blade.php). Server: Admin\UjianHpController.
 --}}
 <div v-show="utPanel === 'jawaban'" @if ($panelUjian !== 'jawaban') style="display: none" @endif class="space-y-5">
-    {{-- ===== Tab Belum dikirim | Sudah dikirim + saringan kelas ===== --}}
+    {{-- ===== Tab Belum dikirim | Sudah dikirim (halaqohnya dipilih di kartu Halaqoh, partials/ujian.blade.php) ===== --}}
     <section class="{{ $kartu }} p-4 sm:p-5 flex flex-wrap items-center gap-3">
         <div class="grid grid-cols-2 gap-2 w-full sm:w-auto">
             <button type="button" @click="hpTabJawaban = 'belum'" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold ring-1"
@@ -21,13 +21,10 @@
                 <span class="rounded-full px-2 py-0.5 text-[11px]" :class="hpTabJawaban === 'sudah' ? 'bg-white/20' : 'bg-slate-100'" v-text="hpTugasTampil.length"></span>
             </button>
         </div>
-        <select v-model="hpSaringKelas" aria-label="{{ __('Kelas') }}" class="flex-1 min-w-[10rem] {{ $inputUt }}">
-            <option value="">{{ __('Semua kelas') }}</option>
-            <option v-for="k in hpKelasAda" :key="k" :value="k" v-text="k"></option>
-        </select>
         <button type="button" @click="hpMuat" :disabled="hpMemuat" title="{{ __('Muat ulang') }}" aria-label="{{ __('Muat ulang') }}"
-            class="w-11 h-11 shrink-0 rounded-xl bg-white ring-1 ring-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center disabled:opacity-60">
+            class="ml-auto h-11 w-full shrink-0 rounded-xl bg-white px-3 ring-1 ring-slate-200 text-sm font-bold text-slate-500 hover:bg-slate-50 flex items-center justify-center gap-2 disabled:opacity-60 sm:w-auto">
             <svg class="w-5 h-5" :class="hpMemuat ? 'animate-spin' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            <span class="sm:hidden">{{ __('Muat ulang') }}</span>
         </button>
     </section>
     <p v-if="hpGalat" class="p-3.5 rounded-2xl bg-rose-50 ring-1 ring-rose-100 text-sm text-rose-700" v-text="hpGalat"></p>

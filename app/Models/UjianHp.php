@@ -139,6 +139,7 @@ class UjianHp extends Model
             'nama_ujian'  => $this->nama_ujian,
             'fan'         => $this->fan,
             'kitab'       => $this->kitab,
+            'kelompok'    => $this->kelompok,
             'jumlah_soal' => count($this->butir ?? []),
             'total'       => (int) $this->total,
         ];

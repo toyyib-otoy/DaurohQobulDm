@@ -4230,5 +4230,21 @@
     "Warna kedua": "اللون الثاني",
     "Tanpa warna": "بلا لون",
     "Anda tidak terjadwal mengajar kitab ini di kelas ini, jadi nilainya tidak bisa dibuka atau diubah. Kalau jadwalnya keliru, hubungi admin.": "لست مُدرَجًا في جدول التدريس لهذا الكتاب في هذا الفصل، لذلك لا يمكنك فتح درجاته أو تعديلها. إذا كان الجدول غير صحيح فتواصل مع المشرف.",
-    "Tidak ada ujian untuk kitab dan halaqoh yang Anda ajar. Kalau seharusnya ada, minta admin memeriksa Jadwal Mengajar.": "لا يوجد امتحان للكتب والحلقات التي تدرّسها. إذا كان ينبغي أن يوجد امتحان فاطلب من المشرف مراجعة جدول التدريس."
+    "Tidak ada ujian untuk kitab dan halaqoh yang Anda ajar. Kalau seharusnya ada, minta admin memeriksa Jadwal Mengajar.": "لا يوجد امتحان للكتب والحلقات التي تدرّسها. إذا كان ينبغي أن يوجد امتحان فاطلب من المشرف مراجعة جدول التدريس.",
+    "Pelajaran yang diujikan": "مواد الامتحان",
+    "Semua pelajaran": "جميع المواد",
+    "Per halaqoh": "حسب الحلقة",
+    "dari :total nilai": "من :total",
+    "dari :total santri sudah dinilai": "من أصل :total تم تقييمهم",
+    "Belum mengumpulkan": "لم تُسلَّم الدرجات بعد",
+    ":n ustadz belum mengumpulkan": "أساتذة لم يسلّموا الدرجات: :n",
+    "Semua nilai sudah masuk.": "وصلت جميع الدرجات.",
+    "Hapus pilihan ini": "إلغاء هذا الاختيار",
+    "Tidak ada pelajaran yang diujikan untuk pilihan ini.": "لا توجد مواد امتحان لهذا الاختيار.",
+    "Pelajaran ini belum ada di Jadwal Mengajar, jadi belum ketahuan siapa yang harus mengumpulkan nilainya.": "هذه المادة غير موجودة في جدول التدريس بعد، لذا لا يُعرف من يجب أن يسلّم درجاتها.",
+    "Belum ada di Jadwal Mengajar, jadi belum ketahuan siapa yang harus mengumpulkan nilainya": "غير موجودة في جدول التدريس بعد، لذا لا يُعرف من يجب أن يسلّم درجاتها",
+    "Termasuk :n nilai lama yang tidak dihitung di kartu (ujiannya dimatikan atau dihapus, atau pembagian kitabnya sudah diubah).": "يشمل درجات قديمة لا تُحسب في البطاقات (العدد: :n)، لأن امتحانها موقوف أو محذوف، أو لأن تقسيم كتبها قد تغيّر.",
+    "Lewat HP: sedang dikoreksi :nama (:n dari :total)": "عبر الهاتف: قيد التصحيح عند :nama (:n من :total)",
+    "Lewat HP: :n jawaban belum dikirim ke ustadz": "عبر الهاتف: أجوبة لم تُرسل إلى الأستاذ بعد: :n",
+    "Lewat HP: siswa belum menjawab": "عبر الهاتف: لم يُجب الطلاب بعد"
 }

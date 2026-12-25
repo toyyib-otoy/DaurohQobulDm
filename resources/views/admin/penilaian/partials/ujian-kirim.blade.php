@@ -149,7 +149,6 @@
                 hpSiap: false,        // data sudah pernah dimuat
                 hpMemuat: false,
                 hpGalat: '',
-                hpSaringKelas: '',    // nama kelas (dipakai panel Jawaban Siswa & Tugas)
                 hpTabJawaban: 'belum',  // belum | sudah (dikirim ke ustadz)
                 hpTabTugas: 'proses',   // proses | selesai
                 hpKirim: null,        // jendela Kirim ke siswa: { soal, siswa, dipilih, kelas, cari }
@@ -175,11 +174,7 @@
                 },
                 hpKirimBisa() { return this.hpKirimCocok.filter((s) => this.hpBisaKirim(s)); },
                 hpKirimSemua() { return this.hpKirimBisa.every((s) => this.hpKirim.dipilih.includes(s.siswa_id)); },
-                // ===== Panel Jawaban Siswa & Tugas Mengoreksi Soal (ikut saringan Bulan, Ujian, dan kelas) =====
-                hpKelasAda() {
-                    const urut = this.utKelas.map((k) => k.nama);
-                    return unik(this.hpKartu.concat(this.hpTugas).map((x) => x.kelas).filter(Boolean)).sort((a, b) => urut.indexOf(a) - urut.indexOf(b));
-                },
+                // ===== Panel Jawaban Siswa & Tugas Mengoreksi Soal (ikut kartu Bulan, Ujian, dan Halaqoh) =====
                 hpKartuTampil() { return this.hpKartu.filter((k) => this.hpCocok(k)); },
                 hpTugasTampil() { return this.hpTugas.filter((t) => this.hpCocok(t)); },
                 hpTugasProses() { return this.hpTugasTampil.filter((t) => !t.selesai); },
@@ -200,7 +195,7 @@
                 hpNama(x) { return [x.nama_ujian, x.kitab].filter(Boolean).join(' · ') || '-'; },
                 hpAsal(x) { return [x.nama_ujian, x.fan].filter(Boolean).join(' · ') || '-'; },
                 hpPersen(sudah, semua) { return { width: (semua ? Math.round(sudah / semua * 100) : 0) + '%' }; },
-                hpCocok(x) { return this.usCocokSaring(x) && (!this.hpSaringKelas || x.kelas === this.hpSaringKelas); },
+                hpCocok(x) { return this.usCocokSaring(x) && (this.utSaring.kelas === '' || (x.kelas_id || 0) === this.utSaring.kelas); },
                 hpSudahJawab: (s) => s.status === 'dikirim' || s.status === 'dikoreksi',
 
                 async hpMuat() {
@@ -215,7 +210,6 @@
                     this.hpTerkirim = json.terkirim;
                     this.hpSiap = true;
                     this.hpGalat = '';
-                    if (this.hpSaringKelas && !this.hpKelasAda.includes(this.hpSaringKelas)) this.hpSaringKelas = '';
                 },
                 // Simpan ke server: pesan ditampilkan, isi panel diperbarui. Hasil: true = berhasil
                 async hpSimpan(url, method, body) {

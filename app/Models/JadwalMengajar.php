@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\NamaArab;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
@@ -68,6 +69,54 @@ class JadwalMengajar extends Model
             ->pluck('id') : [];
 
         return [...$sampaiAktif, ...$bulanUjian];
+    }
+
+    /**
+     * Siapa yang harus mengumpulkan nilai ujian, menurut Jadwal Mengajar. $ujian = hasil Ujian::daftar().
+     * Jadwalnya diambil dari bulan ujian itu. Kitab yang tidak terjadwal di bulan itu: dari bulan sebelumnya yang terdekat
+     * (pelajaran di ujian bisa dari bulan lalu), lalu bulan sesudahnya sampai bulan aktif.
+     * - jadwal : [{ujian_id, kelompok, kelas_id, ustadz: [id akun]}], ustadz [] = terjadwal, tetapi ustadznya belum ditentukan
+     * - ustadz : nama akunnya [{id, nama, arab, aktif}]
+     */
+    public static function pengumpulUjian(array $ujian): array
+    {
+        $urutan = BulanAjaran::orderBy('tahun_ajaran_id')->orderBy('urutan')->pluck('id')->flip();
+        $aktif = BulanAjaran::aktif()?->id;
+        $sampaiAktif = static::bulanUjian([]);
+        $jadwal = static::whereNotNull('kitab_id')->whereHas('kelas', fn ($k) => $k->where('is_active', true))
+            ->distinct()->get(['bulan_ajaran_id', 'kelas_id', 'kitab_id', 'user_id'])->groupBy('kitab_id');
+
+        $hasil = [];
+        foreach ($ujian as $u) {
+            $milik = $u['bulan_ids'] ?: array_filter([$aktif]);   // ujian lama tanpa bulan: bulan aktif
+            $akhir = collect($milik)->max(fn ($id) => $urutan[$id]);
+            // Jauhnya satu bulan dari ujian ini: 0 = bulan ujiannya, 1, 2, ... = bulan sebelumnya, di atas 1000 = bulan sesudahnya
+            $jauh = fn ($j) => in_array($j->bulan_ajaran_id, $milik)
+                ? 0
+                : (($urutan[$j->bulan_ajaran_id] < $akhir ? 0 : 1000) + abs($akhir - $urutan[$j->bulan_ajaran_id]));
+
+            foreach ($u['kelompok'] as $k) {
+                $kelas = [];
+                foreach ($k['kitab_ids'] as $kitabId) {
+                    $isi = ($jadwal[$kitabId] ?? collect())->whereIn('bulan_ajaran_id', [...$milik, ...$sampaiAktif]);
+                    $dekat = $isi->min($jauh);
+                    foreach ($isi->filter(fn ($j) => $jauh($j) === $dekat) as $j) {
+                        $kelas[$j->kelas_id][] = $j->user_id;
+                    }
+                }
+                foreach ($kelas as $kelasId => $akun) {
+                    $hasil[] = ['ujian_id' => $u['id'], 'kelompok' => $k['kunci'], 'kelas_id' => $kelasId, 'ustadz' => array_values(array_unique(array_filter($akun)))];
+                }
+            }
+        }
+        $akun = collect($hasil)->flatMap(fn ($h) => $h['ustadz'])->unique();
+        NamaArab::untukUser($akun);
+
+        return [
+            'jadwal' => $hasil,
+            'ustadz' => User::whereIn('id', $akun)->get(['id', 'name', 'aktif'])
+                ->map(fn ($a) => ['id' => $a->id, 'nama' => $a->name, 'arab' => NamaArab::user($a->id), 'aktif' => $a->aktif !== false]),
+        ];
     }
 
     /** Penjaga nilai: ustadz yang tidak terjadwal di kelas & kitab ini ditolak, melihat maupun menyimpan. Admin selalu boleh. */

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\JadwalMengajar;
 use App\Models\NilaiUjian;
 use App\Models\SoalUjian;
 use App\Models\Ujian;
@@ -32,7 +33,7 @@ class UjianController extends Controller
         // Bulan wajib dipilih. Pengecualian: ujian lama yang belum punya bulan & tidak dikirim bulannya (mis. tombol Aktif/Mati).
         // Nama ujian ditulis sendiri oleh admin (wajib).
         $lama = $request->filled('id') ? Ujian::with('bulan:bulan_ajaran.id')->find($request->integer('id')) : null;
-        $tanpaBulan = $lama && $lama->bulan->isEmpty() && ! $request->filled('bulan_ids');
+        $tanpaBulan = $lama && $lama->bulan->isEmpty() && ! $request->input('bulan_ids');
 
         $data = $request->validate([
             'id'             => ['nullable', 'integer', 'exists:ujian,id'],
@@ -77,9 +78,12 @@ class UjianController extends Controller
             }
         });
 
+        $ujian = Ujian::daftar();
+
         return response()->json([
-            'message' => ! empty($data['id']) ? __('Ujian diperbarui.') : __('Ujian ditambahkan.'),
-            'ujian'   => Ujian::daftar(),
+            'message'   => ! empty($data['id']) ? __('Ujian diperbarui.') : __('Ujian ditambahkan.'),
+            'ujian'     => $ujian,
+            'pengumpul' => JadwalMengajar::pengumpulUjian($ujian),
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Models\Absensi;
 use App\Models\BidangIlmu;
 use App\Models\BulanAjaran;
 use App\Models\CatatanSiswa;
+use App\Models\JadwalMengajar;
 use App\Models\Kelas;
 use App\Models\Kitab;
 use App\Models\KitabDinilai;
@@ -65,6 +66,7 @@ class PenilaianController extends Controller
             ->get()
             ->tap(fn ($n) => NamaArab::untukUser($n->pluck('dinilai_oleh'))) // nama Arab penilai sekaligus
             ->map(fn (NilaiHarian $n) => $n->baris())->values();
+        $ujianTulis = Ujian::daftar();
 
         return view('admin.penilaian.kelas', [
             'tab'       => $tab,
@@ -92,7 +94,8 @@ class PenilaianController extends Controller
             'kitabFan'   => Kitab::orderBy('nama')->get(['id', 'nama', 'bidang_ilmu_id', 'tahun_ajaran_id', 'bulan_ke', 'is_active']), // tahun ajaran + bulan ke- : saringan kitab per bulan di Pengaturan Ujian
             'siswaList'  => DataCatatan::daftarSiswa(),
             // Ujian (tulis): pengaturan + nilai dari asatid + jumlah soal per kitab (lihat Admin\UjianController)
-            'ujianTulis' => Ujian::daftar(),
+            'ujianTulis' => $ujianTulis,
+            'pengumpulUjian' => JadwalMengajar::pengumpulUjian($ujianTulis), // siapa yang harus mengumpulkan nilainya
             'nilaiUjian' => NilaiUjian::with(NilaiUjian::MUAT)->orderByDesc('tanggal')->orderByDesc('id')->get()
                 ->tap(fn ($n) => NamaArab::untukUser($n->pluck('dinilai_oleh')))
                 ->map(fn (NilaiUjian $n) => $n->baris())->values(),

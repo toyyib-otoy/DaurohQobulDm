@@ -4,7 +4,8 @@
     - Nilai Harian: saringan + rekap per santri + semua nilai (isi di partials/nilai-harian.blade.php),
       sudah & belum dinilai (partials/nilai-harian-belum.blade.php), kitab yang harus dinilai (partials/nilai-harian-pengaturan.blade.php)
     - Ujian Lisan: pengaturan + beri nilai + sudah / belum diuji (isi di partials/ujian-lisan.blade.php, siswa yang ikut di partials/ujian-lisan-peserta.blade.php)
-    - Ujian: pengaturan ujian + ringkasan per kitab + rekap nilai dari asatid (isi di partials/ujian.blade.php, Vue lewat mixins)
+    - Ujian: pengaturan ujian + kartu Bulan, Halaqoh & pelajaran yang diujikan + siapa yang belum mengumpulkan nilai + semua nilai & rekap
+      (isi di partials/ujian.blade.php, Vue lewat mixins)
     Vue: #halaman-penilaian-kelas (tab aktif + alamat ?tab=... ikut berubah).
 --}}
 @extends('layouts.admin')
