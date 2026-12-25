@@ -9,6 +9,7 @@ use App\Models\JadwalMengajar;
 use App\Models\Kelas;
 use App\Models\KitabDinilai;
 use App\Models\NilaiHarian;
+use App\Models\NilaiUjian;
 use App\Models\NilaiUjianLisan;
 use App\Models\PendaftaranAsatid;
 use App\Models\PendaftaranSiswa;
@@ -48,9 +49,33 @@ class PenilaianController extends Controller
             'jumlah' => CatatanSiswa::where('dicatat_oleh', Auth::id())->count(),
             'jumlahNilai' => NilaiHarian::where('dinilai_oleh', Auth::id())->count(),
             'jumlahLisan' => NilaiUjianLisan::where('dinilai_oleh', Auth::id())->count(),
-            'jumlahUjian' => \App\Models\NilaiUjian::where('dinilai_oleh', Auth::id())->count(),
+            'jumlahUjian' => NilaiUjian::where('dinilai_oleh', Auth::id())->count(),
             'jumlahTugas' => \App\Models\TugasKoreksi::untukUstadz(Auth::id())->count(), // Tugas Mengoreksi Soal yang belum selesai
         ]);
+    }
+
+    /** GET /asatid/penilaian/ujian — Ujian Akhir: tombol Ujian Manual (kertas) & Ujian lewat HP (Tugas Mengoreksi Soal) */
+    public function ujian()
+    {
+        return $this->tampil('asatid.penilaian.ujian-akhir', [
+            'jumlahManual' => $this->jumlahNilai(NilaiUjian::KERTAS, NilaiUjian::SCAN),
+            'jumlahTugas'  => \App\Models\TugasKoreksi::untukUstadz(Auth::id())->count(),
+        ]);
+    }
+
+    /** GET /asatid/penilaian/ujian/manual — Ujian Manual: tombol Isi Nilai Manual & Koreksi dengan Scan */
+    public function ujianManual()
+    {
+        return $this->tampil('asatid.penilaian.ujian-manual', [
+            'jumlahManual' => $this->jumlahNilai(NilaiUjian::KERTAS),
+            'jumlahScan'   => $this->jumlahNilai(NilaiUjian::SCAN),
+        ]);
+    }
+
+    /** Jumlah nilai ujian yang diberikan ustadz ini, menurut asal nilainya */
+    private function jumlahNilai(string ...$sumber): int
+    {
+        return NilaiUjian::where('dinilai_oleh', Auth::id())->whereIn('sumber', $sumber)->count();
     }
 
     /* =====================================================================

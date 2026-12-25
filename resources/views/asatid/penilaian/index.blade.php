@@ -1,4 +1,4 @@
-{{-- Akun Asatid > Penilaian: menu Nilai Harian, Ujian Lisan, Nilai Ujian, Tugas Mengoreksi Soal, Catatan (Asatid\PenilaianController@index) --}}
+{{-- Akun Asatid > Penilaian: menu Nilai Harian, Ujian Lisan, Ujian Akhir (isinya Ujian Manual & Ujian lewat HP), Catatan (Asatid\PenilaianController@index) --}}
 @extends('layouts.asatid')
 
 @section('judul', __('Penilaian'))
@@ -14,10 +14,8 @@ $kelompok = [
                 'ikon' => 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10'],
             ['url' => route('asatid.penilaian.lisan'), 'judul' => __('Ujian Lisan'), 'ket' => __('Pilih santri, fan yang diujikan, tanggal, lalu isi nilai tiap pertanyaan.'), 'warna' => 'from-violet-400 to-purple-600', 'cahaya' => 'bg-violet-400/30', 'segera' => false, 'jumlah' => $jumlahLisan, 'satuan' => __('nilai Anda'),
                 'ikon' => 'M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z'],
-            ['url' => route('asatid.penilaian.ujian.nilai'), 'judul' => __('Nilai Ujian'), 'ket' => __('Pilih ujian & kitab, halaqoh, lalu tulis nilai tiap santri.'), 'warna' => 'from-orange-400 to-rose-500', 'cahaya' => 'bg-orange-400/30', 'segera' => false, 'jumlah' => $jumlahUjian, 'satuan' => __('nilai Anda'),
+            ['url' => route('asatid.penilaian.ujian'), 'judul' => __('Ujian Akhir'), 'ket' => __('Ujian manual di kertas, atau ujian lewat HP dengan aplikasi ini.'), 'warna' => 'from-orange-400 to-rose-500', 'cahaya' => 'bg-orange-400/30', 'segera' => false, 'jumlah' => $jumlahUjian, 'satuan' => __('nilai Anda'), 'tugas' => $jumlahTugas,
                 'ikon' => 'M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5'],
-            ['url' => route('asatid.penilaian.tugas-koreksi'), 'judul' => __('Tugas Mengoreksi Soal'), 'ket' => __('Koreksi jawaban ujian lewat HP yang dikirim admin.'), 'warna' => 'from-emerald-400 to-teal-600', 'cahaya' => 'bg-emerald-400/30', 'segera' => false, 'jumlah' => $jumlahTugas, 'satuan' => __('tugas menunggu'),
-                'ikon' => 'M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z'],
         ],
     ],
     [
@@ -71,6 +69,11 @@ $kelompok = [
                 </div>
                 <h4 class="relative mt-4 text-lg font-extrabold text-slate-800">{{ $m['judul'] }}</h4>
                 <p class="relative mt-1 text-sm text-slate-500">{{ $m['ket'] }}</p>
+                @if ($m['tugas'] ?? 0)
+                <span class="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-rose-50 ring-1 ring-rose-200 px-3 py-1 text-xs font-bold text-rose-700">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> {{ __(':n tugas menunggu koreksi Anda.', ['n' => $m['tugas']]) }}
+                </span>
+                @endif
             </a>
             @endforeach
         </div>

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\KoreksiScan;
 use App\Models\Sesi;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -190,6 +191,9 @@ class CadanganDatabase
         foreach ($kelompok as $k) {
             foreach (self::KELOMPOK[$k]['folder'] ?? [] as $folder) {
                 Storage::disk('public')->deleteDirectory($folder);
+            }
+            if ($k === 'peserta') { // foto lembar jawaban (Koreksi dengan Scan)
+                Storage::disk(KoreksiScan::DISK)->deleteDirectory(KoreksiScan::folderFoto($sesi));
             }
         }
 

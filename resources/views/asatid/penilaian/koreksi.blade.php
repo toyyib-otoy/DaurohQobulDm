@@ -7,18 +7,26 @@
     Lembar jawaban diambil per siswa (asatid.penilaian.tugas-koreksi.siswa) dan disimpan per siswa, boleh sebagian dulu.
     Setelah semua siswa selesai muncul "Kirim nilai ke admin", lalu tugasnya hilang dari daftar.
     Data: $tugas (App\Models\TugasKoreksi), $ujian (App\Models\UjianHp), $kelas, $siswa ([{id, siswa, arab, nomor, foto, dinilai, poin, selesai}]).
+
+    Koreksi dengan Scan (Asatid\KoreksiScanController@koreksi) memakai halaman ini juga, supaya cara koreksi & usulan nilainya sama persis.
+    Bedanya hanya kalau $scan terisi (tanpa $tugas): { soal_id, kelas_id, buka (id santri yang langsung dibuka), daftar (alamat kembali) }.
+    - Jawaban ditulis ustadz di kotaknya sambil melihat foto lembar. Usulan nilainya dihitung lagi setiap jawabannya diubah.
+    - Kotak kosong = belum ditulis, jadi tidak langsung terisi 0.
+    - Kalau alat baca menyala (perintah scan:baca), kotak yang masih kosong diisi sistem dari fotonya dan diberi tanda "Dibaca sistem".
     Vue: #koreksi-soal.
 --}}
 @extends('layouts.asatid')
 
-@section('judul', __('Mengoreksi Soal'))
-@section('kembali', route('asatid.penilaian.tugas-koreksi'))
+@section('judul', isset($scan) ? __('Koreksi dengan Scan') : __('Mengoreksi Soal'))
+@section('kembali', $scan['daftar'] ?? route('asatid.penilaian.tugas-koreksi'))
 
 @section('content')
 @php
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
 $panah = 'w-11 h-11 shrink-0 rounded-2xl bg-[#f5f9f7] ring-1 ring-slate-200/70 flex items-center justify-center text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-40';
 $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
+$scan ??= null;
+$ruteKoreksi = $scan ? route('asatid.penilaian.ujian.scan.koreksi', [$ujian->id, $scan['kelas_id']]) : route('asatid.penilaian.tugas-koreksi.koreksi', $tugas->id);
 @endphp
 
 {{-- Gerakan "naik" di layouts/asatid dilepas setelah selesai. Kalau tidak, batang bawah & jendela menempel ke ujung halaman, bukan ke layar.
@@ -33,7 +41,7 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
     <section class="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#135347] via-[#0b332c] to-[#071f1a] text-white p-5 sm:p-6">
         <div class="pointer-events-none absolute inset-0 opacity-60" style="background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px); background-size: 18px 18px;"></div>
         <div class="relative">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/80">{{ collect([$ujian->nama_ujian, $ujian->fan])->filter()->implode(' · ') ?: __('Ujian lewat HP') }}</p>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/80">{{ collect([$ujian->nama_ujian, $ujian->fan])->filter()->implode(' · ') ?: ($scan ? __('Ujian Manual') : __('Ujian lewat HP')) }}</p>
             <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">{{ $ujian->kitab ?: __('Ujian') }}</h2>
             <p class="text-sm text-white/70">{{ $kelas }} · {{ __(':n soal', ['n' => count($ujian->butir)]) }} · {{ __(':n poin', ['n' => $ujian->total]) }}</p>
             <div class="mt-4 h-2 rounded-full bg-white/15 overflow-hidden"><div class="h-full rounded-full bg-emerald-400 transition-all" :style="{ width: (siswa.length ? selesai / siswa.length * 100 : 0) + '%' }"></div></div>
@@ -44,9 +52,12 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
     {{-- ===== Semua siswa selesai ===== --}}
     <section v-if="semuaSelesai && !berubah" class="rounded-3xl bg-emerald-50 ring-1 ring-emerald-200 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
         <div class="flex-1">
-            <p class="font-extrabold text-emerald-900">{{ __('Semua siswa sudah dikoreksi') }}</p>
-            <p class="mt-0.5 text-sm text-emerald-800">{{ __('Anda masih bisa memeriksa lagi. Kalau sudah yakin, kirim nilainya ke admin.') }}</p>
+            <p class="font-extrabold text-emerald-900">{{ $scan ? __('Semua lembar yang difoto sudah dikoreksi') : __('Semua siswa sudah dikoreksi') }}</p>
+            <p class="mt-0.5 text-sm text-emerald-800">{{ $scan ? __('Foto lembar santri berikutnya, atau kirim nilainya ke admin kalau sudah semua.') : __('Anda masih bisa memeriksa lagi. Kalau sudah yakin, kirim nilainya ke admin.') }}</p>
         </div>
+        @if ($scan)
+        <a href="{{ $scan['daftar'] }}" class="shrink-0 rounded-2xl bg-white px-5 py-3 text-center text-sm font-extrabold text-emerald-700 ring-1 ring-emerald-300 hover:bg-emerald-50">{{ __('Foto santri lain') }}</a>
+        @endif
         <button type="button" @click="tanya = 'kirim'" class="shrink-0 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white hover:bg-emerald-700">{{ __('Kirim nilai ke admin') }}</button>
     </section>
 
@@ -94,7 +105,29 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
     <p v-if="memuat" class="{{ $kartu }} px-5 py-12 text-center text-sm text-slate-400">{{ __('Memuat jawaban…') }}</p>
 
     {{-- ===== Soal, jawaban, kunci, nilai ===== --}}
+    @if ($scan)
+    <div v-else-if="lembar" class="space-y-4 lg:grid lg:grid-cols-5 lg:items-start lg:gap-4 lg:space-y-0">
+        {{-- Foto lembarnya: di HP ada di atas soal, di layar lebar ada di sampingnya dan ikut turun --}}
+        <section class="{{ $kartu }} p-4 lg:sticky lg:top-20 lg:col-span-2 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto">
+            <div class="flex items-center justify-between gap-3">
+                <h3 class="text-sm font-bold text-slate-700">{{ __('Foto lembar jawaban') }}</h3>
+                <button type="button" @click="bukaFoto(kini.siswa_id, kini.siswa, { soal_id: scan.soal_id, kelas_id: scan.kelas_id, tanggal: kini.tanggal }, { foto: lembar.foto })"
+                    class="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{{ __('Tambah / hapus foto') }}</button>
+            </div>
+            <div id="foto-lembar-ini" class="mt-3 flex gap-3 overflow-x-auto lg:flex-col">
+                <img v-for="f in lembar.foto" :key="f.nama" :src="f.url" :data-perbesar="kini.siswa" alt="" class="h-56 w-auto max-w-none shrink-0 rounded-2xl bg-slate-100 ring-1 ring-slate-200 lg:h-auto lg:w-full">
+                <p v-if="!lembar.foto.length" class="w-full py-6 text-center text-sm text-slate-400">{{ __('Belum ada foto') }}</p>
+            </div>
+        </section>
+        <div class="space-y-4 lg:col-span-3">
+            <p v-if="lembar.membaca" class="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm font-semibold leading-relaxed text-sky-900 ring-1 ring-sky-200" role="status">
+                <svg class="w-5 h-5 shrink-0 animate-spin" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                <span>{{ __('Sistem sedang membaca fotonya. Jawabannya nanti masuk sendiri ke kotak yang masih kosong. Anda boleh mulai mengoreksi sambil menunggu.') }}</span>
+            </p>
+            <p v-else-if="adaDibaca" class="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-900 ring-1 ring-amber-200">{{ __('Kotak bertanda “Dibaca sistem” diisi dari fotonya dan bisa salah baca. Cocokkan dulu dengan fotonya, betulkan kalau perlu.') }}</p>
+    @else
     <template v-else-if="lembar">
+    @endif
         <section v-for="(b, i) in lembar.butir" :key="lembar.id + '-' + i" class="{{ $kartu }} p-5">
             <div class="flex items-center gap-2">
                 <span class="rounded-xl bg-[#0b332c] px-3 py-1.5 text-xs font-extrabold text-white" v-text="isi('soalKe', { n: i + 1 })"></span>
@@ -104,9 +137,26 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
             </div>
             <p class="mt-3 text-lg font-semibold leading-relaxed text-slate-800 whitespace-pre-line break-words" dir="auto" v-text="b.pertanyaan"></p>
 
+            @if ($scan)
+            <div class="mt-4 flex items-center justify-between gap-3">
+                <span class="flex flex-wrap items-center gap-2">
+                    <label :for="'jawaban-' + i" class="text-xs font-bold text-slate-500">{{ __('Jawaban siswa') }}</label>
+                    <span v-if="b.dibaca" class="rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">{{ __('Dibaca sistem') }}</span>
+                </span>
+                <button v-if="lembar.foto.length" type="button" @click="lihatFoto" class="shrink-0 rounded-xl bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100 lg:hidden">{{ __('Lihat foto') }}</button>
+            </div>
+            <textarea :id="'jawaban-' + i" v-model="b.jawaban" @input="cariUsulan(i)" rows="2" maxlength="10000" dir="auto" placeholder="{{ __('Tulis jawaban santri dari fotonya…') }}"
+                class="mt-1 block w-full field-sizing-content rounded-2xl bg-white ring-1 ring-slate-300 border-0 px-4 py-3 text-lg leading-relaxed text-slate-900 placeholder:text-sm placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+            {{-- Kata-kata kunci: diketuk = masuk ke kotak jawaban, jadi tidak perlu mengetik semuanya --}}
+            <p class="mt-2 text-xs text-slate-500">{{ __('Atau ketuk kata yang ada di jawaban santri:') }}</p>
+            <div class="mt-1 flex flex-wrap gap-1.5" dir="auto">
+                <button v-for="k in b.kata" :key="k" type="button" @click="tambahKata(i, k)" class="rounded-xl bg-slate-100 px-3 py-1.5 text-base font-semibold text-slate-700 hover:bg-emerald-50 active:bg-emerald-100" v-text="k"></button>
+            </div>
+            @else
             <p class="mt-4 text-xs font-bold text-slate-500">{{ __('Jawaban siswa') }}</p>
             <div v-if="b.jawaban" class="mt-1 rounded-2xl bg-white ring-1 ring-slate-300 px-4 py-3 text-lg leading-relaxed text-slate-900 whitespace-pre-line break-words" dir="auto" v-text="b.jawaban"></div>
             <p v-else class="mt-1 rounded-2xl bg-slate-50 ring-1 ring-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">{{ __('Tidak dijawab') }}</p>
+            @endif
             <p class="mt-3 text-xs font-bold text-emerald-700">{{ __('Kunci jawaban') }}</p>
             <div class="mt-1 rounded-2xl bg-emerald-50 ring-1 ring-emerald-200 px-4 py-3 text-lg leading-relaxed text-emerald-950 whitespace-pre-line break-words" dir="auto" v-text="b.kunci"></div>
 
@@ -142,7 +192,12 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
                 <span class="text-sm font-semibold text-slate-500" v-text="isi('dari', { total: b.poin })"></span>
             </label>
         </section>
+    @if ($scan)
+        </div>
+    </div>
+    @else
     </template>
+    @endif
 
     {{-- ===== Batang bawah: jumlah + simpan ===== --}}
     <div v-if="lembar" class="fixed inset-x-0 bottom-0 z-30 bg-white/90 backdrop-blur border-t border-slate-200 px-4 py-3">
@@ -153,7 +208,11 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
             </p>
             <button v-if="berubah" type="button" @click="simpan" :disabled="menyimpan" class="shrink-0 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-emerald-700 disabled:opacity-50"
                 v-text="menyimpan ? teks.menyimpan : (dinilai === jumlahSoal && berikut >= 0 ? teks.simpanLanjut : teks.simpan)"></button>
+            @if ($scan)
+            <a v-else-if="semuaSelesai" href="{{ $scan['daftar'] }}" class="shrink-0 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-emerald-700">{{ __('Foto santri lain') }}</a>
+            @else
             <button v-else-if="semuaSelesai" type="button" @click="tanya = 'kirim'" class="shrink-0 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-emerald-700">{{ __('Kirim nilai ke admin') }}</button>
+            @endif
             <button v-else-if="berikut >= 0" type="button" @click="buka(berikut)" :disabled="memuat" class="shrink-0 rounded-2xl bg-[#0b332c] px-5 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-[#135347] disabled:opacity-50">{{ __('Siswa berikutnya') }}</button>
         </div>
     </div>
@@ -165,9 +224,15 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
                 <template v-if="tanya === 'kirim'">
                     <h3 class="text-lg font-extrabold text-slate-800">{{ __('Kirim nilai ke admin?') }}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-600" v-text="isi('tanyaKirim', { n: siswa.length })"></p>
+                    @if ($scan)
+                    <label class="mt-4 block text-sm font-bold text-slate-700">{{ __('Tanggal ujian') }}
+                        <input type="date" v-model="tanggal" class="mt-1 w-full rounded-2xl bg-[#f8fbfa] ring-1 ring-slate-200/80 border-0 px-4 py-3 text-[15px] font-normal text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </label>
+                    <p v-if="!tanggal" class="mt-1.5 text-xs text-slate-500">{{ __('Tanggal lembarnya tidak sama semua. Biarkan kosong kalau sudah benar, atau pilih satu tanggal untuk semuanya.') }}</p>
+                    @endif
                 </template>
                 <template v-else>
-                    <h3 class="text-lg font-extrabold text-slate-800">{{ __('Sudah ada nilai dari ujian kertas') }}</h3>
+                    <h3 class="text-lg font-extrabold text-slate-800">{{ $scan ? __('Sudah ada nilai untuk ujian ini') : __('Sudah ada nilai dari ujian kertas') }}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ __('Siswa di bawah ini sudah punya nilai untuk ujian yang sama. Kalau diteruskan, nilai lamanya diganti.') }}</p>
                     <ul class="mt-3 divide-y divide-slate-100 rounded-2xl ring-1 ring-slate-200 px-4">
                         <li v-for="(k, n) in kertas" :key="n" class="flex items-center gap-3 py-2.5 text-sm">
@@ -185,20 +250,26 @@ $tombol = 'rounded-2xl px-3 py-3 text-sm font-extrabold ring-1 transition';
             </div>
         </div>
     </div>
+
+    @includeWhen($scan, 'asatid.penilaian.partials.foto-lembar')
 </div>
 @endsection
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const SCAN = @js($scan);   // null = Tugas Mengoreksi Soal
     const RUTE = {
-        tugas: @json(route('asatid.penilaian.tugas-koreksi.koreksi', $tugas->id)),
-        daftar: @json(route('asatid.penilaian.tugas-koreksi')),
+        tugas: @js($ruteKoreksi),
+        daftar: @js($scan['daftar'] ?? route('asatid.penilaian.tugas-koreksi')),
     };
     const CSRF = @json(csrf_token());
 
     Vue.createApp({
+        mixins: SCAN ? [window.FOTO_LEMBAR] : [],   // jendela foto (partials/foto-lembar)
         data: () => ({
+            scan: SCAN,
+            diHalamanKoreksi: true,                 // untuk jendela foto
             siswa: @json($siswa),
             jumlahSoal: @json(count($ujian->butir)),
             total: @json((int) $ujian->total),
@@ -228,7 +299,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 menyimpan: @js(__('Menyimpan…')),
                 mengirim: @js(__('Mengirim...')),
                 belumLengkap: @js(__('Koreksi tersimpan. Masih ada :n soal yang belum dinilai.')),
-                tanyaKirim: @js(__('Nilai :n siswa masuk ke admin dan tugas ini hilang dari daftar Anda. Setelah itu nilainya hanya bisa diubah oleh admin.')),
+                tanyaKirim: @js($scan
+                    ? __('Nilai :n siswa masuk ke admin. Setelah itu koreksinya terkunci. Kalau ada yang salah, ubah lewat Isi Nilai Manual. Santri yang belum difoto bisa menyusul.')
+                    : __('Nilai :n siswa masuk ke admin dan tugas ini hilang dari daftar Anda. Setelah itu nilainya hanya bisa diubah oleh admin.')),
                 ganti: @js(__('nilai :lama diganti :baru')),
                 yaKirim: @js(__('Ya, kirim')),
                 yaGanti: @js(__('Ya, ganti')),
@@ -237,7 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 gagalSimpan: @js(__('Gagal menyimpan. Coba lagi.')),
             },
             ke: 0,              // urutan siswa yang dibuka
-            lembar: null,       // { id, keluar, butir: [{ pertanyaan, jawaban, kunci, poin, usulan }] }
+            lembar: null,       // { id, keluar, butir: [{ pertanyaan, jawaban, kunci, poin, usulan }] }, saat scan ditambah foto: [{ nama, url }]
             isian: [],          // per soal: { nilai: angka | null, cara: 'setuju' | 'sendiri', buka: true = kotak angka tampil }
             tersimpan: '',      // isian terakhir yang sudah disimpan
             awal: '',           // isian saat lembar dibuka (soal kosong sudah terisi 0)
@@ -248,6 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
             galat: '',
             tanya: null,        // null | 'kirim' | 'kertas'
             kertas: [],         // [{ nama, lama, baru }]
+            tanggal: '',        // scan: tanggal ujian saat mengirim nilai. Kosong = tanggal tiap lembar tidak sama
         }),
         computed: {
             kini() { return this.siswa[this.ke] || null; },
@@ -255,8 +329,15 @@ document.addEventListener('DOMContentLoaded', () => {
             semuaSelesai() { return this.selesai === this.siswa.length; },
             dinilai() { return this.isian.filter((n) => n.nilai !== null).length; },
             poin() { return this.isian.reduce((jumlah, n) => jumlah + (n.nilai || 0), 0); },
-            ringkas() { return JSON.stringify(this.isian.map((n) => (n.nilai === null ? null : { nilai: n.nilai, cara: n.cara }))); },
+            // Yang dikirim saat menyimpan. Saat scan, jawaban yang ditulis ustadz ikut disimpan.
+            ringkas() {
+                return JSON.stringify({
+                    nilai: this.isian.map((n) => (n.nilai === null ? null : { nilai: n.nilai, cara: n.cara })),
+                    ...(SCAN && { jawaban: this.lembar.butir.map((b) => b.jawaban) }),
+                });
+            },
             berubah() { return !!this.lembar && this.ringkas !== this.tersimpan; },
+            adaDibaca() { return this.lembar.butir.some((b) => b.dibaca); },
             perluTanya() { return this.berubah && this.ringkas !== this.awal; },   // ada nilai yang diisi ustadz dan belum disimpan
             // Siswa berikutnya yang belum selesai (berputar ke atas lagi), -1 = tidak ada
             berikut() {
@@ -272,6 +353,11 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         mounted() {
             this.ke = Math.max(0, this.siswa.findIndex((s) => !s.selesai));
+            if (SCAN) {
+                const dipilih = this.siswa.findIndex((s) => s.siswa_id === SCAN.buka);   // santri yang diketuk di daftar
+                if (dipilih >= 0) this.ke = dipilih;
+                if (this.siswa.every((s) => s.tanggal === this.siswa[0].tanggal)) this.tanggal = this.siswa[0].tanggal;
+            }
             if (this.kini) this.muat();
             window.addEventListener('beforeunload', (e) => { if (this.perluTanya) e.preventDefault(); });
         },
@@ -320,11 +406,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         // Kotak angka langsung tampil kalau nilai tersimpannya tidak sama dengan salah satu tombol
                         buka: b.nilai !== null && (b.usulan.nilai === null ? b.nilai !== b.poin && b.nilai !== 0 : b.cara !== 'setuju' || b.nilai !== b.usulan.nilai),
                     }));
-                    this.tersimpan = this.ringkas;
-                    // Soal yang tidak dijawab siswa langsung diberi 0
-                    lembar.butir.forEach((b, i) => { if (!b.jawaban && b.nilai === null) this.isian[i] = { nilai: 0, cara: 'setuju', buka: false }; });
-                    this.awal = this.ringkas;
+                    // Kata-kata kunci yang bisa diketuk
+                    if (SCAN) lembar.butir.forEach((b) => { b.kata = [...new Set(b.kunci.split(/[\s\/()\[\].,:;،؛؟?!«»"]+/).filter(Boolean))]; });
                     this.lembar = lembar;
+                    this.tersimpan = this.ringkas;
+                    // Soal yang tidak dijawab siswa langsung diberi 0. Saat scan, kotak kosong berarti belum ditulis, jadi dibiarkan.
+                    if (!SCAN) lembar.butir.forEach((b, i) => { if (!b.jawaban && b.nilai === null) this.isian[i] = { nilai: 0, cara: 'setuju', buka: false }; });
+                    this.awal = this.ringkas;
+                    if (lembar.membaca) this.tungguBaca();
                     window.scrollTo({ top: 0 });
                 } catch (e) {
                     if (this.kini.id === id) this.galat = e.message || this.teks.gagalMuat;
@@ -349,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.menyimpan = true;
                 this.galat = '';
                 try {
-                    const { message, siswa } = await this.minta(RUTE.tugas + '/siswa/' + this.kini.id, 'POST', { nilai: JSON.parse(dikirim) });
+                    const { message, siswa } = await this.minta(RUTE.tugas + '/siswa/' + this.kini.id, 'POST', JSON.parse(dikirim));
                     Object.assign(this.kini, siswa);
                     this.tersimpan = this.awal = dikirim;
                     window.notifikasi.sukses(siswa.selesai ? message : this.isi('belumLengkap', { n: this.jumlahSoal - siswa.dinilai }));
@@ -363,13 +452,64 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.menyimpan = true;
                 this.galat = '';
                 try {
-                    await this.minta(RUTE.tugas + '/selesai', 'POST', { ganti });
+                    await this.minta(RUTE.tugas + '/selesai', 'POST', { ganti, ...(SCAN && { tanggal: this.tanggal }) });
                     location.href = RUTE.daftar;
                 } catch (e) {
                     this.menyimpan = false;
                     if (e.json && e.json.kertas) { this.kertas = e.json.kertas; this.tanya = 'kertas'; }
                     else this.galat = e.message || this.teks.gagalSimpan;
                 }
+            },
+
+            /* ---------------- Hanya saat scan ---------------- */
+            tambahKata(i, kata) {
+                const b = this.lembar.butir[i];
+                b.jawaban = (b.jawaban.trim() + ' ' + kata).trim();
+                this.cariUsulan(i);
+            },
+            // Usulan nilai diminta lagi ke server setelah ustadz berhenti menulis sebentar
+            cariUsulan(i) {
+                const url = RUTE.tugas + '/siswa/' + this.lembar.id + '/usulan', b = this.lembar.butir[i];
+                b.dibaca = false;   // sudah diubah ustadz
+                clearTimeout(b.jeda);
+                b.jeda = setTimeout(async () => {
+                    const jawaban = b.jawaban;
+                    const { usulan } = await this.minta(url, 'POST', { nomor: i, jawaban }).catch(() => ({}));
+                    if (!usulan || b.jawaban !== jawaban || !this.lembar || this.lembar.butir[i] !== b) return;   // sudah diubah lagi atau pindah siswa
+                    b.usulan = usulan;
+                    // Tadi setuju dengan usulan lama: dikosongkan, supaya ustadz memutuskan lagi
+                    if (this.isian[i].cara === 'setuju' && this.isian[i].nilai !== usulan.nilai) this.isian[i] = { nilai: null, cara: 'sendiri', buka: false };
+                }, 500);
+            },
+            // Foto sedang dibaca sistem: ditanyakan lagi tiap 4 detik. Hasilnya hanya mengisi kotak yang masih kosong dan belum dinilai.
+            tungguBaca() {
+                const lembar = this.lembar;
+                setTimeout(async () => {
+                    if (this.lembar !== lembar) return;   // sudah pindah siswa
+                    const baru = await this.minta(RUTE.tugas + '/siswa/' + lembar.id, 'GET').catch((e) => (e.json ? { butir: [] } : null));   // null = koneksi putus, dicoba lagi
+                    if (this.lembar !== lembar) return;
+                    if (!baru) { this.tungguBaca(); return; }
+                    const belumDiubah = !this.berubah;
+                    baru.butir.forEach((b, i) => {
+                        const kotak = lembar.butir[i];
+                        if (!b.dibaca || kotak.jawaban || this.isian[i].nilai !== null || document.activeElement.id === 'jawaban-' + i) return;
+                        Object.assign(kotak, { jawaban: b.jawaban, usulan: b.usulan, dibaca: true });
+                    });
+                    if (belumDiubah) this.tersimpan = this.awal = this.ringkas;
+                    lembar.membaca = !!baru.membaca;
+                    if (lembar.membaca) this.tungguBaca();
+                }, 4000);
+            },
+            lihatFoto() { document.querySelector('#foto-lembar-ini img').click(); },   // dibuka besar oleh partials/pratinjau-foto
+            // Dari jendela foto. scan null = fotonya habis dan belum ada nilainya, jadi lembarnya sudah tidak ada.
+            fotoBerubah(siswaId, scan) {
+                if (scan) {
+                    this.lembar.foto = scan.foto;
+                    if (scan.membaca && !this.lembar.membaca) { this.lembar.membaca = true; this.tungguBaca(); }
+                    return;
+                }
+                this.tersimpan = this.ringkas;
+                location.href = RUTE.daftar;
             },
         },
     }).mount('#koreksi-soal');

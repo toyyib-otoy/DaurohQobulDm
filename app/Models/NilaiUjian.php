@@ -17,12 +17,14 @@ use Illuminate\Validation\ValidationException;
  * kitab_ids = kitab yang dicakup, kelompok = kunci "2-3", kitab = salinan nama kelompok (mis. "jurmiyyah + متممة").
  * Diisi asatid (Asatid > Penilaian > Ujian > Nilai Ujian); admin bisa mengubah / menghapus di tab Ujian.
  * Nama ujian, fan & kitab disalin saat menilai, jadi tetap terbaca walau pengaturannya diubah / dihapus.
- * sumber = asal nilai: "kertas" (diisi langsung di Nilai Ujian) atau "hp" (dari Tugas Mengoreksi Soal, lihat TugasKoreksi::kirimNilai).
+ * sumber = asal nilai: "kertas" (diisi langsung di Nilai Ujian), "hp" (dari Tugas Mengoreksi Soal, lihat TugasKoreksi::kirimNilai),
+ *          atau "scan" (dari Koreksi dengan Scan, lihat KoreksiScan::kirimNilai).
  */
 class NilaiUjian extends Model
 {
     public const KERTAS = 'kertas';
     public const HP = 'hp';
+    public const SCAN = 'scan';
 
     protected $table = 'nilai_ujian';
 

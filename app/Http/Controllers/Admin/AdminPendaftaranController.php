@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Kamar;
 use App\Models\Kelas;
+use App\Models\KoreksiScan;
 use App\Models\PendaftaranSiswa;
 use App\Services\WhatsAppService;
 use App\Support\PesanWa;
@@ -334,6 +335,7 @@ class AdminPendaftaranController extends Controller
     public function destroy(Request $request, PendaftaranSiswa $pendaftaran)
     {
         $nama = $pendaftaran->nama_lengkap;
+        $fotoLembar = KoreksiScan::where('pendaftaran_siswa_id', $pendaftaran->id)->pluck('foto')->flatten()->filter()->all();
 
         DB::transaction(function () use ($pendaftaran) {
             $user = $pendaftaran->user;
@@ -347,6 +349,7 @@ class AdminPendaftaranController extends Controller
         });
 
         // Berkas dihapus setelah data terhapus (kalau gagal di atas, berkas tetap aman)
+        Storage::disk(KoreksiScan::DISK)->delete($fotoLembar); // foto lembar jawaban (Koreksi dengan Scan)
         foreach (array_keys(PendaftaranSiswa::BERKAS) as $kolom) {
             if ($pendaftaran->$kolom) {
                 Storage::disk('public')->delete($pendaftaran->$kolom);

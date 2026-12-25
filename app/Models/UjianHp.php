@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
  *          -> ustadz mengoreksi -> nilainya masuk ke Nilai Ujian (NilaiUjian, sumber "hp").
  * "butir" = salinan soal beserta kuncinya saat dikirim. Soal yang diubah lalu dikirim lagi menjadi baris baru,
  * jadi siswa yang sudah menjawab tetap dinilai dengan soal yang ia kerjakan.
+ * Salinan yang sama dipakai Koreksi dengan Scan (KoreksiScan) sebagai soal & kunci untuk lembar kertas.
  */
 class UjianHp extends Model
 {
@@ -45,6 +46,12 @@ class UjianHp extends Model
     public function tugas(): HasMany
     {
         return $this->hasMany(TugasKoreksi::class);
+    }
+
+    /** Lembar kertas yang dikoreksi dengan scan memakai soal ini */
+    public function scan(): HasMany
+    {
+        return $this->hasMany(KoreksiScan::class);
     }
 
     /** Ujian HP untuk soal ini. Dipakai lagi kalau soalnya belum diubah sejak terakhir dikirim, kalau sudah diubah dibuat baru. */
@@ -122,11 +129,17 @@ class UjianHp extends Model
             + ($this->ujian_id ? [] : ['nama_ujian' => $this->nama_ujian]);
     }
 
-    /** Nilai kertas yang sudah ada untuk ujian ini: [id siswa => NilaiUjian] */
+    /** Nilai yang sudah ada untuk ujian ini, dari mana pun asalnya: [id siswa => NilaiUjian] */
+    public function nilaiLama(iterable $siswaIds): Collection
+    {
+        return NilaiUjian::where($this->kunciNilai())
+            ->whereIn('pendaftaran_siswa_id', collect($siswaIds)->all())->get()->keyBy('pendaftaran_siswa_id');
+    }
+
+    /** Yang berasal dari ujian kertas: diisi manual atau lewat scan */
     public function nilaiKertas(iterable $siswaIds): Collection
     {
-        return NilaiUjian::where($this->kunciNilai())->where('sumber', NilaiUjian::KERTAS)
-            ->whereIn('pendaftaran_siswa_id', collect($siswaIds)->all())->get()->keyBy('pendaftaran_siswa_id');
+        return $this->nilaiLama($siswaIds)->where('sumber', '!=', NilaiUjian::HP);
     }
 
     /** Isi kartu untuk Vue */

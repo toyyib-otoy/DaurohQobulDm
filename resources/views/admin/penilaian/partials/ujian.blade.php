@@ -341,6 +341,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 </div>
                 <div class="flex items-center gap-1">
                     <span v-if="n.sumber === 'hp'" class="rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200">{{ __('Lewat HP') }}</span>
+                    <span v-else-if="n.sumber === 'scan'" class="rounded-full bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-700 ring-1 ring-violet-200">{{ __('Lewat scan') }}</span>
                     <span class="text-center">
                         <span class="block min-w-[2.75rem] rounded-full px-2.5 py-1 text-sm font-extrabold ring-1" :class="warnaTotal(n.persen)" v-text="n.nilai"></span>
                         <span v-if="!utMaksSama" class="mt-0.5 block text-[10px] text-slate-400" v-text="utTeks.sempurna.replace(':maks', n.nilai_maks)"></span>

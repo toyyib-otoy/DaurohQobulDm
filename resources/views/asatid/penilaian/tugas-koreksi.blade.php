@@ -1,12 +1,12 @@
 {{--
-    Akun Asatid > Penilaian > Tugas Mengoreksi Soal (Asatid\TugasKoreksiController@index).
+    Akun Asatid > Penilaian > Ujian Akhir > Ujian lewat HP: Tugas Mengoreksi Soal (Asatid\TugasKoreksiController@index).
     Kartu = jawaban satu kelas untuk satu ujian lewat HP, dikirim admin ke ustadz ini. Dikelompokkan per kelas.
     Tugas hilang dari sini setelah nilainya dikirim ke admin. Data: $kelompok = [nama kelas => TugasKoreksi[]].
 --}}
 @extends('layouts.asatid')
 
 @section('judul', __('Tugas Mengoreksi Soal'))
-@section('kembali', route('asatid.penilaian'))
+@section('kembali', route('asatid.penilaian.ujian'))
 
 @section('content')
 @php
