@@ -44,6 +44,10 @@ if [ -z "$WA_TOKEN" ]; then
     echo "⚠️  WA_API_TOKEN di .env laptop kosong: chat WhatsApp otomatis di server tidak akan jalan."
 fi
 
+# ===== Kunci alat baca foto (Koreksi dengan Scan, baca-scan.bat) =====
+# Caranya sama dengan token WhatsApp: dari .env laptop ditulis ke .env.production di server.
+BACA_KUNCI=$(grep -E '^PEMBACA_KUNCI=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r"'"'")
+
 echo "📥 Menarik (Pull) kode terbaru dari GitHub ke Server..."
 
 # Execute docker command on server
@@ -54,6 +58,7 @@ if ! $SSH_CMD $DEPLOY_USER@$DEPLOY_HOST "cd $DEPLOY_PATH && \
     echo '$DEPLOY_SUDO_PASS' | sudo -S git pull origin main && \
     ENVF=.env; if [ -f .env.production ]; then ENVF=.env.production; fi && \
     if [ -n '$WA_TOKEN' ]; then echo '$DEPLOY_SUDO_PASS' | sudo -S sh -c \"sed -i '/^WA_API_URL=/d;/^WA_API_TOKEN=/d;/^[[:space:]]*$/d' \$ENVF && printf '\\nWA_API_URL=%s\\nWA_API_TOKEN=%s\\n' '$WA_URL' '$WA_TOKEN' >> \$ENVF\" && echo '✅ Token WhatsApp (Fonnte) dipasang di server'; fi && \
+    if [ -n '$BACA_KUNCI' ]; then echo '$DEPLOY_SUDO_PASS' | sudo -S sh -c \"sed -i '/^PEMBACA_KUNCI=/d' \$ENVF && printf '\\nPEMBACA_KUNCI=%s\\n' '$BACA_KUNCI' >> \$ENVF\" && echo '✅ Kunci alat baca foto dipasang di server'; fi && \
     if [ -f .env.production ]; then cp .env.production .env; fi && \
     mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs storage/app/public && \
     echo '$DEPLOY_SUDO_PASS' | sudo -S docker compose up -d --build --renew-anon-volumes && \

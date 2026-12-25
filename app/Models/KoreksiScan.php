@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -108,10 +109,25 @@ class KoreksiScan extends Model
 
     /* ---------------- Hasil baca sistem (perintah scan:baca, lihat PembacaLembar) ---------------- */
 
-    /** Lembar yang masih punya foto belum dibaca sistem */
+    /** Lembar yang masih punya foto belum dibaca sistem. Yang semua soalnya sudah dinilai ustadz tidak perlu dibaca lagi. */
     public function scopePerluDibaca(Builder $q): Builder
     {
-        return $q->belumDikirim()->whereRaw('JSON_LENGTH(foto) > COALESCE(JSON_LENGTH(bacaan), 0)');
+        return $q->belumDikirim()->whereNull('dikoreksi_at')->whereRaw('JSON_LENGTH(foto) > COALESCE(JSON_LENGTH(bacaan), 0)');
+    }
+
+    /** Halaman koreksinya sedang dibuka ustadz: fotonya dibaca lebih dulu daripada lembar lain */
+    public function dahulukan(): void
+    {
+        Cache::put('koreksi-scan-dibuka', $this->id, 60);
+    }
+
+    /** Foto berikutnya yang perlu dibaca: [lembarnya, letak filenya], null = tidak ada. Dipanggil terus oleh alat baca, jadi sekaligus tanda alatnya menyala. */
+    public static function tugasBaca(?string $koneksi = null): ?array
+    {
+        $s = self::on($koneksi)->perluDibaca()->orderByRaw('id = ? desc', [(int) Cache::get('koreksi-scan-dibuka')])->oldest('id')->first();
+        PembacaLembar::tandaiMenyala($s ? 300 : 30);
+
+        return $s ? [$s, $s->belumDibaca()[0]] : null;
     }
 
     /** Letak file foto yang belum dibaca sistem */

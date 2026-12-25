@@ -13,6 +13,7 @@
     - Jawaban ditulis ustadz di kotaknya sambil melihat foto lembar. Usulan nilainya dihitung lagi setiap jawabannya diubah.
     - Kotak kosong = belum ditulis, jadi tidak langsung terisi 0.
     - Kalau alat baca menyala (perintah scan:baca), kotak yang masih kosong diisi sistem dari fotonya dan diberi tanda "Dibaca sistem".
+      lembar.bacaan = keadaan pembacaan fotonya (KoreksiScanController::bacaan).
     Vue: #koreksi-soal.
 --}}
 @extends('layouts.asatid')
@@ -120,10 +121,12 @@ $ruteKoreksi = $scan ? route('asatid.penilaian.ujian.scan.koreksi', [$ujian->id,
             </div>
         </section>
         <div class="space-y-4 lg:col-span-3">
-            <p v-if="lembar.membaca" class="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm font-semibold leading-relaxed text-sky-900 ring-1 ring-sky-200" role="status">
+            <p v-if="lembar.bacaan === 'jalan'" class="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm font-semibold leading-relaxed text-sky-900 ring-1 ring-sky-200" role="status">
                 <svg class="w-5 h-5 shrink-0 animate-spin" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-                <span>{{ __('Sistem sedang membaca fotonya. Jawabannya nanti masuk sendiri ke kotak yang masih kosong. Anda boleh mulai mengoreksi sambil menunggu.') }}</span>
+                <span>{{ __('Sistem sedang membaca fotonya, biasanya sekitar satu menit untuk satu foto. Jawabannya nanti masuk sendiri ke kotak yang masih kosong. Anda boleh mulai mengoreksi sambil menunggu.') }}</span>
             </p>
+            <p v-else-if="lembar.bacaan === 'mati'" class="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold leading-relaxed text-slate-700 ring-1 ring-slate-200" role="status">{{ __('Fotonya menunggu dibaca, karena alat baca di laptop admin belum dinyalakan. Setelah dinyalakan, jawabannya masuk sendiri ke sini. Kalau tidak mau menunggu, tulis sendiri jawabannya.') }}</p>
+            <p v-else-if="lembar.bacaan === 'kosong'" class="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-900 ring-1 ring-amber-200">{{ __('Fotonya sudah dibaca sistem, tetapi jawabannya tidak ketemu. Pastikan seluruh lembar masuk ke foto, terang, tidak buram, dan tidak terbalik, lalu foto lagi. Atau tulis sendiri jawabannya.') }}</p>
             <p v-else-if="adaDibaca" class="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-900 ring-1 ring-amber-200">{{ __('Kotak bertanda “Dibaca sistem” diisi dari fotonya dan bisa salah baca. Cocokkan dulu dengan fotonya, betulkan kalau perlu.') }}</p>
     @else
     <template v-else-if="lembar">
@@ -163,7 +166,7 @@ $ruteKoreksi = $scan ? route('asatid.penilaian.ujian.scan.koreksi', [$ujian->id,
             {{-- Perbandingan dari sistem --}}
             <div class="mt-3 rounded-2xl ring-1 px-4 py-3" :class="b.usulan.nilai === null ? 'bg-slate-50 ring-slate-200' : 'bg-sky-50 ring-sky-200'">
                 <p class="text-sm font-extrabold" :class="b.usulan.nilai === null ? 'text-slate-700' : 'text-sky-900'"
-                    v-text="b.usulan.nilai === null ? teks.tanpaUsulan : isi('usulan', { n: b.usulan.nilai, total: b.poin })"></p>
+                    v-text="b.usulan.nilai !== null ? isi('usulan', { n: b.usulan.nilai, total: b.poin }) : menungguBaca && !b.jawaban ? teks.menunggu : teks.tanpaUsulan"></p>
                 <p class="mt-0.5 text-xs text-slate-500" v-text="b.usulan.alasan"></p>
                 <dl v-if="bedanya(b.usulan).length" class="mt-2 space-y-1.5">
                     <div v-for="d in bedanya(b.usulan)" :key="d.judul" class="flex flex-wrap items-center gap-1.5">
@@ -286,6 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nilai: @js(__('Nilai :n dari :total')),
                 usulan: @js(__('Usulan sistem: :n dari :total')),
                 tanpaUsulan: @js(__('Sistem tidak memberi usulan, mohon dinilai sendiri')),
+                menunggu: @js(__('Menunggu hasil baca fotonya')),
                 ada: @js(__('Sesuai kunci:')),
                 kurang: @js(__('Tidak ada di jawaban:')),
                 ejaan: @js(__('Ejaan beda (siswa ≠ kunci):')),
@@ -338,6 +342,7 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             berubah() { return !!this.lembar && this.ringkas !== this.tersimpan; },
             adaDibaca() { return this.lembar.butir.some((b) => b.dibaca); },
+            menungguBaca() { return ['jalan', 'mati'].includes(this.lembar.bacaan); },   // fotonya belum selesai dibaca sistem
             perluTanya() { return this.berubah && this.ringkas !== this.awal; },   // ada nilai yang diisi ustadz dan belum disimpan
             // Siswa berikutnya yang belum selesai (berputar ke atas lagi), -1 = tidak ada
             berikut() {
@@ -413,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Soal yang tidak dijawab siswa langsung diberi 0. Saat scan, kotak kosong berarti belum ditulis, jadi dibiarkan.
                     if (!SCAN) lembar.butir.forEach((b, i) => { if (!b.jawaban && b.nilai === null) this.isian[i] = { nilai: 0, cara: 'setuju', buka: false }; });
                     this.awal = this.ringkas;
-                    if (lembar.membaca) this.tungguBaca();
+                    if (this.menungguBaca) this.tungguBaca();
                     window.scrollTo({ top: 0 });
                 } catch (e) {
                     if (this.kini.id === id) this.galat = e.message || this.teks.gagalMuat;
@@ -481,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (this.isian[i].cara === 'setuju' && this.isian[i].nilai !== usulan.nilai) this.isian[i] = { nilai: null, cara: 'sendiri', buka: false };
                 }, 500);
             },
-            // Foto sedang dibaca sistem: ditanyakan lagi tiap 4 detik. Hasilnya hanya mengisi kotak yang masih kosong dan belum dinilai.
+            // Ditanyakan lagi tiap 4 detik, atau 15 detik kalau alat bacanya belum menyala. Hasilnya hanya mengisi kotak yang masih kosong dan belum dinilai.
             tungguBaca() {
                 const lembar = this.lembar;
                 setTimeout(async () => {
@@ -492,20 +497,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     const belumDiubah = !this.berubah;
                     baru.butir.forEach((b, i) => {
                         const kotak = lembar.butir[i];
-                        if (!b.dibaca || kotak.jawaban || this.isian[i].nilai !== null || document.activeElement.id === 'jawaban-' + i) return;
-                        Object.assign(kotak, { jawaban: b.jawaban, usulan: b.usulan, dibaca: true });
+                        if (kotak.jawaban || this.isian[i].nilai !== null || document.activeElement.id === 'jawaban-' + i) return;
+                        Object.assign(kotak, { jawaban: b.jawaban, usulan: b.usulan, dibaca: b.dibaca });
                     });
                     if (belumDiubah) this.tersimpan = this.awal = this.ringkas;
-                    lembar.membaca = !!baru.membaca;
-                    if (lembar.membaca) this.tungguBaca();
-                }, 4000);
+                    lembar.bacaan = baru.bacaan || '';
+                    if (this.menungguBaca) this.tungguBaca();
+                }, lembar.bacaan === 'jalan' ? 4000 : 15000);
             },
             lihatFoto() { document.querySelector('#foto-lembar-ini img').click(); },   // dibuka besar oleh partials/pratinjau-foto
             // Dari jendela foto. scan null = fotonya habis dan belum ada nilainya, jadi lembarnya sudah tidak ada.
             fotoBerubah(siswaId, scan) {
                 if (scan) {
+                    const sudahDitanyakan = this.menungguBaca;
                     this.lembar.foto = scan.foto;
-                    if (scan.membaca && !this.lembar.membaca) { this.lembar.membaca = true; this.tungguBaca(); }
+                    if (scan.bacaan) this.lembar.bacaan = scan.bacaan;
+                    if (this.menungguBaca && !sudahDitanyakan) this.tungguBaca();
                     return;
                 }
                 this.tersimpan = this.ringkas;

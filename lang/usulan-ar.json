@@ -4308,7 +4308,11 @@
     "menghapus foto lembar jawaban ujian": "حذف صورة ورقة إجابة الامتحان",
     "menyimpan koreksi lembar jawaban ujian": "حفظ تصحيح ورقة إجابة الامتحان",
     "mengirim nilai koreksi lembar jawaban ke admin": "أرسل درجات أوراق الإجابة إلى المشرف",
-    "Sistem sedang membaca fotonya. Jawabannya nanti masuk sendiri ke kotak yang masih kosong. Anda boleh mulai mengoreksi sambil menunggu.": "يقرأ النظام الصورة الآن، وستظهر الإجابات تلقائيًّا في الخانات الفارغة. يمكنك البدء بالتصحيح أثناء الانتظار.",
+    "Sistem sedang membaca fotonya, biasanya sekitar satu menit untuk satu foto. Jawabannya nanti masuk sendiri ke kotak yang masih kosong. Anda boleh mulai mengoreksi sambil menunggu.": "يقرأ النظام الصورة الآن، ويستغرق ذلك عادةً نحو دقيقة للصورة الواحدة. ستظهر الإجابات تلقائيًّا في الخانات الفارغة، ويمكنك البدء بالتصحيح أثناء الانتظار.",
+    "Menunggu hasil baca fotonya": "بانتظار قراءة الصورة",
     "Kotak bertanda “Dibaca sistem” diisi dari fotonya dan bisa salah baca. Cocokkan dulu dengan fotonya, betulkan kalau perlu.": "الخانات التي عليها علامة «قرأها النظام» مُلئت من الصورة، وقد يقع في قراءتها خطأ. قارنها بالصورة أولًا، ثم صحّحها عند الحاجة.",
-    "Dibaca sistem": "قرأها النظام"
+    "Dibaca sistem": "قرأها النظام",
+    "Fotonya menunggu dibaca, karena alat baca di laptop admin belum dinyalakan. Setelah dinyalakan, jawabannya masuk sendiri ke sini. Kalau tidak mau menunggu, tulis sendiri jawabannya.": "لم تُقرأ الصورة بعد، لأن برنامج القراءة في حاسوب المشرف لم يُشغَّل. بعد تشغيله ستظهر الإجابات هنا تلقائيًّا، وإن لم ترغب في الانتظار فاكتبها بنفسك.",
+    "Fotonya sudah dibaca sistem, tetapi jawabannya tidak ketemu. Pastikan seluruh lembar masuk ke foto, terang, tidak buram, dan tidak terbalik, lalu foto lagi. Atau tulis sendiri jawabannya.": "قرأ النظام الصورة، لكنه لم يجد الإجابات. تأكد من أن الورقة تظهر كاملة في الصورة، وأن الصورة مضيئة وواضحة وغير مقلوبة، ثم صوّرها مرة أخرى، أو اكتب الإجابات بنفسك.",
+    "Tulisan untuk soal ini tidak terbaca dari fotonya. Tulis sendiri jawabannya, atau langsung beri nilai.": "لم يستطع النظام قراءة إجابة هذا السؤال من الصورة. اكتبها بنفسك، أو ضع الدرجة مباشرة."
 }

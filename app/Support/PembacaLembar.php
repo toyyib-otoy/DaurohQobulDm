@@ -2,15 +2,19 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Throwable;
 
 /**
  * Koreksi dengan Scan: foto lembar jawaban -> teks -> jawaban per soal.
  *
  * baca() memakai Nuqta-Arabic-OCR, program pembaca tulisan tangan Arab yang gratis dan jalan di komputer sendiri (llama-server).
- * Tidak ada biaya, dan fotonya tidak dikirim ke internet. Dinyalakan lewat baca-scan.bat, yang juga menjalankan perintah scan:baca.
+ * Tidak ada biaya, dan fotonya tidak dikirim ke layanan lain. Dinyalakan lewat baca-scan.bat, yang juga menjalankan perintah scan:baca.
+ *
+ * website(): server website terlalu kecil untuk membaca foto, jadi laptop yang mengambil fotonya, membacanya, lalu mengirim balik tulisannya.
  *
  * pisah(): alat baca mengembalikan satu halaman sebagai satu baris panjang (judul, pertanyaan tercetak, jawaban santri, semuanya berurutan).
  * Jadi letak tiap pertanyaan dicari dulu. Tulisan di antara satu pertanyaan dan pertanyaan berikutnya = jawabannya.
@@ -75,6 +79,28 @@ class PembacaLembar
         ])->throw()->json('choices.0.message.content');
 
         return trim(preg_replace('/^\s*<think>.*?<\/think>/su', '', $teks) ?? $teks);
+    }
+
+    /**
+     * Dipanggil di laptop: kirim hasil baca foto sebelumnya ke website ([lembar, file, teks], boleh kosong), sekaligus mengambil
+     * foto berikutnya: [lembar, file, isi (base64)], kosong = tidak ada yang perlu dibaca. Yang menjawab: PembacaScanController.
+     */
+    public static function website(array $hasil = []): array
+    {
+        try {
+            $jawab = Http::withToken((string) config('services.pembaca.kunci'))->acceptJson()->timeout(60)
+                ->post(config('services.pembaca.website') . '/pembaca-scan', $hasil);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Website belum bisa dihubungi. Periksa internet laptop ini. Nanti dicoba lagi sendiri.');
+        }
+        if (in_array($jawab->status(), [403, 404, 405], true)) {
+            throw new RuntimeException('Website belum mengenali laptop ini. Jalankan deploy.bat dulu. Nanti dicoba lagi sendiri.');
+        }
+        if (! $jawab->ok() || ! is_array($jawab->json())) {
+            throw new RuntimeException("Website sedang tidak bisa menjawab (kode {$jawab->status()}). Nanti dicoba lagi sendiri.");
+        }
+
+        return $jawab->json();
     }
 
     /**

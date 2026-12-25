@@ -111,7 +111,7 @@ class KoreksiScanController extends Controller
             return $scan;
         });
 
-        return response()->json(['message' => __('Foto tersimpan.'), 'scan' => $this->keadaan($scan) + ['membaca' => $this->membaca($scan)]]);
+        return response()->json(['message' => __('Foto tersimpan.'), 'scan' => $this->keadaan($scan) + ['bacaan' => $this->bacaan($scan)]]);
     }
 
     /** GET .../scan/foto/{scan}/{nama} — file fotonya, hanya untuk ustadz yang mengajar kitab & halaqoh itu */
@@ -196,6 +196,9 @@ class KoreksiScanController extends Controller
         $s = $this->lembar($ujian, $kelas, $scan);
         $ingatan = $this->ingatan($s);
         $terbaca = $s->terbaca();
+        if ($s->belumDibaca()) {
+            $s->dahulukan();
+        }
 
         $butir = [];
         foreach ($s->ujianHp->soalKunci() as $i => $b) {
@@ -211,11 +214,11 @@ class KoreksiScanController extends Controller
                 'poin'       => $b['nilai'],
                 'nilai'      => $s->nilai[$i]['nilai'] ?? null,
                 'cara'       => $s->nilai[$i]['cara'] ?? null,
-                'usulan'     => $this->bandingkan($b, $jawaban, $ingatan[$i] ?? []),
+                'usulan'     => $this->bandingkan($b, $jawaban, $ingatan[$i] ?? [], $s->bacaan && ! $s->belumDibaca()),
             ];
         }
 
-        return response()->json(['id' => $s->id, 'keluar' => 0, 'foto' => $s->daftarFoto(), 'membaca' => $this->membaca($s), 'butir' => $butir]);
+        return response()->json(['id' => $s->id, 'keluar' => 0, 'foto' => $s->daftarFoto(), 'bacaan' => $this->bacaan($s, $terbaca), 'butir' => $butir]);
     }
 
     /** POST .../siswa/{scan}/usulan {nomor, jawaban} — usulan nilai untuk jawaban yang sedang ditulis ustadz. Tidak menyimpan apa pun. */
@@ -370,10 +373,20 @@ class KoreksiScanController extends Controller
         return $s;
     }
 
-    /** Fotonya sedang atau akan dibaca sistem? Kalau alat bacanya mati, jawaban ditulis ustadz seperti biasa. */
-    private function membaca(KoreksiScan $s): bool
+    /**
+     * Keadaan pembacaan fotonya: jalan = sedang atau segera dibaca, mati = menunggu alat bacanya dinyalakan,
+     * kosong = sudah dibaca tetapi tidak satu pun jawaban ketemu, '' = tidak ada yang perlu dikabarkan.
+     */
+    private function bacaan(KoreksiScan $s, array $terbaca = []): string
     {
-        return $s->belumDibaca() && PembacaLembar::menyala();
+        if ($s->dikoreksi_at) {
+            return '';
+        }
+        if ($s->belumDibaca()) {
+            return PembacaLembar::menyala() ? 'jalan' : 'mati';
+        }
+
+        return $s->bacaan && implode('', $terbaca) === '' ? 'kosong' : '';
     }
 
     private function pesanTerkirim(): string
@@ -381,14 +394,16 @@ class KoreksiScanController extends Controller
         return __('Lembar ini sudah dikirim ke admin atau sudah dihapus. Muat ulang halamannya.');
     }
 
-    /** Usulan nilai, aturannya sama dengan Tugas Mengoreksi Soal. Kotak kosong = belum ditulis, jadi belum ada usulan (bukan 0). */
-    private function bandingkan(array $butir, string $jawaban, array $ingatan): array
+    /** Usulan nilai, aturannya sama dengan Tugas Mengoreksi Soal. Kotak kosong = belum ditulis, jadi belum ada usulan (bukan 0). $dibaca = fotonya sudah dibaca sistem. */
+    private function bandingkan(array $butir, string $jawaban, array $ingatan, bool $dibaca = false): array
     {
         $usulan = PembandingJawaban::banding($butir['pertanyaan'], $butir['jawaban'], $jawaban, $butir['nilai'], $ingatan);
 
         return trim($jawaban) !== '' ? $usulan : [
             'nilai'  => null,
-            'alasan' => __('Tulis jawaban santri dari fotonya supaya sistem bisa mengusulkan nilai, atau langsung beri nilai.'),
+            'alasan' => $dibaca
+                ? __('Tulisan untuk soal ini tidak terbaca dari fotonya. Tulis sendiri jawabannya, atau langsung beri nilai.')
+                : __('Tulis jawaban santri dari fotonya supaya sistem bisa mengusulkan nilai, atau langsung beri nilai.'),
         ] + $usulan;
     }
 

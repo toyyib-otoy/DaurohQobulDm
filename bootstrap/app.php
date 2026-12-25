@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             // Route Master Data di file sendiri
             Route::middleware('web')->group(base_path('routes/masterdata.php'));
+            // Alat baca foto di laptop (Koreksi dengan Scan). Di luar grup web: tanpa login, dijaga kuncinya sendiri.
+            Route::post('/pembaca-scan', \App\Http\Controllers\PembacaScanController::class);
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
