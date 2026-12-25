@@ -34,7 +34,6 @@ Route::prefix('asatid')->name('asatid.')->middleware(['auth', 'peran:asatid'])->
         Route::get('/lisan', 'lisan')->name('penilaian.lisan');
         Route::post('/lisan', 'simpanLisan')->middleware('throttle:120,1')->name('penilaian.lisan.simpan');
         Route::get('/ujian', 'ujian')->name('penilaian.ujian'); // Ujian Akhir: tombol Ujian Manual & Ujian lewat HP
-        Route::get('/ujian/manual', 'ujianManual')->name('penilaian.ujian.manual'); // Ujian Manual: tombol Isi Nilai Manual & Koreksi dengan Scan
         // Ujian (tulis): Nilai Ujian + kirim / hapus soal (Asatid\UjianController). Halaman Soal Ujian ada di menu sendiri (/asatid/soal-ujian).
         Route::controller(\App\Http\Controllers\Asatid\UjianController::class)->prefix('ujian')->name('penilaian.ujian.')->group(function () {
             Route::get('/soal', fn () => redirect()->route('asatid.soal-ujian'))->name('soal'); // alamat lama
@@ -43,19 +42,6 @@ Route::prefix('asatid')->name('asatid.')->middleware(['auth', 'peran:asatid'])->
             Route::get('/nilai', 'nilai')->name('nilai');
             Route::get('/nilai/peserta', 'peserta')->name('nilai.peserta');
             Route::post('/nilai', 'simpanNilai')->middleware('throttle:120,1')->name('nilai.simpan');
-        });
-        // Koreksi dengan Scan: lembar jawaban kertas difoto, lalu dikoreksi seperti Tugas Mengoreksi Soal. {ujian} = id ujian_hp (salinan soal & kunci).
-        Route::controller(\App\Http\Controllers\Asatid\KoreksiScanController::class)->prefix('ujian/scan')->name('penilaian.ujian.scan')->whereNumber(['ujian', 'kelas', 'scan'])->group(function () {
-            Route::get('/', 'index');                                                                                                    // asatid.penilaian.ujian.scan
-            Route::get('/peserta', 'peserta')->name('.peserta');                                                                         // JSON
-            Route::post('/foto', 'simpanFoto')->middleware('throttle:120,1,scan-foto')->name('.foto');
-            Route::get('/foto/{scan}/{nama}', 'foto')->name('.foto.lihat');                                                              // file foto, hanya untuk ustadz pengajarnya
-            Route::delete('/foto/{scan}/{nama}', 'hapusFoto')->middleware('throttle:120,1,scan-foto')->name('.foto.hapus');
-            Route::get('/{ujian}/{kelas}', 'koreksi')->name('.koreksi');
-            Route::get('/{ujian}/{kelas}/siswa/{scan}', 'siswa')->name('.siswa');                                                        // JSON
-            Route::post('/{ujian}/{kelas}/siswa/{scan}', 'simpan')->middleware('throttle:120,1')->name('.simpan');
-            Route::post('/{ujian}/{kelas}/siswa/{scan}/usulan', 'usulan')->middleware('throttle:240,1,scan-usulan')->name('.usulan');    // JSON, setiap jawaban diubah
-            Route::post('/{ujian}/{kelas}/selesai', 'selesai')->middleware('throttle:30,1')->name('.selesai');
         });
         // Tugas Mengoreksi Soal: jawaban ujian lewat HP yang dikirim admin (Penilaian > Kelas & Pelajaran > Ujian > Jawaban Siswa)
         Route::controller(\App\Http\Controllers\Asatid\TugasKoreksiController::class)->prefix('tugas-koreksi')->name('penilaian.tugas-koreksi')->group(function () {

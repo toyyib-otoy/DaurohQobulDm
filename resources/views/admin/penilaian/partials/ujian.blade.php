@@ -8,7 +8,8 @@
       Jawaban Siswa & Tugas: Bulan, Ujian, Halaqoh. Di bawahnya kartu info ujian terpilih.
     - Empat panel (alamat ?panel=nilai|soal|jawaban|tugas):
       1) Nilai                : daftar Belum mengumpulkan (per ustadz), Semua nilai (ubah / hapus), Rekap per santri. Nilai diisi asatid atau dari ujian lewat HP.
-                                Siapa yang harus mengumpulkan nilai = ustadz di Jadwal Mengajar (JadwalMengajar::pengumpulUjian).
+                                Siapa yang harus mengumpulkan nilai = ustadz di Jadwal Mengajar (JadwalMengajar::pengumpulUjian),
+                                kecuali yang dibebaskan admin dengan tombol X di kartu pelajaran (Ujian.tidak_wajib).
       2) Soal Ujian           : soal kiriman asatid, diperiksa / diedit lalu disetujui admin, lalu dikirim ke siswa (partials/ujian-soal.blade.php).
       3) Jawaban Siswa        : jawaban ujian lewat HP per kelas & ujian, dikirim ke ustadz (partials/ujian-jawaban.blade.php).
       4) Tugas Mengoreksi Soal: kemajuan koreksi ustadz (partials/ujian-tugas.blade.php).
@@ -130,15 +131,30 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                         {{-- Siapa yang belum mengumpulkan nilainya --}}
                         <p v-if="k.sudah < k.total" class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
                             <span class="text-slate-500">{{ __('Belum mengumpulkan') }}:</span>
-                            <span v-for="id in k.ustadz" :key="id" dir="auto" class="rounded-lg bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 ring-1 ring-rose-200" v-text="utNamaUstadz(id)"></span>
+                            <span v-for="id in k.ustadz" :key="id" class="inline-flex max-w-full items-center rounded-lg bg-rose-50 ps-2 font-semibold text-rose-700 ring-1 ring-rose-200">
+                                <bdi class="min-w-0 break-words py-0.5" v-text="utNamaUstadz(id)"></bdi>
+                                {{-- X = ustadz ini tidak wajib mengumpulkan nilai pelajaran ini --}}
+                                <button type="button" @click="utAturWajib(k, id, false)" :disabled="utMenyimpan" title="{{ __('Tidak wajib mengumpulkan') }}" :aria-label="utTeks.bebaskan + ': ' + utNamaUstadz(id)"
+                                    class="ms-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-200 hover:text-rose-800 disabled:opacity-40">{!! $tutupIkonUt !!}</button>
+                            </span>
                             <span v-if="k.tanpaUstadz" class="rounded-lg bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-200" v-text="nhTeks.tanpaAsatid"></span>
                         </p>
                         <p v-else class="mt-3 text-xs font-bold text-emerald-700">{{ __('Semua nilai sudah masuk.') }}</p>
                     </template>
-                    <p v-else-if="k.terjadwal" class="mt-3 rounded-2xl bg-slate-50 p-3 text-sm text-slate-500 ring-1 ring-slate-200" v-text="nhTeks.asatid.kosong"></p>
+                    <p v-else-if="k.terjadwal" class="mt-3 rounded-2xl bg-slate-50 p-3 text-sm text-slate-500 ring-1 ring-slate-200" v-text="k.bebas.length ? utTeks.tidakDitunggu : nhTeks.asatid.kosong"></p>
                     <p v-else class="mt-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
                         {{ __('Pelajaran ini belum ada di Jadwal Mengajar, jadi belum ketahuan siapa yang harus mengumpulkan nilainya.') }}
                         <a v-if="utRuteJadwal" :href="utRuteJadwal" target="_blank" rel="noopener" class="font-bold underline whitespace-nowrap">{{ __('Buka Jadwal Mengajar') }}</a>
+                    </p>
+
+                    {{-- Dibebaskan admin dengan tombol X. Diklik = wajib lagi --}}
+                    <p v-if="k.bebas.length" class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                        <span class="text-slate-500">{{ __('Tidak wajib') }}:</span>
+                        <button v-for="id in k.bebas" :key="id" type="button" @click="utAturWajib(k, id, true)" :disabled="utMenyimpan" title="{{ __('Wajibkan lagi') }}" :aria-label="utTeks.wajibkan + ': ' + utNamaUstadz(id)"
+                            class="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200 disabled:opacity-40">
+                            <bdi class="min-w-0 break-words" v-text="utNamaUstadz(id)"></bdi>
+                            <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+                        </button>
                     </p>
 
                     <p v-if="k.nilai.length" class="mt-3 text-xs text-slate-500">
@@ -164,7 +180,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                                     <span class="h-2 overflow-hidden rounded-full bg-amber-100"><span class="block h-full rounded-full bg-amber-500" :style="{ width: (t.sudah / t.total * 100) + '%' }"></span></span>
                                     <span class="text-xs text-slate-500 tabular-nums" v-text="utT('dari', { n: t.sudah, total: t.total })"></span>
                                 </span>
-                                <span class="mt-0.5 block text-xs" :class="t.belum.length ? 'font-semibold text-rose-700' : 'text-slate-500'" v-text="t.ustadz.map(utNamaUstadz).join(', ') || nhTeks.tanpaAsatid"></span>
+                                <span class="mt-0.5 block text-xs" :class="t.belum.length ? 'font-semibold text-rose-700' : 'text-slate-500'" v-text="(t.belum.length ? t.ustadz : [...t.ustadz, ...t.bebas]).map(utNamaUstadz).join(', ') || nhTeks.tanpaAsatid"></span>
                             </button>
                         </li>
                     </ul>
@@ -341,7 +357,6 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 </div>
                 <div class="flex items-center gap-1">
                     <span v-if="n.sumber === 'hp'" class="rounded-full bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200">{{ __('Lewat HP') }}</span>
-                    <span v-else-if="n.sumber === 'scan'" class="rounded-full bg-violet-50 px-2 py-1 text-[11px] font-bold text-violet-700 ring-1 ring-violet-200">{{ __('Lewat scan') }}</span>
                     <span class="text-center">
                         <span class="block min-w-[2.75rem] rounded-full px-2.5 py-1 text-sm font-extrabold ring-1" :class="warnaTotal(n.persen)" v-text="n.nilai"></span>
                         <span v-if="!utMaksSama" class="mt-0.5 block text-[10px] text-slate-400" v-text="utTeks.sempurna.replace(':maks', n.nilai_maks)"></span>
@@ -523,6 +538,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
     window.UJIAN_TULIS = (function () {
         const RUTE = {
             ujian: @json(route('admin.penilaian.ujian.simpan')),
+            wajib: @json(route('admin.penilaian.ujian.wajib', ['ujian' => '__ID__'])),
             hapusUjian: @json(route('admin.penilaian.ujian.hapus', ['ujian' => '__ID__'])),
             ubahNilai: @json(route('admin.penilaian.nilai-ujian.ubah', ['nilai' => '__ID__'])),
             hapusNilai: @json(route('admin.penilaian.nilai-ujian.hapus', ['nilai' => '__ID__'])),
@@ -563,6 +579,9 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     dariSantri: @js(__('dari :total santri sudah dinilai')),
                     ustadzBelum: @js(__(':n ustadz belum mengumpulkan')),
                     belumKumpul: @js(__('Belum mengumpulkan')),
+                    // Tombol X di kartu pelajaran: ustadz yang tidak wajib mengumpulkan nilai
+                    bebaskan: @js(__('Tidak wajib mengumpulkan')), wajibkan: @js(__('Wajibkan lagi')), tidakWajib: @js(__('Tidak wajib')),
+                    tidakDitunggu: @js(__('Tidak ada nilai yang ditunggu.')),
                     belumDijadwalkan: @js(__('Belum dijadwalkan')),
                     lihatSemua: @js(__('Tampilkan semua (:jumlah)')),
                     jumlahSantri: @js(__(':jumlah santri')),
@@ -640,18 +659,20 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     const kelas = [...this.utKelas, { id: 0, nama: this.liTeks.tanpaKelas }];
                     const santri = {}, jadwal = {}, nilai = {}, tempat = {}, tugas = [];
                     [...this.siswaList].sort((a, b) => a.siswa.localeCompare(b.siswa)).forEach((s) => (santri[s.kelas_id || 0] ||= []).push(s));
-                    this.utPengumpul.jadwal.forEach((j) => { (jadwal[j.ujian_id + '|' + j.kelompok] ||= {})[j.kelas_id] = j.ustadz; });
+                    this.utPengumpul.jadwal.forEach((j) => { (jadwal[j.ujian_id + '|' + j.kelompok] ||= {})[j.kelas_id] = j; });
                     this.utNilai.forEach((n) => (nilai[n.ujian_id + '|' + n.kelompok] ||= []).push(n));
                     this.utUjian.forEach((u) => u.kelompok.forEach((g) => {
                         const kartu = u.id + '|' + g.kunci;
-                        const ustadz = jadwal[kartu] || {}, masuk = nilai[kartu] || [];
-                        const ikut = new Set([...Object.keys(ustadz).map(Number), ...masuk.map((n) => n.kelas_id || 0)]);
+                        const terjadwal = jadwal[kartu] || {}, masuk = nilai[kartu] || [];
+                        const ikut = new Set([...Object.keys(terjadwal).map(Number), ...masuk.map((n) => n.kelas_id || 0)]);
                         const dinilai = new Set(masuk.map((n) => n.siswa_id));
                         masuk.forEach((n) => { tempat[n.id] = ikut.has(kini.get(n.siswa_id)) ? kini.get(n.siswa_id) : n.kelas_id || 0; });
                         kelas.filter((k) => ikut.has(k.id)).forEach((k) => {
                             const angka = masuk.filter((n) => tempat[n.id] === k.id).map((n) => n.nilai);
-                            const belum = k.is_active ? (santri[k.id] || []).filter((s) => !dinilai.has(s.siswa_id)) : [];
-                            if (angka.length + belum.length) tugas.push({ kunci: kartu + '|' + k.id, kartu, ujian: u, kelompok: g, kelas_id: k.id, kelas: k.nama, ustadz: ustadz[k.id] || [], angka, belum, sudah: angka.length, total: angka.length + belum.length });
+                            const { ustadz, bebas } = terjadwal[k.id] || { ustadz: [], bebas: [] };
+                            // Semua ustadznya dibebaskan admin (tombol X) = nilainya tidak ditunggu
+                            const belum = k.is_active && (ustadz.length || !bebas.length) ? (santri[k.id] || []).filter((s) => !dinilai.has(s.siswa_id)) : [];
+                            if (angka.length + belum.length + bebas.length) tugas.push({ kunci: kartu + '|' + k.id, kartu, ujian: u, kelompok: g, kelas_id: k.id, kelas: k.nama, ustadz, bebas, angka, belum, sudah: angka.length, total: angka.length + belum.length });
                         });
                     }));
                     return { tugas, tempat, terjadwal: new Set(Object.keys(jadwal)) };
@@ -698,8 +719,8 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                     return this.utUjianTampil.flatMap((u) => u.kelompok.map((g) => {
                         const kunci = u.id + '|' + g.kunci;
                         const tugas = this.utTugasBulan.filter((t) => t.kartu === kunci && (kelas === '' || t.kelas_id === kelas));
-                        return { kunci, ujian: u, kelompok: g, fan: g.fan, nama: g.nama, tugas, terjadwal: this.utHitungan.terjadwal.has(kunci), nilai: tugas.flatMap((t) => t.angka), ...this.utJumlah(tugas) };
-                    })).filter((k) => kelas === '' || k.total).sort((a, b) => urut(a) - urut(b));
+                        return { kunci, ujian: u, kelompok: g, fan: g.fan, nama: g.nama, tugas: tugas.filter((t) => t.total), terjadwal: this.utHitungan.terjadwal.has(kunci), nilai: tugas.flatMap((t) => t.angka), ...this.utJumlah(tugas) };
+                    })).filter((k) => kelas === '' || k.total || k.bebas.length).sort((a, b) => urut(a) - urut(b));
                 },
                 utKartuTampil() { return this.utKartu.filter((k, i) => this.utSemuaKartu || i < 6 || this.utKartuDipilih(k)); },
                 // Tanda pilihan di atas daftar; ✕ = kembali ke semua
@@ -720,7 +741,7 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 // Ustadz yang nilainya belum lengkap. id 0 = ustadznya belum ditentukan di jadwal, ditaruh paling atas
                 utBelum() {
                     const per = {};
-                    this.utTugasPilihan.forEach((t) => (t.ustadz.length ? t.ustadz : [0]).forEach((id) => (per[id] ||= []).push(t)));
+                    this.utTugasPilihan.filter((t) => t.ustadz.length || !t.bebas.length).forEach((t) => (t.ustadz.length ? t.ustadz : [0]).forEach((id) => (per[id] ||= []).push(t)));
                     return Object.keys(per).map(Number).map((id) => ({
                         ...this.utJumlah(per[id]), id, nama: this.utNamaUstadz(id), arab: (this.utPengumpul.ustadz.find((a) => a.id === id) || {}).arab,
                         tugas: per[id].filter((t) => t.belum.length),
@@ -733,13 +754,14 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 },
                 utTanpaJadwal() { return this.utKartu.filter((k) => !k.total && !k.terjadwal && (!this.utSaring.ujian || this.utKartuDipilih(k))); },
                 utRuteJadwal() { return this.nhRuteJadwal && this.nhRuteJadwal + (this.utSaring.bulan ? '?bulan=' + this.utSaring.bulan : ''); },
-                utSelesai() { return this.utTugasPilihan.length > 0 && !this.utBelum.length && !this.utTanpaJadwal.length; },
+                utSelesai() { return this.utTugasPilihan.some((t) => t.total) && !this.utBelum.length && !this.utTanpaJadwal.length; },
                 // Tulisan kalau tidak ada ustadz yang tampil. '' = sudah dijelaskan di kotak kuning (belum ada di Jadwal Mengajar)
                 utPesanKosong() {
                     if (this.utSelesai) return this.utTeks.semuaMasuk;
                     if (this.utBelum.length) return this.utTeks.asatidTidakAda;
                     if (!this.utKartu.length) return this.utTeks.tidakAdaPelajaran;
-                    return this.utTanpaJadwal.length ? '' : this.nhTeks.asatid.kosong;
+                    if (this.utTanpaJadwal.length) return '';
+                    return this.utTugasPilihan.length ? this.utTeks.tidakDitunggu : this.nhTeks.asatid.kosong;
                 },
 
                 /* ===== Nilai ===== */
@@ -821,10 +843,10 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                 utJumlah(tugas) {
                     const sudah = tugas.reduce((n, t) => n + t.sudah, 0), total = tugas.reduce((n, t) => n + t.total, 0);
                     const belum = tugas.filter((t) => t.belum.length);
-                    return { sudah, total, persen: total ? Math.floor(sudah / total * 100) : 0, ustadz: [...new Set(belum.flatMap((t) => t.ustadz))], tanpaUstadz: belum.some((t) => !t.ustadz.length) };
+                    return { sudah, total, persen: total ? Math.floor(sudah / total * 100) : 0, ustadz: [...new Set(belum.flatMap((t) => t.ustadz))], bebas: [...new Set(tugas.flatMap((t) => t.bebas))], tanpaUstadz: belum.some((t) => !t.ustadz.length) };
                 },
                 utStatus(h) {
-                    if (!h.total) return { teks: h.kosong ? this.nhTeks.asatid.kosong : this.utTeks.belumDijadwalkan, warna: 'text-slate-500' };
+                    if (!h.total) return { teks: h.kosong ? this.nhTeks.asatid.kosong : (h.bebas.length ? this.utTeks.tidakWajib : this.utTeks.belumDijadwalkan), warna: 'text-slate-500' };
                     if (h.sudah === h.total) return { teks: this.nhTeks.asatid.lengkap, warna: 'text-emerald-700' };
                     return h.ustadz.length ? { teks: this.utT('ustadzBelum', { n: h.ustadz.length }), warna: 'text-rose-700' } : { teks: this.nhTeks.tanpaAsatid, warna: 'text-amber-700' };
                 },
@@ -927,6 +949,17 @@ $tutupIkonUt = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-wi
                         id: f.id, nama: f.nama.trim(), bulan_ids: f.bulan_ids, kitab_ids: ids,
                         nilai_maks: f.nilai_maks, is_active: f.is_active, ...this.utCaraSimpan(ids),
                     })) this.utFormBaru();
+                },
+                // Tombol X di kartu pelajaran: ustadz ini tidak wajib mengumpulkan nilainya (wajib = true: wajib lagi)
+                async utAturWajib(k, id, wajib) {
+                    if (this.utMenyimpan) return;
+                    this.utMenyimpan = true;
+                    try {
+                        const json = await kirim(RUTE.wajib.replace('__ID__', k.ujian.id), 'PUT', { kelompok: k.kelompok.kunci, user_id: id, wajib });
+                        this.utPengumpul = json.pengumpul;
+                        this.utRapikanSaring();
+                        window.notifikasi?.sukses(json.message);
+                    } catch (e) { gagal(e); } finally { this.utMenyimpan = false; }
                 },
                 utAktifkan(u) {
                     this.utKirimUjian({

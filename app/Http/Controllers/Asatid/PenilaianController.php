@@ -58,24 +58,9 @@ class PenilaianController extends Controller
     public function ujian()
     {
         return $this->tampil('asatid.penilaian.ujian-akhir', [
-            'jumlahManual' => $this->jumlahNilai(NilaiUjian::KERTAS, NilaiUjian::SCAN),
+            'jumlahManual' => NilaiUjian::where('dinilai_oleh', Auth::id())->where('sumber', NilaiUjian::KERTAS)->count(),
             'jumlahTugas'  => \App\Models\TugasKoreksi::untukUstadz(Auth::id())->count(),
         ]);
-    }
-
-    /** GET /asatid/penilaian/ujian/manual — Ujian Manual: tombol Isi Nilai Manual & Koreksi dengan Scan */
-    public function ujianManual()
-    {
-        return $this->tampil('asatid.penilaian.ujian-manual', [
-            'jumlahManual' => $this->jumlahNilai(NilaiUjian::KERTAS),
-            'jumlahScan'   => $this->jumlahNilai(NilaiUjian::SCAN),
-        ]);
-    }
-
-    /** Jumlah nilai ujian yang diberikan ustadz ini, menurut asal nilainya */
-    private function jumlahNilai(string ...$sumber): int
-    {
-        return NilaiUjian::where('dinilai_oleh', Auth::id())->whereIn('sumber', $sumber)->count();
     }
 
     /* =====================================================================

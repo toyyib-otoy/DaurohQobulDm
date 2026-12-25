@@ -1,8 +1,8 @@
 {{--
     Akun Asatid > Penilaian > Ujian Akhir (Asatid\PenilaianController@ujian): dua tombol.
-    - Ujian Manual   : ujian kertas, isinya Isi Nilai Manual & Koreksi dengan Scan (asatid/penilaian/ujian-manual).
+    - Ujian Manual   : ujian kertas, langsung ke Isi Nilai Manual (asatid/penilaian/ujian-nilai).
     - Ujian lewat HP : Tugas Mengoreksi Soal, jawaban siswa yang dikirim admin (asatid/penilaian/tugas-koreksi).
-    Data: $jumlahManual (nilai ujian kertas dari ustadz ini, diisi manual atau lewat scan), $jumlahTugas (tugas koreksi yang belum selesai).
+    Data: $jumlahManual (nilai ujian kertas dari ustadz ini), $jumlahTugas (tugas koreksi yang belum selesai).
 --}}
 @extends('layouts.asatid')
 
@@ -13,7 +13,7 @@
 @php
 $kartu = 'bg-white rounded-3xl ring-1 ring-[#0b332c]/[0.06] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-16px_rgba(11,51,44,0.18)]';
 $tombol = [
-    ['url' => route('asatid.penilaian.ujian.manual'), 'judul' => __('Ujian Manual'), 'ket' => __('Ujian di kertas. Nilainya ditulis sendiri, atau dikoreksi dengan scan.'),
+    ['url' => route('asatid.penilaian.ujian.nilai'), 'judul' => __('Ujian Manual'), 'ket' => __('Koreksi sendiri di kertas, lalu tulis nilai tiap santri di sini.'),
         'warna' => 'from-orange-400 to-rose-500', 'cahaya' => 'bg-orange-400/30', 'jumlah' => $jumlahManual, 'satuan' => __('nilai Anda'), 'menunggu' => false,
         'ikon' => 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10'],
     ['url' => route('asatid.penilaian.tugas-koreksi'), 'judul' => __('Ujian lewat HP'), 'ket' => __('Ujian dengan aplikasi ini. Buka Tugas Mengoreksi Soal untuk mengoreksi jawaban santri.'),

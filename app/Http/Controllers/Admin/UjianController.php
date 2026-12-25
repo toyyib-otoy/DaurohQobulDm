@@ -7,6 +7,7 @@ use App\Models\JadwalMengajar;
 use App\Models\NilaiUjian;
 use App\Models\SoalUjian;
 use App\Models\Ujian;
+use App\Models\User;
 use App\Support\LembarUjian;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -121,6 +122,38 @@ class UjianController extends Controller
         $ujian->delete();
 
         return response()->json(['message' => __('Ujian dihapus. Nilai & soal yang sudah ada tetap tersimpan.'), 'ujian' => Ujian::daftar()]);
+    }
+
+    /**
+     * PUT /admin/penilaian/ujian/{ujian}/wajib — tombol X di kartu ujian: ustadz ini tidak wajib (atau wajib lagi)
+     * mengumpulkan nilai satu pelajaran (kelompok) di ujian ini. Nilai yang sudah masuk & Jadwal Mengajar tidak berubah.
+     */
+    public function aturWajib(Request $request, Ujian $ujian): JsonResponse
+    {
+        $data = $request->validate([
+            'kelompok' => ['required', 'string', Rule::in(array_column($ujian->load(Ujian::MUAT)->kelompok(), 'kunci'))],
+            'user_id'  => ['required', 'integer', Rule::exists('users', 'id')],
+            'wajib'    => ['required', 'boolean'],
+        ], [
+            'kelompok.in' => __('Pelajaran ini sudah tidak ada di ujian itu. Muat ulang halamannya.'),
+        ]);
+
+        DB::transaction(function () use ($data, $ujian) {
+            $kini = Ujian::lockForUpdate()->findOrFail($ujian->id);
+            $semua = $kini->tidak_wajib ?? [];
+            $bebas = array_values(array_diff($semua[$data['kelompok']] ?? [], [(int) $data['user_id']]));
+            if (! $data['wajib']) {
+                $bebas[] = (int) $data['user_id'];
+            }
+            $semua[$data['kelompok']] = $bebas;
+            $kini->update(['tidak_wajib' => array_filter($semua) ?: null]);
+        });
+        $nama = User::find($data['user_id'])->name;
+
+        return response()->json([
+            'message'   => $data['wajib'] ? __(':nama wajib mengumpulkan nilai ini lagi.', ['nama' => $nama]) : __(':nama tidak wajib mengumpulkan nilai ini.', ['nama' => $nama]),
+            'pengumpul' => JadwalMengajar::pengumpulUjian(Ujian::daftar()),
+        ]);
     }
 
     /* =====================================================================

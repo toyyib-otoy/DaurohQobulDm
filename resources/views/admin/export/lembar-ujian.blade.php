@@ -41,7 +41,7 @@
         .soal tbody { break-inside: avoid; }
         .soal p { font: bold 12pt/1.685 'KFGQPC Uthman Taha Naskh', 'Amiri Kitab', 'Times New Roman', serif; }
         .soal p[dir=ltr] { font-family: 'Naskh Arab', 'Amiri Kitab', 'Times New Roman', serif; }
-        .soal .titik { font-weight: normal; color: #a6a6a6; } /* abu-abu: tulisan santri di atasnya lebih mudah dibaca alat baca (scan:baca) */
+        .soal .titik { font-weight: normal; }
 
         @media screen { .lembar { min-height: 330mm; margin: 1rem auto; background: #fff; box-shadow: 0 1px 6px #0003; } }
     </style>

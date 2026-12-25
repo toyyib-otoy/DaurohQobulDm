@@ -18,11 +18,6 @@ return [
         'url'   => env('WA_API_URL', 'https://api.fonnte.com/send'),
         'token' => env('WA_API_TOKEN'),
     ],
-    // Koreksi dengan Scan: alat baca di laptop (baca-scan.bat) mengambil foto lembar dari website. Kuncinya sama di laptop & server (dikirim deploy.sh).
-    'pembaca' => [
-        'website' => env('PEMBACA_WEBSITE'), // hanya diisi di laptop
-        'kunci'   => env('PEMBACA_KUNCI'),
-    ],
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

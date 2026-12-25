@@ -350,10 +350,10 @@ class UjianHpController extends Controller
         return UjianHpPeserta::whereHas('ujianHp', fn ($q) => $q->where('soal_ujian_id', $soal->id));
     }
 
-    /** Buang ujian HP yang sudah tidak punya siswa, kecuali yang dipakai Koreksi dengan Scan */
+    /** Buang ujian HP yang sudah tidak punya siswa */
     private function buangKosong(iterable $ujianHpIds): void
     {
-        UjianHp::whereIn('id', $ujianHpIds)->doesntHave('peserta')->doesntHave('scan')->delete();
+        UjianHp::whereIn('id', $ujianHpIds)->doesntHave('peserta')->delete();
     }
 
     /** Waktu untuk tampilan (WIB), mis. "2026-12-22 10:30" */

@@ -2,12 +2,10 @@
 
 namespace App\Support;
 
-use App\Models\KoreksiScan;
 use App\Models\Sesi;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -126,7 +124,6 @@ class PengelolaSesi
 
         File::deleteDirectory(storage_path('app/public/sesi/' . $sesi->kode));
         File::deleteDirectory(CadanganDatabase::folder($sesi));
-        Storage::disk(KoreksiScan::DISK)->deleteDirectory(KoreksiScan::folderFoto($sesi)); // foto lembar jawaban
         $sesi->delete();
     }
 

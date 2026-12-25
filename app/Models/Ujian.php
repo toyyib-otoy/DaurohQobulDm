@@ -33,11 +33,12 @@ class Ujian extends Model
     /** Relasi yang dimuat setiap kali butuh kelompok() / baris(): kitab beserta fannya */
     public const MUAT = ['bidangIlmu:id,nama', 'kitab:kitab.id,kitab.nama,kitab.nama_arab,kitab.bidang_ilmu_id', 'kitab.bidangIlmu:id,nama'];
 
-    protected $fillable = ['nama', 'bidang_ilmu_id', 'nilai_maks', 'cara_soal', 'kelompok_soal', 'is_active'];
+    protected $fillable = ['nama', 'bidang_ilmu_id', 'nilai_maks', 'cara_soal', 'kelompok_soal', 'is_active', 'tidak_wajib'];
 
     protected $casts = [
         'is_active'     => 'boolean',
         'kelompok_soal' => 'array',
+        'tidak_wajib'   => 'array',   // {kunci kelompok: [id akun ustadz]} yang dibebaskan admin dari mengumpulkan nilai (tombol X di kartu ujian)
     ];
 
     public function bidangIlmu(): BelongsTo
@@ -188,6 +189,7 @@ class Ujian extends Model
             'kelompok_soal'  => $this->kelompok_soal ?? [],
             'kelompok'       => $this->kelompok(),   // pilihan soal untuk asatid
             'is_active'      => (bool) $this->is_active,
+            'tidak_wajib'    => $this->tidak_wajib ?? [],   // dipakai JadwalMengajar::pengumpulUjian
             'jumlah_nilai'   => (int) ($this->nilai_count ?? 0),
             'jumlah_soal'    => (int) ($this->soal_count ?? 0),
         ];

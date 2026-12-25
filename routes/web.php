@@ -187,6 +187,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'peran:admin'])->gro
     Route::controller(\App\Http\Controllers\Admin\UjianController::class)->prefix('penilaian')->name('penilaian.')->group(function () {
         Route::post('ujian', 'simpanUjian')->name('ujian.simpan');
         Route::delete('ujian/{ujian}', 'hapusUjian')->whereNumber('ujian')->name('ujian.hapus');
+        Route::put('ujian/{ujian}/wajib', 'aturWajib')->whereNumber('ujian')->name('ujian.wajib'); // tombol X: ustadz tidak wajib mengumpulkan nilai
         Route::put('nilai-ujian/{nilai}', 'ubahNilai')->whereNumber('nilai')->name('nilai-ujian.ubah');
         Route::delete('nilai-ujian/{nilai}', 'hapusNilai')->whereNumber('nilai')->name('nilai-ujian.hapus');
         // Soal Ujian sekarang panel di tab Ujian; alamat lama diarahkan ke sana

@@ -75,7 +75,8 @@ class JadwalMengajar extends Model
      * Siapa yang harus mengumpulkan nilai ujian, menurut Jadwal Mengajar. $ujian = hasil Ujian::daftar().
      * Jadwalnya diambil dari bulan ujian itu. Kitab yang tidak terjadwal di bulan itu: dari bulan sebelumnya yang terdekat
      * (pelajaran di ujian bisa dari bulan lalu), lalu bulan sesudahnya sampai bulan aktif.
-     * - jadwal : [{ujian_id, kelompok, kelas_id, ustadz: [id akun]}], ustadz [] = terjadwal, tetapi ustadznya belum ditentukan
+     * - jadwal : [{ujian_id, kelompok, kelas_id, ustadz: [id akun], bebas: [id akun]}]. ustadz = yang wajib mengumpulkan,
+     *   bebas = yang dibebaskan admin (Ujian.tidak_wajib). Dua-duanya [] = terjadwal, tetapi ustadznya belum ditentukan
      * - ustadz : nama akunnya [{id, nama, arab, aktif}]
      */
     public static function pengumpulUjian(array $ujian): array
@@ -104,12 +105,18 @@ class JadwalMengajar extends Model
                         $kelas[$j->kelas_id][] = $j->user_id;
                     }
                 }
+                $bebas = $u['tidak_wajib'][$k['kunci']] ?? [];
                 foreach ($kelas as $kelasId => $akun) {
-                    $hasil[] = ['ujian_id' => $u['id'], 'kelompok' => $k['kunci'], 'kelas_id' => $kelasId, 'ustadz' => array_values(array_unique(array_filter($akun)))];
+                    $semua = array_unique(array_filter($akun));
+                    $hasil[] = [
+                        'ujian_id' => $u['id'], 'kelompok' => $k['kunci'], 'kelas_id' => $kelasId,
+                        'ustadz'   => array_values(array_diff($semua, $bebas)),
+                        'bebas'    => array_values(array_intersect($semua, $bebas)),
+                    ];
                 }
             }
         }
-        $akun = collect($hasil)->flatMap(fn ($h) => $h['ustadz'])->unique();
+        $akun = collect($hasil)->flatMap(fn ($h) => [...$h['ustadz'], ...$h['bebas']])->unique();
         NamaArab::untukUser($akun);
 
         return [

@@ -1,5 +1,5 @@
 {{--
-    Akun Asatid > Penilaian > Ujian Akhir > Ujian Manual > Isi Nilai Manual (Asatid\UjianController@nilai).
+    Akun Asatid > Penilaian > Ujian Akhir > Ujian Manual (Asatid\UjianController@nilai).
     Urutan: 1) pilih ujian & kitab: tombolnya = kelompok kitab dari Pengaturan Ujian admin (per kitab / seluruh fan / kelompok),
                SAMA dengan pilihan di Buat Soal  2) pilih halaqoh (daftar santri dimuat dari asatid.penilaian.ujian.nilai.peserta)
             3) tanggal ujian (otomatis hari ini WIB)  4) tulis nilai tiap santri (satu angka 0..nilai maksimal) -> Simpan.
@@ -13,7 +13,7 @@
 
 @section('judul', __('Isi Nilai Manual'))
 @section('title', __('Isi Nilai Manual'))
-@section('kembali', route('asatid.penilaian.ujian.manual'))
+@section('kembali', route('asatid.penilaian.ujian'))
 
 @section('content')
 @php
